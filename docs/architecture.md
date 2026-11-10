@@ -14,6 +14,7 @@ are **① to ⑱**, in order. **Yellow** marks the option chosen, or the part to
 
 | Word | What it means here |
 |---|---|
+| **Access token** | A short-lived pass the server gives the app when you log in. The app sends it with every request, so the server knows who is asking. |
 | **AI client** | The part of the worker that sends text or a screenshot to Groq and reads back its answer. |
 | **Announcer** | The part of the server that tells your phone a capture has finished: a live message if the app is open, a push notification if it isn't. |
 | **API** | The set of addresses the server answers on. The phone app uses it to send and fetch things over the internet. "The server" and "the API" are used to mean the same program. |
@@ -42,6 +43,7 @@ are **① to ⑱**, in order. **Yellow** marks the option chosen, or the part to
 | **Idempotent** | Safe to repeat: doing it twice has the same effect as doing it once. The worker's "here's the card" is, so it can simply send again if it hears no answer. |
 | **Interface** | A description of what a part must be able to do, without saying how. Code that uses an interface works with any part that fits it, real or fake. |
 | **Internal endpoints** | Endpoints only the worker may call (`/internal/...`): claim a job, hand back a result. Guarded by the shared secret. |
+| **Invite link** | A link to join a group. It carries the group's invite code; opening it in Plannr adds you to the group. |
 | **Job loop** | The worker's main loop: claim waiting captures from the server while it has a free slot, run them, and otherwise wait for a nudge or the sweep. |
 | **JSON-LD** | Event details that many websites hide in their pages for search engines: name, date, venue, price, in a standard machine-readable form. |
 | **Lease** | How long a claim lasts (5 minutes). If the worker goes quiet for longer (it crashed or restarted), the capture can be claimed again. |
@@ -56,6 +58,7 @@ are **① to ⑱**, in order. **Yellow** marks the option chosen, or the part to
 | **Pull request** | A request on GitHub to merge a branch into `main`, where the changes can be checked and approved. |
 | **Push notification** | A message that appears on your phone when the Plannr app isn't open. |
 | **React Native** | A way to write a phone app in TypeScript that turns into real Android screens. |
+| **Refresh token** | A longer-lived pass the app keeps alongside the access token, used only to get a new access token when the old one runs out, so you aren't asked to log in again. |
 | **Response** | A group member's yes or no to a plan. |
 | **Retriever** | The part that fetches the content for one kind of link: web pages, TikTok, YouTube. |
 | **Safety guard (SSRF)** | A check that stops a shared link from pointing the server at its own private network. |
@@ -485,3 +488,59 @@ flowchart LR
   pool -->|"Eval runs the same extraction<br/>as the worker on every saved page"| score["Eval: score"]
   score -->|"compares Plannr's cards with the<br/>right answers, per kind of link"| report["Accuracy report"]
 ```
+
+## §12 · User accounts
+
+Everything you save in Plannr belongs to your account, so the server has
+to know who is asking. Accounts add three parts: **1d · Login screen** in
+the app, **2f · Account endpoints** on the server, and **3c · Users table**
+in the database. Passwords are never stored as typed, only as a one-way
+scramble (a *hash*), which can check a password but can't be turned back
+into it.
+
+```mermaid
+flowchart LR
+  a1["1d · Login screen"] -->|"① sign up or log in<br/>with email and password"| a2["2f · Account endpoints"]
+  a2 -->|"② saves the new account, or checks<br/>the password against its hash"| a3[("3c · Users table")]
+  a2 -.->|"③ replies with an access token<br/>and a refresh token"| a1
+  a4["1a · Share button<br/>1b · Wishlist screen"] -->|"④ every request carries the access token,<br/>so the server knows whose it is"| a5["2a · Captures endpoint<br/>2b · Cards endpoint"]
+  a4 -.->|"⑤ when the access token runs out,<br/>the refresh token gets a new one"| a2
+
+  classDef pick fill:#fde68a,stroke:#b45309,stroke-width:3px,color:#1f2937
+  class a2 pick
+```
+
+| Step | What happens |
+|---|---|
+| ① | You sign up or log in on the login screen. |
+| ② | The server saves a new account, or checks your password against the stored hash. |
+| ③ | It replies with two tokens, which the app keeps in the phone's secure storage. |
+| ④ | Every later request carries the **access token**. The server reads who you are from it, so a shared link becomes *your* capture and only your cards come back. |
+| ⑤ | The access token is short-lived. When it runs out, the app swaps the **refresh token** for a new one, so you aren't asked to log in again. Logging out deletes both from the phone. |
+
+## §13 · Group planning
+
+Groups add three more parts: **1e · Groups and plans screens** in the app,
+**2g · Group and plan endpoints** on the server, and **3d · Groups and plans
+tables** in the database (groups, their members, plans and responses).
+Members hear about a new plan or a confirmed date the same way you hear a
+card is ready (§3, steps ⑬-⑱): a live message if their app is open, a push
+notification if it isn't.
+
+```mermaid
+flowchart LR
+  g1["1e · Groups and plans screens"] -->|"① create a group,<br/>or join one with an invite link"| g2["2g · Group and plan endpoints"]
+  g1 -->|"② send a card to the group as a plan,<br/>with a date to answer by"| g2
+  g1 -->|"③ each member answers yes or no,<br/>④ the organiser confirms a date"| g2
+  g2 -->|"saves groups, members,<br/>plans and responses"| g3[("3d · Groups and plans tables")]
+  g2 -->|"tells the members: a new plan,<br/>a new answer, a confirmed date"| g4["2e · Live updates hub<br/>5c · Expo push"]
+  g4 -->|"the app shows it, or<br/>a notification appears"| g5["1c · Notifications"]
+
+  classDef pick fill:#fde68a,stroke:#b45309,stroke-width:3px,color:#1f2937
+  class g2 pick
+```
+
+- **Joining:** an invite link carries the group's code; opening it in Plannr adds you to the group.
+- **Who sees a "no":** only the organiser, so nobody is put on the spot in front of the group.
+- **Confirming:** only the organiser can confirm a date; anyone else is refused.
+- **A plan's status:** *open* until it's confirmed or cancelled.

@@ -1,0 +1,657 @@
+<title>Plannr Architecture Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  /* Layout: a blueprint-style reference sheet. Sticky section index on wide screens,
+     one reading column, diagrams in their own zoomable, scrollable boxes. */
+  :root {
+    --bg: #f5f7fa;
+    --surface: #ffffff;
+    --fg: #1b2330;
+    --muted: #5a6577;
+    --line: #d9dfe8;
+    --accent: #1d5fa8;
+    --mark: #b45309;
+    --mark-soft: #fdf1d6;
+    --code-bg: #eef2f7;
+    --error: #b42318;
+    --font-body: "Public Sans", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #11161d; --surface: #171e27; --fg: #e3e8ef; --muted: #98a3b3; --line: #2a3442;
+      --accent: #7fb2ec; --mark: #f5a524; --mark-soft: #2d2413; --code-bg: #1d2531; --error: #f97066;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #11161d; --surface: #171e27; --fg: #e3e8ef; --muted: #98a3b3; --line: #2a3442;
+    --accent: #7fb2ec; --mark: #f5a524; --mark-soft: #2d2413; --code-bg: #1d2531; --error: #f97066;
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding-block: 40px 80px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  @media (min-width: 980px) {
+    .page { grid-template-columns: 220px minmax(0, 1fr); gap: 48px; }
+    nav.index { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; }
+  }
+
+  header { grid-column: 1 / -1; display: grid; gap: 12px; max-width: 72ch; }
+  .eyebrow {
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  h1 { font-size: clamp(30px, 4vw, 42px); line-height: 1.15; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--muted); }
+
+  nav.index { display: grid; gap: 2px; font-size: 14px; }
+  nav.index .label { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  nav.index a {
+    color: var(--fg); text-decoration: none; padding: 6px 10px; border-radius: 6px;
+    display: grid; grid-template-columns: 34px 1fr; gap: 4px; line-height: 1.35;
+  }
+  nav.index a:hover, nav.index a:focus-visible { background: var(--code-bg); outline: none; }
+  .sec { font-family: var(--font-mono); color: var(--accent); font-weight: 600; }
+
+  main { min-width: 0; display: grid; gap: 56px; }
+  section { min-width: 0; display: grid; gap: 14px; scroll-margin-top: 24px; }
+  h2 { font-size: 24px; line-height: 1.25; margin: 0; text-wrap: balance; }
+  h2 .sec { margin-right: 6px; }
+  section > p, section > ul, section > ol { max-width: 72ch; margin: 0; }
+  ul, ol { padding-left: 22px; display: grid; gap: 4px; }
+  code {
+    font-family: var(--font-mono); font-size: 0.86em; background: var(--code-bg);
+    padding: 1px 5px; border-radius: 4px;
+  }
+  a { color: var(--accent); }
+  strong { font-weight: 700; }
+
+  .diagram {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0;
+  }
+  .toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    padding: 8px 10px; border-bottom: 1px solid var(--line);
+    font-family: var(--font-mono); font-size: 12px; color: var(--muted);
+  }
+  .toolbar .hint { margin-right: auto; }
+  .toolbar button {
+    font: inherit; font-size: 13px; color: var(--fg); background: var(--code-bg);
+    border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; cursor: pointer;
+    min-width: 34px;
+  }
+  .toolbar button:hover { border-color: var(--accent); }
+  .toolbar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .toolbar .pct { min-width: 46px; text-align: center; font-variant-numeric: tabular-nums; color: var(--fg); }
+  .viewport {
+    overflow: auto; max-height: 75vh; padding: 20px; cursor: grab;
+    overscroll-behavior: contain;
+  }
+  .viewport.dragging { cursor: grabbing; user-select: none; }
+  /* Block + auto margins, not flex centring: a flex-centred drawing wider
+     than its box can't be scrolled back to its left edge. */
+  .drawing { margin: 0 auto; }
+  .drawing svg { display: block; width: 100%; height: auto; max-width: none; }
+  .drawing .loading { color: var(--muted); font-family: var(--font-mono); font-size: 13px; padding: 24px; text-align: center; }
+  .render-error {
+    color: var(--error); font-family: var(--font-mono); font-size: 13px; white-space: pre-wrap;
+    padding: 12px; border: 1px dashed var(--error); border-radius: 6px;
+  }
+
+  /* Full screen: the same diagram, fixed over the page. */
+  .diagram.expanded {
+    position: fixed; inset: 0; z-index: 50; border-radius: 0; border: 0;
+    padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .diagram.expanded .toolbar {
+    padding-left: max(10px, env(safe-area-inset-left, 0px));
+    padding-right: max(10px, env(safe-area-inset-right, 0px));
+  }
+  .diagram.expanded .viewport { max-height: none; }
+  body.has-expanded { overflow: hidden; }
+
+  .table { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; font-size: 13px; color: var(--muted); background: var(--code-bg); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { white-space: nowrap; }
+
+  .key {
+    display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center;
+    font-size: 14px; color: var(--muted);
+  }
+  .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+  .swatch.q { background: #fde68a; border: 2px solid #b45309; }
+
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+
+<div class="page">
+  <header>
+    <div class="eyebrow">Plannr · system design</div>
+    <h1>How Plannr fits together</h1>
+    <p>How Plannr's parts fit together. Section 1 explains the words; section 2 is the whole system at a glance; section 3 walks through every step of sharing a link; the sections after that zoom in on one topic each. On every diagram, <strong>each arrow says what it does</strong>.</p><p><strong>Numbering:</strong> the five <strong>groups</strong> of the system are numbered <strong>1-5</strong> (1 phone, 2 server, 3 database, 4 worker, 5 outside services), and the parts inside a group are <strong>1a, 2c</strong> and so on. The steps of sharing a link are <strong>① to ⑱</strong>, in order. <strong>Yellow</strong> marks the option chosen, or the part to look at.</p>
+    <div class="key"><span><span class="swatch q"></span>an open design question</span><span>1-5 the groups · 1a, 2c … parts of a group</span><span>① … ⑰ the steps of sharing a link</span></div>
+  </header>
+
+  <nav class="index" aria-label="Sections">
+    <div class="label">Sections</div>
+    <a href="#s1"><span class="sec">§1</span> Words used on this page</a><a href="#s2"><span class="sec">§2</span> The system at a glance</a><a href="#s3"><span class="sec">§3</span> Sharing a link, step by step</a><a href="#s4"><span class="sec">§4</span> Hand-offs between the server and the worker</a><a href="#s5"><span class="sec">§5</span> Programs and libraries</a><a href="#s6"><span class="sec">§6</span> Which part may use which</a><a href="#s7"><span class="sec">§7</span> Outside connections behind interfaces</a><a href="#s8"><span class="sec">§8</span> Getting the app onto your phone</a><a href="#s9"><span class="sec">§9</span> Approving changes before they reach `main`</a><a href="#s10"><span class="sec">§10</span> Automatic checks on every change</a><a href="#s11"><span class="sec">§11</span> Measuring how accurate extraction is</a><a href="#s12"><span class="sec">§12</span> User accounts</a><a href="#s13"><span class="sec">§13</span> Group planning</a>
+  </nav>
+
+  <main>
+    <section id="s1"><h2><span class="sec">§1</span> Words used on this page</h2>
+<div class="table"><table><thead><tr><th>Word</th><th>What it means here</th></tr></thead><tbody><tr><td><strong>Access token</strong></td><td>A short-lived pass the server gives the app when you log in. The app sends it with every request, so the server knows who is asking.</td></tr><tr><td><strong>AI client</strong></td><td>The part of the worker that sends text or a screenshot to Groq and reads back its answer.</td></tr><tr><td><strong>Announcer</strong></td><td>The part of the server that tells your phone a capture has finished: a live message if the app is open, a push notification if it isn't.</td></tr><tr><td><strong>API</strong></td><td>The set of addresses the server answers on. The phone app uses it to send and fetch things over the internet. "The server" and "the API" are used to mean the same program.</td></tr><tr><td><strong>APK</strong></td><td>The installable app file for Android.</td></tr><tr><td><strong>Branch</strong></td><td>A separate line of changes in git, kept apart from <code>main</code> until it's merged.</td></tr><tr><td><strong>Capture</strong></td><td><strong>One thing you shared</strong> (a link or a screenshot) and its progress towards becoming a card: <em>waiting</em>, <em>processing</em>, <em>done</em> or <em>failed</em>. Each capture is a row in the captures table.</td></tr><tr><td><strong>Card</strong></td><td><strong>The result of a capture:</strong> an activity with its title, date and time, place, price and description. You can edit it, keep it, or send it to a group.</td></tr><tr><td><strong>Chromium</strong></td><td>A real web browser with no window, used for pages that only show their content after running JavaScript. Playwright is the library that drives it.</td></tr><tr><td><strong>CI</strong></td><td>Automatic checks that GitHub runs on every change: build the code and run the tests.</td></tr><tr><td><strong>Claim</strong></td><td>A worker saying "this capture is mine": the server marks it <em>processing</em> for that worker, in one step, so two workers can never take the same one.</td></tr><tr><td><strong>Data pool</strong></td><td>A saved set of real links, with the correct answers written down by hand, used to measure how accurate Plannr's reading is.</td></tr><tr><td><strong>Database</strong></td><td>Where everything is stored, in tables (MySQL). Only the server reads and writes it.</td></tr><tr><td><strong>Dependency injection</strong></td><td>The program is told at start-up which real or fake version of each part to use, instead of each part creating its own. This is what lets tests swap in fakes.</td></tr><tr><td><strong>Development build</strong></td><td>Your own copy of the app, installed on your phone, that still loads its code live from the laptop while we work on it.</td></tr><tr><td><strong>Endpoint</strong></td><td>One address on the API that does one job, such as "accept a shared link".</td></tr><tr><td><strong>Error reference</strong></td><td>A short code shown with an error, such as <code>7f3a9c21:02:01</code>, that finds the matching line in the log.</td></tr><tr><td><strong>Eval</strong></td><td>A command-line tool on the laptop that runs the same extraction as the worker, for testing and measuring accuracy.</td></tr><tr><td><strong>Expo</strong></td><td>A toolkit for building phone apps with React Native: ready-made modules plus a build service (EAS).</td></tr><tr><td><strong>Expo push service</strong></td><td>Expo's servers, which deliver notifications to phones.</td></tr><tr><td><strong>Extraction pipeline</strong></td><td>The fixed sequence of steps that turns a capture into a card: fetch the content, read its hidden details, ask the AI for what's missing, check and tidy the answer, add flags.</td></tr><tr><td><strong>Fake</strong></td><td>A stand-in used in tests in place of something outside, for example an AI that returns prepared answers without using the internet.</td></tr><tr><td><strong>Flag</strong></td><td>A marker on one field of a card that Plannr isn't sure about (missing, uncertain or unreadable), highlighted for you to check.</td></tr><tr><td><strong>Groq</strong></td><td>The company whose servers run the AI (the LLM) Plannr uses.</td></tr><tr><td><strong>Group</strong></td><td>Friends who plan together in Plannr.</td></tr><tr><td><strong>Hand-off</strong></td><td>Passing work between the server and the worker. The <strong>job hand-off</strong> takes a new capture to the worker; the <strong>result hand-off</strong> brings the finished card back to the server, and so to your phone.</td></tr><tr><td><strong>Idempotent</strong></td><td>Safe to repeat: doing it twice has the same effect as doing it once. The worker's "here's the card" is, so it can simply send again if it hears no answer.</td></tr><tr><td><strong>Interface</strong></td><td>A description of what a part must be able to do, without saying how. Code that uses an interface works with any part that fits it, real or fake.</td></tr><tr><td><strong>Internal endpoints</strong></td><td>Endpoints only the worker may call (<code>/internal/...</code>): claim a job, hand back a result. Guarded by the shared secret.</td></tr><tr><td><strong>Invite link</strong></td><td>A link to join a group. It carries the group's invite code; opening it in Plannr adds you to the group.</td></tr><tr><td><strong>Job loop</strong></td><td>The worker's main loop: claim waiting captures from the server while it has a free slot, run them, and otherwise wait for a nudge or the sweep.</td></tr><tr><td><strong>JSON-LD</strong></td><td>Event details that many websites hide in their pages for search engines: name, date, venue, price, in a standard machine-readable form.</td></tr><tr><td><strong>Lease</strong></td><td>How long a claim lasts (5 minutes). If the worker goes quiet for longer (it crashed or restarted), the capture can be claimed again.</td></tr><tr><td><strong>Library</strong></td><td>Code that never runs on its own; it's built into programs that use it.</td></tr><tr><td><strong>Live updates hub</strong></td><td>The part of the server that keeps a connection open to each running app, so it can tell the app about changes instantly (SignalR).</td></tr><tr><td><strong>LLM</strong></td><td>Large language model: an AI that reads text (or images) and answers questions about it.</td></tr><tr><td><strong>main</strong></td><td>The main branch: the version of the code that counts.</td></tr><tr><td><strong>Nudge</strong></td><td>A tiny "look now" message: the server nudging the worker after saving a capture, or the result endpoint nudging the announcer. Losing one only costs time, never data.</td></tr><tr><td><strong>Open Graph tags</strong></td><td>A title, description and image hidden in a web page so link previews look right.</td></tr><tr><td><strong>Plan</strong></td><td>A card sent to a group to agree a date.</td></tr><tr><td><strong>Program</strong></td><td>Code that runs on its own: the phone app, the server, the worker, Eval, the database.</td></tr><tr><td><strong>Pull request</strong></td><td>A request on GitHub to merge a branch into <code>main</code>, where the changes can be checked and approved.</td></tr><tr><td><strong>Push notification</strong></td><td>A message that appears on your phone when the Plannr app isn't open.</td></tr><tr><td><strong>React Native</strong></td><td>A way to write a phone app in TypeScript that turns into real Android screens.</td></tr><tr><td><strong>Refresh token</strong></td><td>A longer-lived pass the app keeps alongside the access token, used only to get a new access token when the old one runs out, so you aren't asked to log in again.</td></tr><tr><td><strong>Response</strong></td><td>A group member's yes or no to a plan.</td></tr><tr><td><strong>Retriever</strong></td><td>The part that fetches the content for one kind of link: web pages, TikTok, YouTube.</td></tr><tr><td><strong>Safety guard (SSRF)</strong></td><td>A check that stops a shared link from pointing the server at its own private network.</td></tr><tr><td><strong>Scraping</strong></td><td>Reading a web page's content automatically.</td></tr><tr><td><strong>Server</strong></td><td>A computer on the internet, and the program running on it, that the app talks to. Plannr's server program is <code>Plannr.Api</code>.</td></tr><tr><td><strong>Share sheet</strong></td><td>The list of apps your phone shows when you tap Share.</td></tr><tr><td><strong>Shared secret</strong></td><td>A long random password that the server and the worker both know. Every internal request carries it; anything without it is refused.</td></tr><tr><td><strong>Slot</strong></td><td>A place for one job in the worker. With 2 slots, at most 2 captures run at once.</td></tr><tr><td><strong>Sweep</strong></td><td>A slow, regular check (the worker every 45 s, the announcer every 30 s) that finds anything a lost nudge missed.</td></tr><tr><td><strong>Wishlist</strong></td><td>All your saved cards.</td></tr><tr><td><strong>Worker</strong></td><td>A second server program that does the slow work (fetching pages, asking the AI) in the background, so the server can always answer quickly.</td></tr></tbody></table></div>
+</section>
+<section id="s2"><h2><span class="sec">§2</span> The system at a glance</h2>
+<p>The five groups, and what passes between them. <strong>Only the server touches the database:</strong> the worker gets its jobs from the server and hands its cards back to it. Section 3 opens each group up into its parts.</p>
+<div class="diagram"><script type="text/plain" class="diagram-src">
+flowchart LR
+  G1["1 · Your phone<br/>the Plannr app"]
+  G2["2 · Plannr server<br/>the API"]
+  G3[("3 · Database")]
+  G4["4 · Background worker"]
+  G5["5 · Outside services<br/>websites, Groq, Expo push"]
+
+  G1 -->|"sends shared links,<br/>asks for finished cards"| G2
+  G2 -->|"replies, and sends live<br/>'card ready' messages"| G1
+  G2 -->|"saves captures and cards,<br/>reads them back"| G3
+  G2 -->|"nudges: a capture is waiting"| G4
+  G4 -->|"claims jobs,<br/>hands back finished cards"| G2
+  G4 -->|"downloads shared pages,<br/>asks Groq to read them"| G5
+  G2 -->|"asks Expo to send<br/>notifications"| G5
+  G5 -->|"delivers notifications"| G1
+</script></div>
+</section>
+<section id="s3"><h2><span class="sec">§3</span> Sharing a link, step by step</h2>
+<p>Every part of every group has its own column, under its group's heading. The steps run <strong>top to bottom, ① to ⑱</strong>; each one starts where the one before it ended. Solid arrows are requests, dashed arrows are the replies, and an open arrowhead is a nudge: sent without waiting for an answer.</p>
+<div class="diagram"><script type="text/plain" class="diagram-src">
+sequenceDiagram
+  actor You
+  box rgba(127,178,236,0.12) 1 · Your phone, the Plannr app
+    participant N1a as 1a · Share button
+    participant N1b as 1b · Wishlist screen
+    participant N1c as 1c · Notifications
+  end
+  box rgba(160,160,160,0.12) 2 · Plannr server, the API
+    participant N2a as 2a · Captures endpoint
+    participant N2c as 2c · Internal endpoints
+    participant N2d as 2d · Announcer
+    participant N2e as 2e · Live updates hub
+    participant N2b as 2b · Cards endpoint
+  end
+  box rgba(110,200,150,0.12) 3 · Database
+    participant N3a as 3a · Captures table
+    participant N3b as 3b · Cards table
+  end
+  box rgba(200,150,240,0.12) 4 · Background worker
+    participant N4a as 4a · Job loop
+    participant N4b as 4b · Extraction pipeline
+    participant N4c as 4c · Scraping library
+    participant N4d as 4d · AI client
+  end
+  box rgba(245,158,11,0.12) 5 · Outside services
+    participant N5a as 5a · Shared website
+    participant N5b as 5b · Groq AI
+    participant N5c as 5c · Expo push
+  end
+
+  You->>N1a: Tap Share in TikTok and pick Plannr
+  N1a->>N2a: ① sends the link
+  N2a->>N3a: ② saves it as a new capture, status waiting
+  N2a-->>N1b: ③ replies at once, so a "processing" card shows
+  N2a-)N4a: ④ nudges the worker: a capture is waiting
+  N4a->>N2c: ⑤ claims the next job
+  N2c->>N3a: marks the oldest waiting capture processing, leased to this worker
+  N2c-->>N4a: the capture's link
+  N4a->>N4b: ⑥ hands the link to the pipeline
+  N4b->>N4c: ⑦ asks for the page's content
+  N4c->>N5a: ⑧ downloads the page
+  N5a-->>N4c: sends back the page
+  N4c-->>N4b: returns the page's hidden details and text
+  N4b->>N4d: ⑨ sends the details still missing
+  N4d->>N5b: ⑩ asks the AI to read them
+  N5b-->>N4d: answers each field, with how sure it is
+  N4d-->>N4b: returns the fields
+  N4b-->>N4a: returns the finished card and its flags
+  N4a->>N2c: ⑪ hands back the card
+  N2c->>N3b: saves the card and flags, marks the capture done
+  N2c-->>N4a: saved (sending it again would change nothing)
+  N2c-)N2d: ⑫ nudges the announcer
+  N2d->>N2e: ⑬ card ready for this person
+  N2e->>N1b: ⑭ tells the open app the card is ready
+  N1b->>N2b: ⑮ asks for the finished card
+  N2b->>N3b: ⑯ reads the card and its flags
+  N3b-->>N2b: the card and its flags
+  N2b-->>N1b: sends the card, unsure fields highlighted
+  opt Your app is closed
+    N2d->>N5c: ⑰ asks Expo to send a notification
+    N5c->>N1c: ⑱ the notification appears
+  end
+</script></div>
+<div class="table"><table><thead><tr><th>Step</th><th>Arrow</th><th>What happens</th></tr></thead><tbody><tr><td>①</td><td>1a → 2a</td><td>You tap Share in TikTok (or a browser, or your photos) and pick Plannr. The app sends the link to the server.</td></tr><tr><td>②</td><td>2a → 3a</td><td>The server checks it's a kind of link Plannr can read, then saves it as a new <strong>capture</strong> with the status <em>waiting</em>.</td></tr><tr><td>③</td><td>2a → 1b</td><td>The server replies straight away, without waiting for the slow part, so your wishlist shows a "processing" card at once.</td></tr><tr><td>④</td><td>2a → 4a</td><td>The server <strong>nudges</strong> the worker: "a capture is waiting". It doesn't wait for an answer; if the nudge is lost, the worker's sweep finds the capture within 45 seconds.</td></tr><tr><td>⑤</td><td>4a → 2c</td><td>The worker <strong>claims</strong> the next job. In one step, the server marks the oldest waiting capture <em>processing</em>, leased to this worker, and sends back its link.</td></tr><tr><td>⑥</td><td>4a → 4b</td><td>The job loop hands the link to the extraction pipeline.</td></tr><tr><td>⑦</td><td>4b → 4c</td><td>The pipeline asks the scraping library for the page's content.</td></tr><tr><td>⑧</td><td>4c → 5a</td><td>The scraping library downloads the page, using the hidden browser only if the page needs JavaScript, and returns the page's hidden event details and text.</td></tr><tr><td>⑨</td><td>4b → 4d</td><td>The pipeline reads the hidden event details itself, then sends whatever is still missing to the AI client.</td></tr><tr><td>⑩</td><td>4d → 5b</td><td>The AI client asks Groq to read the content and gets back each field with how sure it is. The pipeline checks and tidies the answer and adds flags.</td></tr><tr><td>⑪</td><td>4a → 2c</td><td>The worker <strong>hands back</strong> the card. The server saves it with its flags and marks the capture <em>done</em>. If the worker hears no answer it sends again: the server keeps the first copy.</td></tr><tr><td>⑫</td><td>2c → 2d</td><td>The server nudges its announcer.</td></tr><tr><td>⑬</td><td>2d → 2e</td><td>The announcer passes "card ready for this person" to the live updates hub.</td></tr><tr><td>⑭</td><td>2e → 1b</td><td>The hub tells your app, if it's open, that the card is ready.</td></tr><tr><td>⑮</td><td>1b → 2b</td><td>The app asks the server for the finished card.</td></tr><tr><td>⑯</td><td>2b → 3b</td><td>The server reads the card and its flags and sends them back; the app shows the card with unsure fields highlighted.</td></tr><tr><td>⑰</td><td>2d → 5c</td><td>If your app is closed, the announcer asks Expo's push service to send a notification instead.</td></tr><tr><td>⑱</td><td>5c → 1c</td><td>The notification appears on your phone.</td></tr></tbody></table></div>
+<p>If anything fails (the page won't load, Groq is down), step ⑪ hands back a <em>failure</em> instead of a card, with a message for you and an error reference, and steps ⑫-⑱ tell your phone in the same way.</p>
+</section>
+<section id="s4"><h2><span class="sec">§4</span> Hand-offs between the server and the worker</h2>
+<p>The card is made <strong>inside the worker</strong> (group 4), but the database and your phone's live connection belong to the <strong>server</strong> (group 2). They are separate programs, usually on separate machines, so work has to be handed across twice: the <strong>job hand-off</strong> (a new capture to the worker, steps ④-⑤) and the <strong>result hand-off</strong> (the card back to the server and on to you, steps ⑪-⑬). Both work the same way, called <strong>nudge and sweep</strong>:</p>
+<ul><li><strong>The database row is the truth.</strong> A capture's status is only ever in its row, so a crash anywhere loses nothing: the row says what's left to do.</li><li><strong>The nudge makes it fast.</strong> Whoever changes a row tells the other side to look <em>now</em>.</li><li><strong>The sweep makes it safe.</strong> Each side also looks on a timer, so a lost nudge costs seconds, never a card.</li></ul>
+<p><strong>Job hand-off:</strong> a new capture reaches the worker.</p>
+<div class="diagram"><script type="text/plain" class="diagram-src">
+flowchart LR
+  j1["2a · Captures endpoint"] -->|"① saves it, status waiting"| j2[("3a · Captures table")]
+  j1 -->|"② nudge: look now"| j3["4a · Job loop"]
+  j3 -->|"③ claim: the oldest<br/>waiting one is mine"| j4["2c · Internal endpoints"]
+  j4 -->|"marks it processing,<br/>leased to this worker"| j2
+  j3 -.->|"sweep: every 45 s,<br/>claims anyway"| j4
+
+  classDef pick fill:#fde68a,stroke:#b45309,stroke-width:3px,color:#1f2937
+  class j2 pick
+</script></div>
+<p><strong>Result hand-off:</strong> the card reaches your phone.</p>
+<div class="diagram"><script type="text/plain" class="diagram-src">
+flowchart LR
+  r1["4a · Job loop"] -->|"① hands back the card,<br/>safe to repeat"| r2["2c · Internal endpoints"]
+  r2 -->|"saves it,<br/>marks the capture done"| r3[("3 · Database")]
+  r2 -->|"② nudge: look now"| r4["2d · Announcer"]
+  r4 -->|"③ tells your phone,<br/>marks it announced"| r5["1 · Your phone"]
+  r4 -.->|"sweep: every 30 s,<br/>anything not yet announced"| r3
+
+  classDef pick fill:#fde68a,stroke:#b45309,stroke-width:3px,color:#1f2937
+  class r3 pick
+</script></div>
+<p><strong>When something goes wrong:</strong></p>
+<div class="table"><table><thead><tr><th>What goes wrong</th><th>What happens</th></tr></thead><tbody><tr><td>The nudge to the worker is lost (the worker was restarting)</td><td>The capture waits in the table; the worker's sweep claims it within 45 seconds.</td></tr><tr><td>The worker crashes halfway through a job</td><td>Its lease runs out after 5 minutes and the capture is claimed again. After 3 tries it's marked <em>failed</em>, with a message for you.</td></tr><tr><td>Two workers claim at the same moment</td><td>The claim is one step inside the database: one worker gets the capture, the other gets the next one, or nothing.</td></tr><tr><td>The worker hears no answer when it hands back a card</td><td>It sends again. The server saves the first copy and ignores the rest.</td></tr><tr><td>The server restarts before telling you</td><td>The capture is <em>done</em> but not yet announced; the announcer's first round after the restart tells you.</td></tr><tr><td>Your app is closed</td><td>The announcer asks Expo for a push notification instead of a live message.</td></tr><tr><td>Anyone else calls an internal endpoint</td><td>Refused: they don't have the shared secret.</td></tr></tbody></table></div>
+<p><strong>Why not simpler?</strong> If the server waited for the worker to finish before answering your phone, every share would hang for 10 to 60 seconds, and phones and load balancers give up on requests that slow. Checking the table every 2 seconds instead of nudging would add delay and a query every 2 seconds for ever; a message service (Redis) would be one more thing to run and pay for. How each piece is built, step by step: <a href="guides/hand-offs.md"><code>guides/hand-offs.md</code></a>. The decision: D37.</p>
+</section>
+<section id="s5"><h2><span class="sec">§5</span> Programs and libraries</h2>
+<p><strong>A library isn't a service, so nothing talks to it through an API.</strong> It's code built into each program that uses it, called like any other function, inside the same running program. Separate programs, like the server and the worker, can't call each other's functions: they meet only through the server's <strong>internal endpoints</strong>, over HTTP.</p>
+<div class="diagram"><script type="text/plain" class="diagram-src">
+flowchart TB
+  subgraph WP["4 · Worker program"]
+    w1["4a · Job loop<br/>the worker's own code"]
+    subgraph WL["Libraries inside it"]
+      svc["Services library<br/>the extraction pipeline, the AI client"]
+      scrape["Scraping library<br/>fetches pages, runs the safety guard"]
+    end
+    w1 -->|"runs a capture:<br/>ExtractFromLinkAsync(link)"| svc
+    svc -->|"gets the page's content:<br/>RetrieveAsync(link)"| scrape
+  end
+
+  chrome["Chromium: the hidden browser,<br/>a separate program"]
+  scrape -->|"opens pages that need JavaScript in it"| chrome
+
+  subgraph AP["2 · Server program"]
+    api["The server's own code<br/>endpoints, announcer"]
+    subgraph AL["Libraries inside it"]
+      svc2["Services library<br/>link checks, shared types"]
+      data["Data library<br/>the only code that touches the database"]
+    end
+    api -->|"checks shared links with"| svc2
+    api -->|"reads and writes the database with"| data
+  end
+
+  db[("3 · Database")]
+  data -->|"reads and writes"| db
+  w1 <-->|"internal endpoints over HTTP:<br/>claims jobs, hands back cards"| api
+</script></div>
+<p><strong>Why scraping is its own library:</strong> the browser code is large (about 130 MB with its driver) and the server never opens a web page. Kept in a library that <strong>only the worker and Eval use</strong>, the server stays small and quick to deploy, and <strong>can't</strong> run browser code even by mistake, so a crashed browser can never take the server down.</p>
+<p><strong>Why the database is its own library, used only by the server:</strong> the worker can't open a database connection even by mistake, so there's one program to secure and one set of rules for changing a capture. Inside the server, the endpoints go through the Data library's repositories, one per table, rather than writing queries of their own.</p>
+</section>
+<section id="s6"><h2><span class="sec">§6</span> Which part may use which</h2>
+<p>Arrows point at the code being used. <code>ArchitectureTests</code> fails the build on any other arrow, and on network calls in the Services library anywhere but its <code>APIs/</code> folder (D41, D42).</p>
+<div class="diagram"><script type="text/plain" class="diagram-src">
+flowchart BT
+  svc["Services library<br/>shared logic, the AI client, shared types"]
+  scrape["Scraping library<br/>fetching web pages"]
+  data["Data library<br/>the database"]
+  api["Server program (API)"]
+  worker["Worker program"]
+  eval["Eval tool"]
+
+  scrape -->|"uses"| svc
+  data -->|"uses"| svc
+  api -->|"uses"| svc
+  api -->|"uses"| data
+  worker -->|"uses"| svc
+  worker -->|"uses"| scrape
+  eval -->|"uses"| svc
+  eval -->|"uses"| scrape
+  api -.->|"not allowed to use"| scrape
+  worker -.->|"not allowed to use"| data
+</script></div>
+</section>
+<section id="s7"><h2><span class="sec">§7</span> Outside connections behind interfaces</h2>
+<p><strong>The rule:</strong> everything that reaches outside the program sits behind an interface. The real program is set up to use the real thing; tests are set up to use a fake, through the same dependency injection. The code in the middle only knows the interface, so it works with either.</p>
+<div class="diagram"><script type="text/plain" class="diagram-src">
+flowchart LR
+  pipe["4b · Extraction pipeline<br/>knows only the interface"] -->|"asks for the missing fields through"| iface{{"ILlmExtractor<br/>the interface"}}
+  iface -->|"in the real program,<br/>answered by"| real["GroqLlmExtractor<br/>calls Groq over the internet"]
+  iface -->|"in tests,<br/>answered by"| fake["FakeLlm<br/>returns prepared answers,<br/>no internet"]
+</script></div>
+<div class="table"><table><thead><tr><th>Outside thing</th><th>Interface</th><th>Real version</th><th>Test version</th></tr></thead><tbody><tr><td>Web pages</td><td><code>IPageFetcher</code></td><td><code>HttpPageFetcher</code></td><td>serves saved pages</td></tr><tr><td>The hidden browser</td><td><code>IBrowserPageFetcher</code></td><td><code>PlaywrightPageFetcher</code></td><td>returns prepared HTML</td></tr><tr><td>Groq</td><td><code>IGroqApi</code>, <code>ILlmExtractor</code></td><td>Groq over HTTPS</td><td>prepared answers</td></tr><tr><td>The server, from the worker</td><td><code>IPlannrInternalApi</code></td><td>the server's internal endpoints</td><td>hands out prepared jobs, records results</td></tr><tr><td>The worker, from the server</td><td><code>IWorkerWakeApi</code></td><td>the worker's wake endpoint</td><td>records the nudge</td></tr><tr><td>The clock</td><td><code>TimeProvider</code></td><td>the real clock</td><td>a clock the test moves</td></tr><tr><td>Address lookups (DNS)</td><td><code>IHostResolver</code>, still to be added: the safety guard calls DNS directly</td><td>the real DNS</td><td>prepared addresses</td></tr><tr><td>The database</td><td>one interface per table (<code>ICaptureRepository</code>, ...)</td><td>MySQL</td><td>records what was asked</td></tr><tr><td>Telling the phone</td><td><code>INotificationService</code></td><td>live updates hub + Expo push</td><td>records what was sent</td></tr><tr><td>Expo push</td><td><code>IExpoPushApi</code></td><td>Expo over HTTPS</td><td>records what was sent</td></tr><tr><td>TikTok</td><td><code>ITikTokOEmbedApi</code></td><td>TikTok over HTTPS</td><td>prepared captions</td></tr><tr><td>YouTube</td><td><code>IYouTubeDataApi</code></td><td>YouTube over HTTPS</td><td>prepared descriptions</td></tr></tbody></table></div>
+</section>
+<section id="s8"><h2><span class="sec">§8</span> Getting the app onto your phone</h2>
+<p><strong>Three layers.</strong> We write the app in TypeScript. <strong>React Native</strong> turns our screens into real Android screens. <strong>Expo</strong> adds ready-made modules (notifications, secure storage, share handling) and <strong>EAS</strong>, its free build service, which makes the installable app file (the <strong>APK</strong>) so you don't need Android Studio.</p>
+<p>An Android app has two parts:</p>
+<ul><li>a <strong>native part</strong>, fixed at the moment the app file is built. It includes the app's <em>manifest</em>, which tells Android what the app can do, such as "I accept shared links";</li><li>a <strong>JavaScript part</strong>: our code, which can be swapped while developing.</li></ul>
+<div class="diagram"><script type="text/plain" class="diagram-src">
+flowchart TB
+  ts["Our TypeScript code<br/>screens, server client, share handling"]
+  rn["React Native<br/>turns our screens into real Android screens"]
+  mods["Expo modules<br/>notifications, secure storage, share handling"]
+  subgraph APK["The installable app file (APK)"]
+    native["Native part: fixed when the file is built<br/>includes the line: I accept shared links"]
+    js["JavaScript part: our code"]
+  end
+  eas["EAS: Expo's build servers"]
+  ts -->|"is run on the phone by"| rn
+  rn -->|"is packed into the file as"| js
+  mods -->|"add their native pieces to"| native
+  eas -->|"builds the whole file"| APK
+</script></div>
+<p><strong>Why the share sheet decides everything.</strong> When you tap Share in TikTok, Android looks through every installed app's manifest for "I accept shared text" and lists those apps. Plannr only appears if <strong>its own</strong> manifest says so.</p>
+<div class="diagram"><script type="text/plain" class="diagram-src">
+sequenceDiagram
+  actor You
+  participant TT as TikTok
+  participant OS as Android
+  participant PL as Plannr app
+  You->>TT: Tap Share on a video
+  TT->>OS: Share this text, a TikTok link
+  OS->>OS: Look for installed apps whose manifest accepts shared text
+  OS-->>You: Show the share sheet, Plannr included
+  You->>OS: Tap Plannr
+  OS->>PL: Open Plannr and hand it the link
+  PL->>PL: The share handling module passes the link to our code (1a)
+  PL-->>You: Show a "saving" card at once
+</script></div>
+<p><strong>Three ways to run the app:</strong></p>
+<div class="diagram"><script type="text/plain" class="diagram-src">
+flowchart LR
+  subgraph GO["Expo Go, from the Play Store"]
+    go1["Expo's own app, with Expo's manifest"]
+    go2["Loads our JavaScript from the laptop"]
+    go3["Can't be in the share sheet:<br/>the manifest is Expo's, not ours"]
+  end
+  subgraph DEV["Development build: what we need"]
+    dev1["Our own app file, built once by EAS<br/>with our manifest: accepts shared links"]
+    dev2["Still loads JavaScript live from the laptop:<br/>edit, save, see it on the phone in seconds"]
+    dev3["Rebuilt only when native settings change"]
+  end
+  subgraph REL["Release build, for other people"]
+    rel1["Everything inside: no laptop needed"]
+    rel2["Sent to testers as a download link"]
+  end
+
+  classDef pick fill:#fde68a,stroke:#b45309,stroke-width:3px,color:#1f2937
+  class dev1 pick
+</script></div>
+<p><strong>How the development build reaches your phone:</strong></p>
+<div class="diagram"><script type="text/plain" class="diagram-src">
+flowchart LR
+  laptop["Your laptop"] -->|"eas build: uploads the project"| cloud["EAS: Expo's build servers"]
+  cloud -->|"builds the app file and gives<br/>a download link or QR code"| phone["Your Android phone"]
+  phone -->|"asks your permission to install<br/>an app from this source"| installed["Plannr installed"]
+  laptop -->|"while we work: sends the latest<br/>JavaScript over Wi-Fi"| installed
+</script></div>
+</section>
+<section id="s9"><h2><span class="sec">§9</span> Approving changes before they reach <code>main</code></h2>
+<div class="diagram"><script type="text/plain" class="diagram-src">
+flowchart LR
+  b["A branch with my changes"] -->|"I open a pull request into main"| pr["Pull request"]
+  pr -->|"GitHub runs the automatic checks"| ci{"Checks pass?"}
+  ci -->|"no: I fix it on the branch"| b
+  ci -->|"yes: waits for you"| you{"You review the changes"}
+  you -->|"you ask for changes"| b
+  you -->|"you click Merge: your approval"| main["main"]
+  main -->|"GitHub runs the checks again,<br/>then the deploy step"| dep["Deploy step"]
+
+  classDef pick fill:#fde68a,stroke:#b45309,stroke-width:3px,color:#1f2937
+  class you pick
+</script></div>
+<p><strong>How it's switched on:</strong> a rule on GitHub (a <em>ruleset</em>) for <code>main</code> that requires a pull request and passing checks, and blocks direct pushes. Only you can create it. <strong>GitHub never lets the author of a pull request approve it</strong>, and my changes go up under your GitHub login, so the pull requests are yours. A rule requiring "1 approval" would block every merge. Instead, <strong>your click on Merge is the approval</strong>: I never merge, so nothing reaches <code>main</code> without you. Formal "Approve" reviews would need a second GitHub account for my changes.</p>
+</section>
+<section id="s10"><h2><span class="sec">§10</span> Automatic checks on every change</h2>
+<div class="diagram"><script type="text/plain" class="diagram-src">
+flowchart LR
+  push["A change is pushed<br/>or a pull request opened"] -->|"GitHub starts"| build["Build<br/>compile everything"]
+  build -->|"if it compiles"| unit["Unit tests<br/>fast checks, no internet"]
+  unit -->|"if they pass"| integ["Integration tests<br/>with the real hidden browser"]
+  integ -->|"if they pass, on main only"| deploy["Deploy step<br/>a placeholder"]
+</script></div>
+<p>Each stage runs only if the one before passed. They run on a fresh Ubuntu 24.04 machine each time.</p>
+</section>
+<section id="s11"><h2><span class="sec">§11</span> Measuring how accurate extraction is</h2>
+<div class="diagram"><script type="text/plain" class="diagram-src">
+flowchart LR
+  links["Real links you collect<br/>events, web pages, TikToks, screenshots"] -->|"Eval saves each page once,<br/>because events expire"| pool[("Data pool<br/>saved pages and the right answers")]
+  label["You and a second checker"] -->|"write down the right answer<br/>for each link"| pool
+  pool -->|"Eval runs the same extraction<br/>as the worker on every saved page"| score["Eval: score"]
+  score -->|"compares Plannr's cards with the<br/>right answers, per kind of link"| report["Accuracy report"]
+</script></div>
+</section>
+<section id="s12"><h2><span class="sec">§12</span> User accounts</h2>
+<p>Everything you save in Plannr belongs to your account, so the server has to know who is asking. Accounts add three parts: <strong>1d · Login screen</strong> in the app, <strong>2f · Account endpoints</strong> on the server, and <strong>3c · Users table</strong> in the database. Passwords are never stored as typed, only as a one-way scramble (a <em>hash</em>), which can check a password but can't be turned back into it.</p>
+<div class="diagram"><script type="text/plain" class="diagram-src">
+flowchart LR
+  a1["1d · Login screen"] -->|"① sign up or log in<br/>with email and password"| a2["2f · Account endpoints"]
+  a2 -->|"② saves the new account, or checks<br/>the password against its hash"| a3[("3c · Users table")]
+  a2 -.->|"③ replies with an access token<br/>and a refresh token"| a1
+  a4["1a · Share button<br/>1b · Wishlist screen"] -->|"④ every request carries the access token,<br/>so the server knows whose it is"| a5["2a · Captures endpoint<br/>2b · Cards endpoint"]
+  a4 -.->|"⑤ when the access token runs out,<br/>the refresh token gets a new one"| a2
+
+  classDef pick fill:#fde68a,stroke:#b45309,stroke-width:3px,color:#1f2937
+  class a2 pick
+</script></div>
+<div class="table"><table><thead><tr><th>Step</th><th>What happens</th></tr></thead><tbody><tr><td>①</td><td>You sign up or log in on the login screen.</td></tr><tr><td>②</td><td>The server saves a new account, or checks your password against the stored hash.</td></tr><tr><td>③</td><td>It replies with two tokens, which the app keeps in the phone's secure storage.</td></tr><tr><td>④</td><td>Every later request carries the <strong>access token</strong>. The server reads who you are from it, so a shared link becomes <em>your</em> capture and only your cards come back.</td></tr><tr><td>⑤</td><td>The access token is short-lived. When it runs out, the app swaps the <strong>refresh token</strong> for a new one, so you aren't asked to log in again. Logging out deletes both from the phone.</td></tr></tbody></table></div>
+</section>
+<section id="s13"><h2><span class="sec">§13</span> Group planning</h2>
+<p>Groups add three more parts: <strong>1e · Groups and plans screens</strong> in the app, <strong>2g · Group and plan endpoints</strong> on the server, and <strong>3d · Groups and plans tables</strong> in the database (groups, their members, plans and responses). Members hear about a new plan or a confirmed date the same way you hear a card is ready (§3, steps ⑬-⑱): a live message if their app is open, a push notification if it isn't.</p>
+<div class="diagram"><script type="text/plain" class="diagram-src">
+flowchart LR
+  g1["1e · Groups and plans screens"] -->|"① create a group,<br/>or join one with an invite link"| g2["2g · Group and plan endpoints"]
+  g1 -->|"② send a card to the group as a plan,<br/>with a date to answer by"| g2
+  g1 -->|"③ each member answers yes or no,<br/>④ the organiser confirms a date"| g2
+  g2 -->|"saves groups, members,<br/>plans and responses"| g3[("3d · Groups and plans tables")]
+  g2 -->|"tells the members: a new plan,<br/>a new answer, a confirmed date"| g4["2e · Live updates hub<br/>5c · Expo push"]
+  g4 -->|"the app shows it, or<br/>a notification appears"| g5["1c · Notifications"]
+
+  classDef pick fill:#fde68a,stroke:#b45309,stroke-width:3px,color:#1f2937
+  class g2 pick
+</script></div>
+<ul><li><strong>Joining:</strong> an invite link carries the group's code; opening it in Plannr adds you to the group.</li><li><strong>Who sees a "no":</strong> only the organiser, so nobody is put on the spot in front of the group.</li><li><strong>Confirming:</strong> only the organiser can confirm a date; anyone else is refused.</li><li><strong>A plan's status:</strong> <em>open</em> until it's confirmed or cancelled.</li></ul>
+</section>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>
+  // The page draws its own diagrams with Mermaid, from the text/plain
+  // sources in each .diagram, into boxes it controls. (The viewer's built-in
+  // renderer only looks for Mermaid pre blocks, so it leaves these alone,
+  // and the zoom controls always act on the drawing that's on screen.)
+  (function () {
+    const MIN = 0.25, MAX = 4, STEP = 1.2;
+    const diagrams = [];
+
+    function isDark() {
+      const theme = document.documentElement.getAttribute("data-theme");
+      if (theme === "dark") return true;
+      if (theme === "light") return false;
+      return window.matchMedia("(prefers-color-scheme: dark)").matches;
+    }
+
+    function setUp(box, index) {
+      const source = box.querySelector("script.diagram-src").textContent.trim();
+
+      const bar = document.createElement("div");
+      bar.className = "toolbar";
+      bar.innerHTML =
+        '<span class="hint">Ctrl + scroll to zoom · drag to move</span>' +
+        '<button type="button" data-act="out" aria-label="Zoom out">−</button>' +
+        '<span class="pct" aria-live="polite">100%</span>' +
+        '<button type="button" data-act="in" aria-label="Zoom in">+</button>' +
+        '<button type="button" data-act="fit">Fit</button>' +
+        '<button type="button" data-act="full">Full screen</button>';
+
+      const viewport = document.createElement("div");
+      viewport.className = "viewport";
+      const drawing = document.createElement("div");
+      drawing.className = "drawing";
+      drawing.innerHTML = '<div class="loading">Drawing the diagram…</div>';
+      viewport.appendChild(drawing);
+      box.append(bar, viewport);
+
+      const pct = bar.querySelector(".pct");
+      const fullButton = bar.querySelector('[data-act="full"]');
+      const state = { box, index, source, drawing, viewport, scale: 1, natural: 0 };
+
+      function apply() {
+        const svg = drawing.querySelector("svg");
+        if (!svg || !state.natural) return;
+        drawing.style.width = Math.round(state.natural * state.scale) + "px";
+        pct.textContent = Math.round(state.scale * 100) + "%";
+      }
+      state.apply = apply;
+
+      // Zoom keeping the point under (x, y) -- viewport coordinates -- still.
+      function zoomTo(next, x, y) {
+        next = Math.min(MAX, Math.max(MIN, next));
+        const rect = viewport.getBoundingClientRect();
+        const px = (x ?? rect.width / 2), py = (y ?? rect.height / 2);
+        const ratio = next / state.scale;
+        const left = (viewport.scrollLeft + px) * ratio - px;
+        const top = (viewport.scrollTop + py) * ratio - py;
+        state.scale = next;
+        apply();
+        viewport.scrollLeft = left;
+        viewport.scrollTop = top;
+      }
+
+      function fit() {
+        if (!state.natural) return;
+        zoomTo((viewport.clientWidth - 40) / state.natural);
+        viewport.scrollLeft = 0;
+        viewport.scrollTop = 0;
+      }
+
+      bar.addEventListener("click", (event) => {
+        const act = event.target.closest("button")?.dataset.act;
+        if (act === "in") zoomTo(state.scale * STEP);
+        if (act === "out") zoomTo(state.scale / STEP);
+        if (act === "fit") fit();
+        if (act === "full") toggleFull();
+      });
+
+      viewport.addEventListener("wheel", (event) => {
+        if (!event.ctrlKey && !event.metaKey) return;
+        event.preventDefault();
+        const rect = viewport.getBoundingClientRect();
+        zoomTo(state.scale * (event.deltaY < 0 ? 1.1 : 1 / 1.1), event.clientX - rect.left, event.clientY - rect.top);
+      }, { passive: false });
+
+      // Mouse only: touch screens already scroll the box natively.
+      let drag = null;
+      viewport.addEventListener("pointerdown", (event) => {
+        if (event.pointerType !== "mouse" || event.button !== 0) return;
+        drag = { x: event.clientX, y: event.clientY, left: viewport.scrollLeft, top: viewport.scrollTop };
+        viewport.setPointerCapture(event.pointerId);
+        viewport.classList.add("dragging");
+      });
+      viewport.addEventListener("pointermove", (event) => {
+        if (!drag) return;
+        viewport.scrollLeft = drag.left - (event.clientX - drag.x);
+        viewport.scrollTop = drag.top - (event.clientY - drag.y);
+      });
+      const endDrag = () => { drag = null; viewport.classList.remove("dragging"); };
+      viewport.addEventListener("pointerup", endDrag);
+      viewport.addEventListener("pointercancel", endDrag);
+
+      function toggleFull(force) {
+        const on = force ?? !box.classList.contains("expanded");
+        box.classList.toggle("expanded", on);
+        document.body.classList.toggle("has-expanded", on);
+        fullButton.textContent = on ? "Close" : "Full screen";
+        if (on) fullButton.focus();
+      }
+      box.closeFull = () => toggleFull(false);
+
+      diagrams.push(state);
+    }
+
+    // One at a time: Mermaid's render ids must be unique while drawing.
+    async function drawAll() {
+      if (!window.mermaid) {
+        diagrams.forEach((d) => {
+          d.drawing.innerHTML = '<div class="render-error">The diagram library didn\'t load, so the diagrams can\'t be drawn. Check the connection and reload.</div>';
+        });
+        return;
+      }
+
+      // Mermaid sizes each box by measuring its label, so the font it measures
+      // with must be the font it draws with. A web font that finishes loading
+      // after measuring clips the labels, so diagrams use the system font
+      // (there at once), and wait for any font loading anyway.
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: "strict",
+        theme: isDark() ? "dark" : "default",
+        fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
+      });
+
+      for (const d of diagrams) {
+        try {
+          const { svg } = await mermaid.render("plannr-diagram-" + d.index + "-" + Date.now(), d.source);
+          d.drawing.innerHTML = svg;
+          const drawn = d.drawing.querySelector("svg");
+          drawn.removeAttribute("height");
+          drawn.style.maxWidth = "none";
+          const viewBox = drawn.viewBox && drawn.viewBox.baseVal;
+          d.natural = (viewBox && viewBox.width) || 800;
+          d.apply();
+        } catch (error) {
+          d.drawing.innerHTML = "";
+          const message = document.createElement("div");
+          message.className = "render-error";
+          message.textContent = "This diagram couldn't be drawn: " + (error && error.message ? error.message : error);
+          d.drawing.appendChild(message);
+        }
+      }
+      window.__diagramsDone = true;
+    }
+
+    document.querySelectorAll(".diagram").forEach(setUp);
+    drawAll();
+
+    // Redraw in the matching Mermaid theme when the viewer's theme changes.
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
+    new MutationObserver(drawAll).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      const open = document.querySelector(".diagram.expanded");
+      if (open) open.closeFull();
+    });
+  })();
+</script>

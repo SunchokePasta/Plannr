@@ -17,6 +17,8 @@ project is laid out as placeholders (`PLANNED` stubs) tracked by `structure.json
 **The plan, week by week:** [`plan/gantt.png`](plan/gantt.png) (also `.pdf` and `.svg`),
 and the plan page `plan/plan.html` with what each stage delivers. Both are drawn
 by `plan/gantt.py` from one table: edit it and run `python docs/plan/gantt.py --export`.
+How card creation has been tested so far, with screenshots:
+[`testing/card-creation-testing.md`](testing/card-creation-testing.md).
 
 ## Deadlines
 
@@ -30,6 +32,7 @@ are the spec's own; submission times are from the module page (10 Nov).
 | Fri 11 Dec 2026 | **P5 MVP** (your own target): all Musts pass their tests; share → card → group → confirmed date works on Android; **G3** |
 | Fri 19 Feb 2027 | P6 user trial (7+ participants) and G1-G4 analysed |
 | Fri 26 Feb 2027, 12 noon | **Final report plan** (opens 15 Feb) |
+| End of T2 week 7 (for now) | Evaluation Day; the real date isn't known yet |
 | Thu 8 Apr 2027, 12 noon | **Final report** and the **project management report** (both open 22 Feb), each with an AI declaration |
 
 ## Done
@@ -63,7 +66,8 @@ are the spec's own; submission times are from the module page (10 Nov).
 | 12a | `856aed5` | The hand-off skeleton: contracts and Refit clients, `Plannr.Worker`, `TODO(H1.1)`-`(H7.2)`, 43 tests waiting on them (checked against a working version first); fixes #33, #34 |
 | 12b | `4b196d5` | `docs/guides/hand-offs.md` linked in; `architecture.md` §1-§7 redrawn for the chosen design (also republished); D43; issues #33-#36 (CI run `42688618858` red: issue #37) |
 | 12c | `bdb031c` | The architecture test reads project references correctly on Linux (issue #37) (CI run `42713499672` green) |
-| plan | (this) | Gantt chart redrawn for the real deadlines, with stages M2-M8 split into sub-tasks tied to the architecture map (`docs/plan/`) |
+| plan | `bf21ddf` | Gantt chart redrawn for the real deadlines, with stages M2-M8 split into sub-tasks tied to the architecture map (`docs/plan/`) |
+| plan b | (this) | Chart: every week shown, M1 Proof of Concept, CI and CD stages, plain labels (issue #38). Architecture map §12 User accounts and §13 Group planning (page source now in `docs/architecture-page.html`). `testing/card-creation-testing.md` with screenshots and a live flyer check. Open questions moved to D44-D46 |
 
 ## What's left, in order
 
@@ -95,8 +99,9 @@ architecture map it builds, is in `plan/plan.html`.
 
 ## Needs you
 
-- **Branch protection:** the ruleset in `architecture.md` §9 (pull request + passing CI; your Merge click is the approval). Until it's on, I commit locally and ask before pushing to `main`.
-- **Data pool:** the 100 links, the scoring rules, where snapshots live (M2 below).
+- **Branch protection:** the ruleset in `architecture.md` §9 (pull request + passing CI; your Merge click is the approval), planned for Term 2 week 2. Until it's on, I commit locally and ask before pushing to `main`.
+- **Data pool:** the rules in D44 (what counts as correct, concessions, where saved pages live, CSV, split by type, the second checker), then the links themselves (M2 below).
+- **Phone app** (D45): an Expo account, your Android version, and whether you can install an APK. **Network block for unit tests in CI** (D46): now or later.
 - **Docker** (D38): local MySQL80 instead, or enable virtualisation and install Docker.
 - **Review** `decisions.md` (entries marked `review` or `question`) and the open questions in `structure.json`.
 - **Applr (separate repo):** its `appsettings.Development.json` is tracked by git and holds a key as an uncommitted change. Untrack it (`git rm --cached`, plus a `.gitignore` rule) before your next Applr commit.

@@ -212,3 +212,22 @@ Your rule, as in Applr: anything that reaches outside the program (web pages, Ch
 
 ## D13 · Secrets never live in tracked files · agreed
 This repo is public. Keys and passwords go in `dotnet user-secrets` locally (stored in the user profile, outside the repo) and in SSM Parameter Store on AWS, never in a committed file. `.gitignore` also ignores every `appsettings.Development.json` and `appsettings.*.local.json` as a safety net. Test code uses obviously fake values that don't look like real key formats (so secret scanners don't false-alarm).
+
+## D44 · The data pool's rules · question
+Needed before the data pool (M2) can be scored. None of these go on the Gantt chart; they decide how its M2 tasks are done.
+- **"Fully correct":** suggested: the title roughly matches, the date and time are exact, the venue matches and the price is exact. Description and category aren't scored.
+- **Concessions:** does "Entry £4 · Under-12s free" count as £0–£4 or £4? Suggested £0–£4. Plannr currently says £4 (the flyer check in `testing/card-creation-testing.md`).
+- **Where saved pages live:** suggested a git-ignored folder in this repo, with a private backup, and the labels committed. Real pages can't go in the public repo (D27).
+- **Label format:** a CSV, exported from a spreadsheet?
+- **Split by type:** suggested 25 each of events, web pages, screenshots and TikToks, unless the spec sets a split; 30 development and 70 held out, chosen at random.
+- **People and links:** who the second checker is (20 links, 5 of each type), and whether collecting has started.
+
+## D45 · Setting up the phone app · question
+Needed before M5 (the phone app):
+- An Expo account (free), for EAS to build the app file.
+- Your phone's Android version (Settings → About phone).
+- Whether your phone lets you install an app file (APK) from outside the Play Store.
+- Then I check that `expo-share-intent` supports the Expo SDK version we use.
+
+## D46 · Block internet access during unit tests in CI · question
+Unit tests should never reach the internet. One did once, by accident (D17: a test sent one request to the real Groq API). Blocking network access for CI's unit-test step would fail any test that tries, instead of letting it pass quietly. Now, or later?

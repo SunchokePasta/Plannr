@@ -6,9 +6,8 @@ From the repository root:
     python docs/plan/gantt.py            # writes gantt.svg and plan.html
     python docs/plan/gantt.py --export   # also gantt.png and gantt.pdf, rendered by Edge or Chrome
 
-To move something, edit ROWS (or TODAY) and run it again. Xmas and Easter
-are one column each, as in the original chart; a date inside a vacation is
-placed in proportion to how far through the vacation it falls.
+To move something, edit ROWS and run it again. Every week is a column, from
+the start of Term 1 to the week the final reports are due.
 """
 from __future__ import annotations
 
@@ -29,13 +28,15 @@ ARCHITECTURE_PAGE = "https://claude.ai/artifact/94VSncj7zC1UytqNKx6xV7"
 
 # ------------------------------------------------------------------ calendar
 
-T1 = dt.date(2026, 10, 5)       # Autumn term: Mon 5 Oct to Sat 12 Dec 2026
-XMAS = dt.date(2026, 12, 14)    # Christmas vacation, 4 weeks (one column)
-T2 = dt.date(2027, 1, 11)       # Spring term: Mon 11 Jan to Sat 20 Mar 2027
-EASTER = dt.date(2027, 3, 22)   # Easter vacation, 5 weeks (one column)
-COLUMNS = 22                    # 10 term weeks, Xmas, 10 term weeks, Easter
-
-TODAY = dt.datetime(2026, 11, 10, 12)  # the dashed "Today" line; None leaves it out
+START = dt.date(2026, 10, 5)  # Monday of Term 1 week 1; every column is one week from here
+# (name, short name, first column, number of weeks, holiday?)
+PERIODS = [
+    ("Term 1", "T1", 0, 10, False),      # 5 Oct to 12 Dec 2026
+    ("Christmas", "Xmas", 10, 4, True),  # 14 Dec 2026 to 10 Jan 2027
+    ("Term 2", "T2", 14, 10, False),     # 11 Jan to 20 Mar 2027
+    ("Easter", "Easter", 24, 3, True),   # 22 Mar to 11 Apr 2027 (reports due Thu 8 Apr)
+]
+COLUMNS = 27
 
 PROGRESS_REPORT = dt.datetime(2026, 12, 10, 12)
 MVP = dt.datetime(2026, 12, 11, 12)
@@ -51,76 +52,50 @@ DEADLINES = [  # (when, what, submission or own target, shows a time)
 
 
 def col(when: dt.date | dt.datetime) -> float:
-    """Where a moment falls on the chart, in columns from its left edge."""
+    """Where a moment falls on the chart, in weeks from its left edge."""
     if not isinstance(when, dt.datetime):
         when = dt.datetime.combine(when, dt.time())
-
-    def days_since(start: dt.date) -> float:
-        return (when - dt.datetime.combine(start, dt.time())).total_seconds() / 86400
-
-    if when < dt.datetime.combine(XMAS, dt.time()):
-        return days_since(T1) / 7
-    if when < dt.datetime.combine(T2, dt.time()):
-        return 10 + days_since(XMAS) / 28
-    if when < dt.datetime.combine(EASTER, dt.time()):
-        return 11 + days_since(T2) / 7
-    return 21 + days_since(EASTER) / 35
+    return (when - dt.datetime.combine(START, dt.time())).total_seconds() / 86400 / 7
 
 
-def week(term: int, n: int) -> int:
-    """The column of week n of term 1 or term 2."""
-    return n - 1 if term == 1 else 10 + n
+def week(period: str, n: int) -> int:
+    """The column of week n of a period ("T1", "Xmas", "T2" or "Easter")."""
+    for _, short, first, length, _ in PERIODS:
+        if short == period:
+            assert 1 <= n <= length, f"{period} has no week {n}"
+            return first + n - 1
+    raise ValueError(period)
 
 
-def weeks(term: int, first: int, last: int) -> tuple[float, float]:
+def weeks(period: str, first: int, last: int) -> tuple[float, float]:
     """From the start of week `first` to the end of week `last`."""
-    return week(term, first), week(term, last) + 1
+    return week(period, first), week(period, last) + 1
 
 
-XMAS_COLUMN = (10.0, 11.0)
-
-
-def column_start(c: int) -> dt.date:
-    if c < 10:
-        return T1 + dt.timedelta(weeks=c)
-    if c == 10:
-        return XMAS
-    if c < 21:
-        return T2 + dt.timedelta(weeks=c - 11)
-    return EASTER
-
-
-def column_name(c: int) -> str:
-    if c < 10:
-        return f"T1 wk{c + 1}"
-    if c == 10:
-        return "Xmas"
-    if c < 21:
-        return f"T2 wk{c - 10}"
-    return "Easter"
+def period_of(c: int) -> tuple[str, str, int]:
+    """(name, short name, week number) of a column."""
+    for name, short, first, length, _ in PERIODS:
+        if first <= c < first + length:
+            return name, short, c - first + 1
+    raise ValueError(c)
 
 
 def span_name(start: float, end: float) -> str:
-    """'T1 wk6–7', 'T1 wk10' or 'T2 wk6 – Easter'."""
+    """'T1 wk6–7', 'Xmas wk1–4' or 'T2 wk6 – Easter wk3'."""
     first = int(start)
     last = max(first, math.ceil(end) - 1)
-    a, b = column_name(first), column_name(last)
+    _, a, wa = period_of(first)
+    _, b, wb = period_of(last)
+    if first == last:
+        return f"{a} wk{wa}"
     if a == b:
-        return a
-    if a[:2] == b[:2] and a[:2] in ("T1", "T2"):
-        return f"{a}–{b[5:]}"
-    return f"{a} – {b}"
+        return f"{a} wk{wa}–{wb}"
+    return f"{a} wk{wa} – {b} wk{wb}"
 
 
 def term_week_words(when: dt.datetime) -> str:
-    c = int(col(when))
-    if c < 10:
-        return f"Term 1, week {c + 1}"
-    if c == 10:
-        return "Christmas vacation"
-    if c < 21:
-        return f"Term 2, week {c - 10}"
-    return "Easter vacation"
+    name, _, n = period_of(int(col(when)))
+    return f"{name}{'' if name.startswith('Term') else ' vacation'}, week {n}"
 
 
 def day(when: dt.date | dt.datetime) -> str:
@@ -137,14 +112,14 @@ class Row:
     start: float = 0.0
     end: float = 0.0
     key: str = ""
-    map: str = ""             # parts (2a) and sections (§4) of the architecture map
+    map: str = ""             # parts (2a), steps (②) and sections (§4) of the architecture map
     done: str = ""            # stages: what is true once the stage is finished
     checkpoint: bool = True   # stages: draw the "done by" diamond at the end
     top: bool = False         # a task that sits directly in its phase, not in a stage
 
 
-def phase(label: str, start: float, end: float) -> Row:
-    return Row("phase", label, start, end)
+def phase(label: str, span: tuple[float, float]) -> Row:
+    return Row("phase", label, *span)
 
 
 def stage(key: str, label: str, map: str = "", done: str = "", checkpoint: bool = True) -> Row:
@@ -164,115 +139,148 @@ def deadline(label: str, at: float, top: bool = False) -> Row:
 
 
 ROWS = [
-    phase("Coursework", 1, 13),
-    deadline("CS310 Project Specification", 2.0, top=True),
-    deadline("CS357 Essay Plan", 6.0, top=True),
-    deadline("CS325 Practical Assignment", 8.0, top=True),
-    deadline("IB349 group work", 10.0, top=True),
-    course("IB349 individual; CS357 Essay", weeks(2, 1, 2)),
+    phase("Coursework", (week("T1", 2), week("T2", 2) + 1)),
+    deadline("CS310 Project Specification", week("T1", 2) + 1, top=True),
+    deadline("CS357 Essay Plan", week("T1", 6) + 1, top=True),
+    deadline("CS325 Practical Assignment", week("T1", 8) + 1, top=True),
+    deadline("IB349 group work", week("T1", 10) + 1, top=True),
+    course("IB349 individual work and CS357 Essay", weeks("T2", 1, 2)),
 
-    phase("Waterfall (MVP)", 1, 10),
+    phase("Waterfall (MVP)", (week("T1", 2), week("T1", 10) + 1)),
     stage("rd", "Research and design", "§1–§7",
-          "Requirements and ethics are agreed, Eval turns a shared link into card fields (M1), "
-          "and the architecture map is drawn."),
-    task("lit", "Literature review", weeks(1, 2, 4)),
-    task("eth", "Ethics, requirements", weeks(1, 3, 5)),
-    task("poc", "Proof of concept (M1)", weeks(1, 5, 5), "4b 4c 4d · 5a 5b"),
-    task("des", "Design", weeks(1, 5, 6), "§2–§7"),
+          "The literature review and requirements are written, ethics is approved, and the system is designed."),
+    task("lit", "Literature review", weeks("T1", 2, 4)),
+    task("eth", "Ethics and requirements", weeks("T1", 3, 5)),
+    task("des", "System design and architecture", weeks("T1", 5, 6), "§2–§7"),
 
-    stage("m2", "M2 · Data pool", "§11",
-          "100 links are saved and labelled, 20 of them checked by a second person, "
-          "and Eval has scored the 30 development links."),
-    task("collect", "Collect and save 100 links", weeks(1, 6, 6), "5a"),
-    task("label", "Label them; second check of 20", weeks(1, 6, 7)),
-    task("score", "Scoring tools in Eval", weeks(1, 6, 7), "4b"),
+    stage("m1", "M1 Proof of Concept: Card creation", "§3 ⑦–⑩",
+          "A shared web link or a screenshot turns into a card's details, shown through the testing tool."),
+    task("fetch", "Download pages safely, using a browser if needed", weeks("T1", 3, 3), "4c · 5a"),
+    task("extract", "Read the event details, with Groq's AI filling gaps", weeks("T1", 3, 3), "4b 4d · 5b"),
+    task("tidy", "Check and tidy the fields, flag anything uncertain", weeks("T1", 3, 3), "4b"),
+    task("tool", "Testing tool (link in, card out) and test pages", weeks("T1", 3, 3), "§11"),
 
-    stage("m3", "M3 · Server and database", "§3 ⑮ ⑯",
-          "The API keeps cards in MySQL, and you can sign up, log in and fetch your cards through it."),
-    task("db", "Database, sign-up and login", weeks(1, 6, 6), "3a 3b"),
-    task("cards", "Cards endpoint, API document", weeks(1, 7, 7), "2b"),
+    stage("ci", "Continuous integration", "§10",
+          "Every push to GitHub is built and tested automatically."),
+    task("unit", "Automatic build and unit tests on every push", weeks("T1", 3, 3)),
+    task("browser", "Automatic tests in a real browser on every push", weeks("T1", 3, 3)),
 
-    stage("m4", "M4 · Capture loop", "§3 ②–⑭ · §4",
-          "A web link sent to the API is saved, claimed by the worker, turned into a card and "
-          "announced back, with every hand-off test passing."),
-    task("hand", "Hand-offs H1–H6 (yours)", weeks(1, 6, 8), "2c 2d 4a"),
-    task("capt", "Captures endpoint, live updates, H7", weeks(1, 8, 8), "2a 2e 3a"),
+    stage("m2", "M2 Data pool", "§11",
+          "100 links are saved with their correct details written down, 20 are checked by a second person, "
+          "and the first accuracy figure is measured on the 30 development links."),
+    task("snap", "Add saving page copies to the testing tool", weeks("T1", 6, 6)),
+    task("collect", "Collect 100 links and save a copy of each", weeks("T1", 6, 6), "5a"),
+    task("label", "Write down the correct details for all 100 links", weeks("T1", 6, 7)),
+    task("second", "A second person independently checks 20 of the links", weeks("T1", 7, 7)),
+    task("score", "Add accuracy scoring to the testing tool", weeks("T1", 7, 7)),
+    task("first", "First accuracy check on the 30 development links", weeks("T1", 7, 7)),
 
-    stage("m5", "M5 · Phone app", "§8",
-          "Plannr is installed on your Android phone: you can log in, see your wishlist "
-          "and share a link into it."),
-    task("app", "Development build, login, wishlist", weeks(1, 7, 7), "1b"),
-    task("share", "Share button", weeks(1, 8, 8), "1a"),
+    stage("m3", "M3 Server and database", "§3 ⑮ ⑯ · §12",
+          "The server keeps cards in MySQL, and you can sign up, log in and fetch your cards through it."),
+    task("db", "MySQL database with the captures and cards tables", weeks("T1", 6, 6), "3a 3b"),
+    task("accounts", "User accounts: sign-up, login and access tokens", weeks("T1", 6, 7), "2f 3c"),
+    task("cards", "Card endpoints: list, view, edit and delete", weeks("T1", 7, 7), "2b"),
+    task("openapi", "API description for the phone app", weeks("T1", 7, 7)),
 
-    stage("m6", "M6 · TikTok, screenshots", "§3 ⑦–⑩",
+    stage("m4", "M4 Capture loop", "§3 ②–⑭ · §4",
+          "A web link sent to the server is saved, picked up by the worker, turned into a card and "
+          "announced back to the app."),
+    task("hand", "Server–worker hand-offs", weeks("T1", 6, 8), "2c 2d 4a"),
+    task("accept", "Endpoint that accepts shared links", weeks("T1", 8, 8), "2a"),
+    task("claim", "Claiming jobs from the database", weeks("T1", 8, 8), "3a"),
+    task("live", "Live card-ready updates to the app", weeks("T1", 8, 8), "2e"),
+    task("limits", "Limit and cache page downloads for each website", weeks("T1", 8, 8), "4c"),
+
+    stage("m5", "M5 Phone app", "§8 · §12",
+          "Plannr is installed on your Android phone: you can log in, see your wishlist and share a link into it."),
+    task("devbuild", "Development build on your phone", weeks("T1", 7, 7), "§8"),
+    task("login", "Login screen and API client", weeks("T1", 7, 7), "1d"),
+    task("wishlist", "Wishlist and card screens", weeks("T1", 7, 8), "1b"),
+    task("share", "Receiving links from the share sheet", weeks("T1", 8, 8), "1a"),
+
+    stage("m6", "M6 TikTok and screenshots", "§3 ⑦–⑩",
           "TikTok links and screenshots shared from the phone become cards."),
-    task("tiktok", "TikTok links", weeks(1, 8, 9), "4c"),
-    task("shots", "Screenshots from the app", weeks(1, 9, 9), "1a 4d"),
+    task("oembed", "TikTok captions through oEmbed", weeks("T1", 8, 8), "4c"),
+    task("location", "TikTok location tag from the page", weeks("T1", 9, 9), "4c"),
+    task("shots", "Screenshots shared from the app", weeks("T1", 9, 9), "1a 4d"),
 
-    stage("m7", "M7 · Group planning", "partly drawn",
-          "A group can be invited, sent a plan, answer yes or no and confirm a date, "
-          "with a push notification when the app is closed."),
-    task("groups", "Groups, invites, plans, responses", weeks(1, 8, 9), "not drawn yet"),
-    task("push", "Push notifications", weeks(1, 9, 9), "2d 5c 1c · ⑰ ⑱"),
+    stage("m7", "M7 Group planning", "§13",
+          "A group can be invited, sent a plan, answer yes or no and confirm a date, with notifications."),
+    task("groups", "Groups and invite links", weeks("T1", 8, 8), "1e 2g 3d"),
+    task("plans", "Sending a card to a group as a plan", weeks("T1", 8, 9), "1e 2g"),
+    task("responses", "Yes/no responses and confirming a date", weeks("T1", 9, 9), "2g 3d"),
+    task("push", "Push notifications", weeks("T1", 9, 9), "2e 5c 1c"),
 
     stage("pr", "Progress report", "",
-          "Submitted by noon on Thu 10 Dec, with M2's accuracy figure in it.", checkpoint=False),
-    task("write", "Progress write-up", (week(1, 8), col(PROGRESS_REPORT))),
-    deadline("Progress report · Thu 10 Dec", col(PROGRESS_REPORT)),
-
-    stage("m8", "M8 · Testing", "§10 §11",
-          "Every Must passes its tests and G3 is measured on the 70 held-out links: the MVP.",
+          "The progress report is submitted by noon on Thu 10 Dec, with M2's accuracy figure in it.",
           checkpoint=False),
-    task("test", "Test pass; G3 on 70 held-out links", weeks(1, 10, 10)),
-    deadline("MVP · Fri 11 Dec", col(MVP)),
+    task("write", "Progress report write-up", (week("T1", 8), col(PROGRESS_REPORT))),
+    deadline("Progress report due (10 Dec)", col(PROGRESS_REPORT)),
 
-    task("buffer", "Buffer", XMAS_COLUMN, top=True),
+    stage("m8", "M8 Testing", "§10 §11",
+          "Every Must passes its tests and accuracy is measured on the 70 held-out links: the MVP.",
+          checkpoint=False),
+    task("test", "Test pass against every Must", weeks("T1", 10, 10)),
+    task("heldout", "Accuracy check on the 70 held-out links", weeks("T1", 10, 10), "§11"),
+    deadline("MVP (11 Dec)", col(MVP)),
 
-    phase("Agile sprints", 11, 17),
-    stage("t2", "T2 · Should features", "",
-          "The Should features are in and Plannr runs on AWS, ready for the trial."),
-    task("bio", "Link in bio, YouTube", weeks(2, 1, 2), "4c"),
-    task("extras", "Date ranges, reminders, calendar, search", weeks(2, 1, 3)),
-    task("aws", "AWS deploy", weeks(2, 3, 3), "§10"),
+    task("buffer", "Buffer", weeks("Xmas", 1, 4), top=True),
+
+    phase("Agile sprints", (week("T2", 1), week("T2", 6) + 1)),
+    stage("sf", "Should features", "",
+          "The Should features are built and tested."),
+    task("bio", "Link-in-bio and YouTube links", weeks("T2", 1, 2), "4c"),
+    task("dates", "Date ranges and automatic date choice", weeks("T2", 1, 2)),
+    task("reminders", "Reminders and calendar export", weeks("T2", 2, 3)),
+    task("search", "Search", weeks("T2", 3, 3)),
+
+    stage("cd", "Continuous deployment", "§9 §10",
+          "Changes reach main only through checked pull requests, and Plannr deploys itself to AWS, "
+          "ready for the trial."),
+    task("protect", "Branch protection on main", weeks("T2", 2, 2), "§9"),
+    task("aws", "Automatic deployment to AWS", weeks("T2", 3, 3), "§10"),
 
     stage("trial", "Trial and evaluation", "",
-          "At least 7 people have used Plannr, and G1–G4 are analysed by Fri 19 Feb."),
-    task("users", "User trial (7+ people)", weeks(2, 4, 5)),
-    task("anal", "Analysis (G1–G4)", weeks(2, 6, 6)),
+          "At least 7 people have used Plannr, and G1–G4 are analysed."),
+    task("users", "User trial with at least 7 people", weeks("T2", 4, 5)),
+    task("analysis", "Analysis of G1–G4", weeks("T2", 6, 6)),
 
     stage("final", "Final write-up", "",
-          "The final report, the project management report and both AI declarations are in "
+          "The final report, the project management report and both AI declarations are submitted "
           "by noon on Thu 8 Apr.", checkpoint=False),
-    deadline("Final report plan · Fri 26 Feb", col(FINAL_REPORT_PLAN)),
-    deadline("Evaluation Day (date to confirm)", 18.0),
-    task("report", "Final report", (week(2, 6), col(REPORTS_DUE))),
-    task("pm", "Project management report", (week(2, 7), col(REPORTS_DUE))),
-    deadline("Reports due · Thu 8 Apr", col(REPORTS_DUE)),
+    deadline("Final report plan due (26 Feb)", col(FINAL_REPORT_PLAN)),
+    deadline("Evaluation Day", week("T2", 7) + 1),
+    task("report", "Final report", (week("T2", 6), col(REPORTS_DUE))),
+    task("pm", "Project management report", (week("T2", 7), col(REPORTS_DUE))),
+    deadline("Reports due (8 Apr)", col(REPORTS_DUE)),
 ]
 
-# Arrows: (from, to). Each means "to" can't finish without "from".
+# Arrows: (from, to). Each means "to" needs "from" first.
 LINKS = [
-    ("lit", "poc"),
-    ("db", "capt"),
+    ("db", "claim"),
     ("m4", "shots"),
     ("m5", "shots"),
     ("m6", "test"),
     ("m7", "test"),
     ("test", "bio"),
     ("aws", "users"),
-    ("users", "anal"),
+    ("users", "analysis"),
 ]
 
 CHANGES = [
-    "The progress report moves from the end of Term 1 week 6 to noon on Thu 10 Dec (week 10), "
-    "and the progress write-up moves with it, to weeks 8–10.",
-    "New: the final report plan, due Fri 26 Feb (Term 2 week 7). Reports due is now Thu 8 Apr, "
-    "and covers the final report, the project management report and both AI declarations.",
-    "The data pool moves to weeks 6–7. It was planned for weeks 3–5 and hadn't started by 6 Nov.",
-    "The MVP work is split into stages M2–M8, each with sub-tasks named after the parts of the "
-    "architecture map they build, and a diamond for when each stage should be done.",
-    "The hand-offs (H1–H6) start in week 6, ahead of the rest of M4, because their tests run on fakes.",
-    "Unchanged, because no new dates were given: the other modules' deadlines and Evaluation Day.",
+    "Every week is shown, including the four weeks of Christmas and the three weeks of Easter before the "
+    "reports are due.",
+    "The progress report moves from the end of Term 1 week 6 to noon on Thu 10 Dec (week 10), and the "
+    "write-up moves with it, to weeks 8–10.",
+    "New deadlines: the final report plan (Fri 26 Feb, Term 2 week 7) and Reports due on Thu 8 Apr, which "
+    "covers the final report, the project management report and both AI declarations.",
+    "Card creation, built in Term 1 week 3, is shown as M1 Proof of Concept, with the testing tool. "
+    "Continuous integration was set up the same week; continuous deployment follows in Term 2, weeks 2–3, "
+    "before the trial.",
+    "The data pool moves to weeks 6–7. It was planned for weeks 3–5.",
+    "The rest of the MVP work is split into stages M2–M8, each with its build steps, the parts of the "
+    "architecture map they build, and a diamond for when the stage should be done.",
+    "Unchanged: the other modules' deadlines, the Christmas buffer and Evaluation Day (end of Term 2 week 7).",
 ]
 
 
@@ -299,12 +307,13 @@ def layout() -> list[tuple[Row, bool]]:
 
 # ------------------------------------------------------------------- drawing
 
-PAD, LABEL_W, MAP_W, CW, RH = 16, 292, 124, 44, 21
-H1, H2, H3 = 22, 19, 17                 # header rows: terms, week numbers, week starts
-TOP = PAD + 18                          # room above the frame for the "Today" label
+PAD, LABEL_W, MAP_W, CW, RH = 16, 360, 120, 40, 20
+H1, H2, H3 = 22, 19, 17                 # header rows: periods, week numbers, week starts
+TOP = PAD
 X0 = PAD + LABEL_W + MAP_W              # left edge of the chart
 Y0 = TOP + H1 + H2 + H3                 # top of the first row
 WIDTH = X0 + COLUMNS * CW + PAD
+LABEL_CHAR_PX = 6.3                     # rough width of one character of a 13px label
 
 STYLE = """<style>
 .gantt .bg{fill:var(--g-bg,#fff)}
@@ -314,8 +323,8 @@ STYLE = """<style>
 .gantt .dl{font-style:italic}
 .gantt .map{font-size:11.5px;fill:var(--g-muted,#575a6e)}
 .gantt .head{font-size:13.5px}
-.gantt .num{font-size:12.5px}
-.gantt .date{font-size:10px;fill:var(--g-muted,#575a6e)}
+.gantt .num{font-size:12px}
+.gantt .date{font-size:9.5px;fill:var(--g-muted,#575a6e)}
 .gantt .maphead{font-size:10.5px;font-weight:700;letter-spacing:.08em;fill:var(--g-muted,#575a6e)}
 .gantt .legend{font-size:12px;dominant-baseline:central}
 .gantt .note{font-size:11px;fill:var(--g-muted,#575a6e)}
@@ -334,9 +343,6 @@ STYLE = """<style>
 .gantt .deadline{fill:#c1272d;stroke:#6e1015;stroke-width:.8}
 .gantt .link{fill:none;stroke:var(--g-line,#2a2a35);stroke-width:.9}
 .gantt .arrowhead{fill:var(--g-line,#2a2a35)}
-.gantt .today{stroke:#d9480f;stroke-width:1.3;stroke-dasharray:5 3}
-.gantt .todaylabel{fill:#d9480f;font-size:11.5px;font-weight:700;dominant-baseline:auto}
-.gantt .halo{paint-order:stroke;stroke:var(--g-bg,#fff);stroke-width:4px;stroke-linejoin:round}
 </style>"""
 
 
@@ -367,9 +373,9 @@ def diamond(cx: float, cy: float, hw: float, hh: float, cls: str) -> str:
     return f'<polygon class="{cls}" points="{pts}"/>'
 
 
-def mark(row: Row, cx0: float, cy: float, out: list[str]) -> None:
-    """The bar, bracket or diamond for one row, with its left edge at chart column 0 = cx0."""
-    xs, xe = cx0 + row.start * CW, cx0 + row.end * CW
+def mark(row: Row, cy: float, out: list[str]) -> None:
+    """The bar, bracket or diamond for one row."""
+    xs, xe = x(row.start), x(row.end)
     if row.kind == "phase":
         out.append(rect(xs, cy - 3, xe - xs, 6, "phasebar", 3))
     elif row.kind == "stage":
@@ -383,11 +389,15 @@ def mark(row: Row, cx0: float, cy: float, out: list[str]) -> None:
         cls = "taskbar" if row.kind == "task" else "coursebar"
         out.append(rect(xs + 0.5, cy - 6.5, xe - xs - 1, 13, cls))
     elif row.kind == "deadline":
-        out.append(diamond(xs, cy, 15, 5.5, "deadline"))
+        out.append(diamond(xs, cy, 14, 5.5, "deadline"))
 
 
 def draw() -> tuple[str, int, int]:
     rows = layout()
+    for row, inside in rows:
+        indent = {"phase": 0, "stage": 10}.get(row.kind, 24 if inside else 10)
+        if indent + len(row.label) * LABEL_CHAR_PX > LABEL_W - 8:
+            print(f"warning: label may run into the map column: {row.label!r}")
     bottom = Y0 + len(rows) * RH
     legend_y = bottom + 26
     height = legend_y + 24 + PAD
@@ -399,18 +409,19 @@ def draw() -> tuple[str, int, int]:
 
     add(f'<svg xmlns="http://www.w3.org/2000/svg" class="gantt" viewBox="0 0 {WIDTH} {height}" '
         f'width="{WIDTH}" height="{height}" role="img" aria-labelledby="gantt-title">')
-    add('<title id="gantt-title">Plannr project Gantt chart, revised for the real deadlines</title>')
+    add('<title id="gantt-title">Plannr project Gantt chart</title>')
     add(STYLE)
     add('<defs><marker id="gantt-arrow" viewBox="0 0 8 8" refX="7.6" refY="4" markerWidth="6.5" '
         'markerHeight="6.5" orient="auto"><path class="arrowhead" d="M0,0 L8,4 L0,8 z"/></marker></defs>')
     add(rect(0, 0, WIDTH, height, "bg"))
 
-    # Shading: stage rows, then the vacations over them.
+    # Shading: stage rows, then the holidays over them.
     for i, (row, _) in enumerate(rows):
         if row.kind == "stage":
             add(rect(PAD, Y0 + i * RH, x(COLUMNS) - PAD, RH, "band"))
-    for c in (10, 21):
-        add(rect(x(c), TOP + H1, CW, bottom - TOP - H1, "vac"))
+    for _, _, first, length, holiday in PERIODS:
+        if holiday:
+            add(rect(x(first), TOP + H1, length * CW, bottom - TOP - H1, "vac"))
 
     # Grid.
     for c in range(1, COLUMNS):
@@ -421,27 +432,20 @@ def draw() -> tuple[str, int, int]:
         if row.kind == "phase" and i:
             add(line(PAD, Y0 + i * RH, x(COLUMNS), Y0 + i * RH, "rule"))
 
-    # The header's part of the "Today" line goes under the header text; the rest goes on top, last.
-    today_col = int(col(TODAY)) if TODAY is not None else -1
-    if TODAY is not None:
-        add(line(x(col(TODAY)), TOP + H1, x(col(TODAY)), Y0, "today"))
-
-    # Header: terms, week numbers, the Monday each week starts.
+    # Header: periods, week numbers, the Monday each week starts.
     add(rect(x(0), TOP, COLUMNS * CW, bottom - TOP, "frame"))
     for yy in (TOP + H1, TOP + H1 + H2, Y0):
         add(line(x(0), yy, x(COLUMNS), yy, "edge"))
-    for a, b, name in ((0, 10, "Term 1"), (10, 11, "Xmas"), (11, 21, "Term 2"), (21, 22, "Easter")):
-        if a:
-            add(line(x(a), TOP, x(a), Y0, "edge"))
-        add(text((x(a) + x(b)) / 2, TOP + H1 / 2, name, "txt head", "middle"))
+    for name, _, first, length, _ in PERIODS:
+        if first:
+            add(line(x(first), TOP, x(first), Y0, "edge"))
+        add(text(x(first + length / 2), TOP + H1 / 2, name, "txt head", "middle"))
     for c in range(COLUMNS):
         if c:
             add(line(x(c), TOP + H1, x(c), Y0, "edge"))
-        halo = " halo" if c == today_col else ""
-        if c not in (10, 21):
-            add(text(x(c) + CW / 2, TOP + H1 + H2 / 2, str(c + 1 if c < 10 else c - 10), f"txt num{halo}", "middle"))
-        start = column_start(c)
-        add(text(x(c) + CW / 2, TOP + H1 + H2 + H3 / 2, f"{start.day} {start:%b}", f"txt date{halo}", "middle"))
+        add(text(x(c) + CW / 2, TOP + H1 + H2 / 2, str(period_of(c)[2]), "txt num", "middle"))
+        monday = START + dt.timedelta(weeks=c)
+        add(text(x(c) + CW / 2, TOP + H1 + H2 + H3 / 2, f"{monday.day} {monday:%b}", "txt date", "middle"))
     add(text(PAD + LABEL_W + 2, TOP + H1 + H2 + H3 / 2, "MAP", "txt maphead"))
 
     # Labels and map references.
@@ -463,19 +467,13 @@ def draw() -> tuple[str, int, int]:
             f'V{f(ymid)} H{f(x2 - 7)} V{f(y2)} H{f(x2 - 1)}"/>')
 
     for i, (row, _) in enumerate(rows):
-        mark(row, X0, cy(i), o)
-
-    if TODAY is not None:
-        tx = x(col(TODAY))
-        add(line(tx, Y0, tx, bottom, "today"))
-        add(text(tx, TOP - 6, f"Today · {day(TODAY)}", "txt todaylabel", "middle"))
+        mark(row, cy(i), o)
 
     # Legend.
     lx, ly = PAD, legend_y
     items = [
         ("phase", "Phase"), ("stage", "Stage, done by its diamond"), ("task", "Task"),
         ("course", "Another module"), ("deadline", "Deadline"), ("link", "Needs the one before"),
-        ("today", "Today"),
     ]
     for kind, label in items:
         if kind == "phase":
@@ -487,16 +485,14 @@ def draw() -> tuple[str, int, int]:
         elif kind in ("task", "course"):
             add(rect(lx, ly - 6.5, 30, 13, "taskbar" if kind == "task" else "coursebar"))
         elif kind == "deadline":
-            add(diamond(lx + 15, ly, 15, 5.5, "deadline"))
+            add(diamond(lx + 15, ly, 14, 5.5, "deadline"))
         elif kind == "link":
             add(f'<path class="link" marker-end="url(#gantt-arrow)" d="M{f(lx)},{f(ly)} H{f(lx + 29)}"/>')
-        elif kind == "today":
-            add(line(lx + 15, ly - 8, lx + 15, ly + 8, "today"))
         add(text(lx + 40, ly, label, "txt legend"))
         lx += 40 + len(label) * 6.1 + 26
     add(text(PAD, legend_y + 22,
              "Map: the parts (2a, 4c …), steps (② …) and sections (§4 …) of the architecture map. "
-             "Xmas and Easter are one column each.", "txt note"))
+             "Shaded weeks are the Christmas and Easter holidays.", "txt note"))
     add("</svg>")
     return "\n".join(o), WIDTH, height
 
@@ -535,7 +531,7 @@ PAGE = string.Template("""<title>Plannr Project Plan</title>
 }
 body { background: var(--bg); color: var(--ink); font: 15px/1.6 var(--sans); }
 .page {
-  max-width: 1480px; margin: 0 auto; display: grid; gap: 44px;
+  max-width: 1640px; margin: 0 auto; display: grid; gap: 44px;
   padding-block: 40px 64px;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
@@ -548,7 +544,6 @@ h2 { font-size: 1.45rem; margin-bottom: 14px; }
 p { margin: 0; }
 .eyebrow { font-size: .74rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
 .lede { color: var(--muted); margin-top: 12px; }
-.status { margin-top: 16px; padding-left: 12px; border-left: 3px solid var(--accent); }
 a { color: var(--accent); text-underline-offset: 2px; }
 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
 .dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
@@ -559,14 +554,14 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-
 .date .what { font-weight: 500; }
 .date .meta { color: var(--muted); font-size: .84rem; font-variant-numeric: tabular-nums; }
 .scroller { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; overflow-x: auto; }
-.scroller svg { display: block; width: 100%; min-width: 1120px; height: auto; }
+.scroller svg { display: block; width: 100%; min-width: 1200px; height: auto; }
 .note { color: var(--muted); font-size: .86rem; margin-top: 10px; }
 .intro { margin-bottom: 16px; }
 table { border-collapse: collapse; width: 100%; min-width: 900px; font-size: .9rem; }
 th, td { text-align: left; vertical-align: top; padding: 11px 16px; border-bottom: 1px solid var(--rule); }
 th { font-size: .7rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
 tbody tr:last-child td { border-bottom: 0; }
-td.stage { font-family: var(--serif); font-size: 1rem; font-weight: 600; white-space: nowrap; }
+td.stage { font-family: var(--serif); font-size: 1rem; font-weight: 600; }
 td.wk { white-space: nowrap; font-variant-numeric: tabular-nums; }
 td.map, .code { color: var(--accent); white-space: nowrap; }
 .code { font-size: .82em; margin-left: .4em; }
@@ -579,11 +574,10 @@ li + li { margin-top: 4px; }
   <header class="prose">
     <p class="eyebrow">CS310 · Plannr</p>
     <h1>Project plan</h1>
-    <p class="lede">The Gantt chart redrawn for the real deadlines and term dates. The MVP work is split
-    into stages, each with sub-tasks named after the parts of the
+    <p class="lede">The Gantt chart for the real deadlines and term dates, with every week shown. The MVP
+    work is split into stages, each with its build steps, the parts of the
     <a href="$architecture" target="_blank" rel="noopener">architecture map</a> they build, and a
     diamond for when the stage should be done.</p>
-    <p class="status">$status</p>
   </header>
 
   <section aria-labelledby="dates-h">
@@ -640,15 +634,15 @@ def page(svg: str) -> str:
             f'<span class="what">{e(what)}</span>'
             f'<span class="meta">{e(kind)} · {e(term_week_words(when))}{clock}</span></div>')
 
-    stages = []
-    current: list | None = None
     groups: list[tuple[Row, list[Row]]] = []
+    current: list[Row] | None = None
     for row, inside in rows:
         if row.kind == "stage":
             current = []
             groups.append((row, current))
         elif inside and current is not None:
             current.append(row)
+    stages = []
     for row, items in groups:
         subs = "".join(
             f"<li>{e(item.label)}" + (f'<span class="code">{e(item.map)}</span>' if item.map else "") + "</li>"
@@ -657,14 +651,8 @@ def page(svg: str) -> str:
             f'          <tr><td class="stage">{e(row.label)}</td><td class="wk">{e(span_name(row.start, row.end))}</td>'
             f'<td class="map">{e(row.map) or "—"}</td><td><ul>{subs}</ul></td><td>{e(row.done)}</td></tr>')
 
-    days_left = (PROGRESS_REPORT.date() - TODAY.date()).days if TODAY else 0
-    status = (f"Today is {day(TODAY)}, {term_week_words(TODAY)}. M1 and the design are done, the "
-              f"hand-off skeleton is in place for you to fill in, and the data pool (M2) starts now: "
-              f"{days_left} days to the progress report.") if TODAY else ""
-
     return PAGE.substitute(
         architecture=ARCHITECTURE_PAGE,
-        status=e(status),
         dates="\n".join(dates),
         chart=svg,
         stages="\n".join(stages),
@@ -692,8 +680,8 @@ def find_browser() -> str:
 
 def wait_for(path: pathlib.Path, seconds: float = 90) -> None:
     """Edge's launcher can exit before the browser it starts has written its file."""
-    deadline, last = time.monotonic() + seconds, -1
-    while time.monotonic() < deadline:
+    deadline_at, last = time.monotonic() + seconds, -1
+    while time.monotonic() < deadline_at:
         size = path.stat().st_size if path.exists() else -1
         if size > 0 and size == last:
             return
@@ -706,8 +694,12 @@ def export(svg: str, width: int, height: int) -> None:
     """PNG (twice the size, for sharpness) and a one-page PDF the size of the chart."""
     browser = find_browser()
     png, pdf = HERE / "gantt.png", HERE / "gantt.pdf"
+    skipped = []
     for old in (png, pdf):
-        old.unlink(missing_ok=True)
+        try:
+            old.unlink(missing_ok=True)
+        except PermissionError:
+            skipped.append(old)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         wrapper = pathlib.Path(tmp, "chart.html")
         wrapper.write_text(
@@ -719,13 +711,18 @@ def export(svg: str, width: int, height: int) -> None:
         common = [browser, "--headless=new", "--disable-gpu", "--no-first-run",
                   "--no-default-browser-check", "--hide-scrollbars",
                   f"--user-data-dir={pathlib.Path(tmp, 'profile')}"]
-        subprocess.run(common + [f"--window-size={width},{height}", "--force-device-scale-factor=2",
-                                 f"--screenshot={png}", wrapper.as_uri()],
-                       check=True, timeout=120, capture_output=True)
-        wait_for(png)
-        subprocess.run(common + ["--no-pdf-header-footer", f"--print-to-pdf={pdf}", wrapper.as_uri()],
-                       check=True, timeout=120, capture_output=True)
-        wait_for(pdf)
+        if png not in skipped:
+            subprocess.run(common + [f"--window-size={width},{height}", "--force-device-scale-factor=2",
+                                     f"--screenshot={png}", wrapper.as_uri()],
+                           check=True, timeout=120, capture_output=True)
+            wait_for(png)
+        if pdf not in skipped:
+            subprocess.run(common + ["--no-pdf-header-footer", f"--print-to-pdf={pdf}", wrapper.as_uri()],
+                           check=True, timeout=120, capture_output=True)
+            wait_for(pdf)
+    if skipped:
+        names = " and ".join(p.name for p in skipped)
+        raise SystemExit(f"Not updated: {names} is open in another program. Close it and run this again.")
 
 
 def main() -> None:
