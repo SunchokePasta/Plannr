@@ -75,6 +75,7 @@ mobile/                           Expo app (React Native, TypeScript), Android f
 infra/                            ○ docker-compose.yml [M3] · docker/api, worker Dockerfiles [M4] · aws/README.md [T2]
 data-pool/                        ○ README.md [M2]: the labelled data pool (where snapshots live is an open question)
 docs/                             ● progress.md, decisions.md, structure.md (this), structure.json
+  plan/                           ● gantt.py draws the Gantt chart (svg, png, pdf) and the plan page from one table
 ```
 
 ## The programs

@@ -1,0 +1,520 @@
+<title>Plannr Project Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap">
+<style>
+/* Layout: a reading column for the words; the chart and the stage table run full width, each in its own scroller. */
+:root {
+  --bg: #f4f5f9; --surface: #ffffff; --ink: #1b1c24; --muted: #5a5d70; --rule: #d8dae5;
+  --accent: #403e8c; --deadline: #b3242b; --band: #eef0fa;
+  --serif: "Source Serif 4", Cambria, "Times New Roman", serif;
+  --sans: Inter, "Segoe UI", system-ui, sans-serif;
+  --g-bg: var(--surface); --g-text: var(--ink); --g-muted: var(--muted); --g-grid: #a6a8b8;
+  --g-frame: #30313c; --g-band: var(--band); --g-vac: rgba(40, 42, 80, .07); --g-stage: var(--accent);
+  --g-line: #2a2a35; --g-barline: #2a2a35; --g-font: var(--serif);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111219; --surface: #1a1c26; --ink: #e6e7ef; --muted: #a3a6ba; --rule: #2d3042;
+    --accent: #a3a1f2; --deadline: #f0767c; --band: #242742;
+    --g-grid: #4d5066; --g-frame: #8c8fa6; --g-vac: rgba(255, 255, 255, .05); --g-line: #c9cbe0;
+    --g-barline: #0c0d12; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111219; --surface: #1a1c26; --ink: #e6e7ef; --muted: #a3a6ba; --rule: #2d3042;
+  --accent: #a3a1f2; --deadline: #f0767c; --band: #242742;
+  --g-grid: #4d5066; --g-frame: #8c8fa6; --g-vac: rgba(255, 255, 255, .05); --g-line: #c9cbe0;
+  --g-barline: #0c0d12; color-scheme: dark;
+}
+body { background: var(--bg); color: var(--ink); font: 15px/1.6 var(--sans); }
+.page {
+  max-width: 1480px; margin: 0 auto; display: grid; gap: 44px;
+  padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.page > * { min-width: 0; }
+.prose { max-width: 68ch; }
+h1, h2 { font-family: var(--serif); font-weight: 650; line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2rem, 4.5vw, 2.8rem); }
+h2 { font-size: 1.45rem; margin-bottom: 14px; }
+p { margin: 0; }
+.eyebrow { font-size: .74rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.lede { color: var(--muted); margin-top: 12px; }
+.status { margin-top: 16px; padding-left: 12px; border-left: 3px solid var(--accent); }
+a { color: var(--accent); text-underline-offset: 2px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.date { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; display: grid; gap: 4px; align-content: start; min-width: 0; }
+.date .when { font-family: var(--serif); font-size: 1.3rem; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+.date .when::before { content: ""; width: 9px; height: 9px; flex: none; background: var(--deadline); transform: rotate(45deg); }
+.date.own .when::before { background: transparent; box-shadow: inset 0 0 0 2px var(--deadline); }
+.date .what { font-weight: 500; }
+.date .meta { color: var(--muted); font-size: .84rem; font-variant-numeric: tabular-nums; }
+.scroller { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; overflow-x: auto; }
+.scroller svg { display: block; width: 100%; min-width: 1120px; height: auto; }
+.note { color: var(--muted); font-size: .86rem; margin-top: 10px; }
+.intro { margin-bottom: 16px; }
+table { border-collapse: collapse; width: 100%; min-width: 900px; font-size: .9rem; }
+th, td { text-align: left; vertical-align: top; padding: 11px 16px; border-bottom: 1px solid var(--rule); }
+th { font-size: .7rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+tbody tr:last-child td { border-bottom: 0; }
+td.stage { font-family: var(--serif); font-size: 1rem; font-weight: 600; white-space: nowrap; }
+td.wk { white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.map, .code { color: var(--accent); white-space: nowrap; }
+.code { font-size: .82em; margin-left: .4em; }
+ul { margin: 0; padding-left: 1.15em; }
+li + li { margin-top: 4px; }
+.changes li + li { margin-top: 8px; }
+</style>
+
+<main class="page">
+  <header class="prose">
+    <p class="eyebrow">CS310 · Plannr</p>
+    <h1>Project plan</h1>
+    <p class="lede">The Gantt chart redrawn for the real deadlines and term dates. The MVP work is split
+    into stages, each with sub-tasks named after the parts of the
+    <a href="https://claude.ai/artifact/94VSncj7zC1UytqNKx6xV7" target="_blank" rel="noopener">architecture map</a> they build, and a
+    diamond for when the stage should be done.</p>
+    <p class="status">Today is Tue 10 Nov, Term 1, week 6. M1 and the design are done, the hand-off skeleton is in place for you to fill in, and the data pool (M2) starts now: 30 days to the progress report.</p>
+  </header>
+
+  <section aria-labelledby="dates-h">
+    <h2 id="dates-h">Deadlines</h2>
+    <div class="dates">
+      <div class="date"><span class="when">Thu 10 Dec</span><span class="what">Progress report</span><span class="meta">Submission · Term 1, week 10, 12 noon</span></div>
+      <div class="date own"><span class="when">Fri 11 Dec</span><span class="what">MVP</span><span class="meta">Your own target · Term 1, week 10</span></div>
+      <div class="date"><span class="when">Fri 26 Feb</span><span class="what">Final report plan</span><span class="meta">Submission · Term 2, week 7, 12 noon</span></div>
+      <div class="date"><span class="when">Thu 8 Apr</span><span class="what">Final report, project management report and both AI declarations</span><span class="meta">Submission · Easter vacation, 12 noon</span></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="chart-h">
+    <h2 id="chart-h">Gantt chart</h2>
+    <div class="scroller">
+<svg xmlns="http://www.w3.org/2000/svg" class="gantt" viewBox="0 0 1416 1250" width="1416" height="1250" role="img" aria-labelledby="gantt-title">
+<title id="gantt-title">Plannr project Gantt chart, revised for the real deadlines</title>
+<style>
+.gantt .bg{fill:var(--g-bg,#fff)}
+.gantt .txt{fill:var(--g-text,#1c1d25);font-family:var(--g-font,Cambria,"Times New Roman",serif);font-size:13px;dominant-baseline:central}
+.gantt .phase{font-weight:700;font-size:14px}
+.gantt .stage{font-weight:700}
+.gantt .dl{font-style:italic}
+.gantt .map{font-size:11.5px;fill:var(--g-muted,#575a6e)}
+.gantt .head{font-size:13.5px}
+.gantt .num{font-size:12.5px}
+.gantt .date{font-size:10px;fill:var(--g-muted,#575a6e)}
+.gantt .maphead{font-size:10.5px;font-weight:700;letter-spacing:.08em;fill:var(--g-muted,#575a6e)}
+.gantt .legend{font-size:12px;dominant-baseline:central}
+.gantt .note{font-size:11px;fill:var(--g-muted,#575a6e)}
+.gantt .grid{stroke:var(--g-grid,#a6a8b8);stroke-width:.7;stroke-dasharray:1 2.6}
+.gantt .edge{stroke:var(--g-frame,#30313c);stroke-width:.8}
+.gantt .frame{fill:none;stroke:var(--g-frame,#30313c);stroke-width:1}
+.gantt .rule{stroke:var(--g-frame,#30313c);stroke-width:.6}
+.gantt .vac{fill:var(--g-vac,rgba(40,42,80,.07))}
+.gantt .band{fill:var(--g-band,#eef0fa)}
+.gantt .phasebar{fill:#c06a2b}
+.gantt .stagebar{fill:var(--g-stage,#403e8c)}
+.gantt .stagetick{stroke:var(--g-stage,#403e8c);stroke-width:1.6}
+.gantt .checkpoint{fill:var(--g-bg,#fff);stroke:var(--g-stage,#403e8c);stroke-width:1.6}
+.gantt .taskbar{fill:#8d8bd6;stroke:var(--g-barline,#2a2a35);stroke-width:.8}
+.gantt .coursebar{fill:#9d9ea8;stroke:var(--g-barline,#2a2a35);stroke-width:.8}
+.gantt .deadline{fill:#c1272d;stroke:#6e1015;stroke-width:.8}
+.gantt .link{fill:none;stroke:var(--g-line,#2a2a35);stroke-width:.9}
+.gantt .arrowhead{fill:var(--g-line,#2a2a35)}
+.gantt .today{stroke:#d9480f;stroke-width:1.3;stroke-dasharray:5 3}
+.gantt .todaylabel{fill:#d9480f;font-size:11.5px;font-weight:700;dominant-baseline:auto}
+.gantt .halo{paint-order:stroke;stroke:var(--g-bg,#fff);stroke-width:4px;stroke-linejoin:round}
+</style>
+<defs><marker id="gantt-arrow" viewBox="0 0 8 8" refX="7.6" refY="4" markerWidth="6.5" markerHeight="6.5" orient="auto"><path class="arrowhead" d="M0,0 L8,4 L0,8 z"/></marker></defs>
+<rect class="bg" x="0" y="0" width="1416" height="1250"/>
+<rect class="band" x="16" y="239" width="1384" height="21"/>
+<rect class="band" x="16" y="344" width="1384" height="21"/>
+<rect class="band" x="16" y="428" width="1384" height="21"/>
+<rect class="band" x="16" y="491" width="1384" height="21"/>
+<rect class="band" x="16" y="554" width="1384" height="21"/>
+<rect class="band" x="16" y="617" width="1384" height="21"/>
+<rect class="band" x="16" y="680" width="1384" height="21"/>
+<rect class="band" x="16" y="743" width="1384" height="21"/>
+<rect class="band" x="16" y="806" width="1384" height="21"/>
+<rect class="band" x="16" y="911" width="1384" height="21"/>
+<rect class="band" x="16" y="995" width="1384" height="21"/>
+<rect class="band" x="16" y="1058" width="1384" height="21"/>
+<rect class="vac" x="872" y="56" width="44" height="1128"/>
+<rect class="vac" x="1356" y="56" width="44" height="1128"/>
+<line class="grid" x1="476" y1="92" x2="476" y2="1184"/>
+<line class="grid" x1="520" y1="92" x2="520" y2="1184"/>
+<line class="grid" x1="564" y1="92" x2="564" y2="1184"/>
+<line class="grid" x1="608" y1="92" x2="608" y2="1184"/>
+<line class="grid" x1="652" y1="92" x2="652" y2="1184"/>
+<line class="grid" x1="696" y1="92" x2="696" y2="1184"/>
+<line class="grid" x1="740" y1="92" x2="740" y2="1184"/>
+<line class="grid" x1="784" y1="92" x2="784" y2="1184"/>
+<line class="grid" x1="828" y1="92" x2="828" y2="1184"/>
+<line class="grid" x1="872" y1="92" x2="872" y2="1184"/>
+<line class="grid" x1="916" y1="92" x2="916" y2="1184"/>
+<line class="grid" x1="960" y1="92" x2="960" y2="1184"/>
+<line class="grid" x1="1004" y1="92" x2="1004" y2="1184"/>
+<line class="grid" x1="1048" y1="92" x2="1048" y2="1184"/>
+<line class="grid" x1="1092" y1="92" x2="1092" y2="1184"/>
+<line class="grid" x1="1136" y1="92" x2="1136" y2="1184"/>
+<line class="grid" x1="1180" y1="92" x2="1180" y2="1184"/>
+<line class="grid" x1="1224" y1="92" x2="1224" y2="1184"/>
+<line class="grid" x1="1268" y1="92" x2="1268" y2="1184"/>
+<line class="grid" x1="1312" y1="92" x2="1312" y2="1184"/>
+<line class="grid" x1="1356" y1="92" x2="1356" y2="1184"/>
+<line class="grid" x1="432" y1="113" x2="1400" y2="113"/>
+<line class="grid" x1="432" y1="134" x2="1400" y2="134"/>
+<line class="grid" x1="432" y1="155" x2="1400" y2="155"/>
+<line class="grid" x1="432" y1="176" x2="1400" y2="176"/>
+<line class="grid" x1="432" y1="197" x2="1400" y2="197"/>
+<line class="grid" x1="432" y1="218" x2="1400" y2="218"/>
+<line class="grid" x1="432" y1="239" x2="1400" y2="239"/>
+<line class="grid" x1="432" y1="260" x2="1400" y2="260"/>
+<line class="grid" x1="432" y1="281" x2="1400" y2="281"/>
+<line class="grid" x1="432" y1="302" x2="1400" y2="302"/>
+<line class="grid" x1="432" y1="323" x2="1400" y2="323"/>
+<line class="grid" x1="432" y1="344" x2="1400" y2="344"/>
+<line class="grid" x1="432" y1="365" x2="1400" y2="365"/>
+<line class="grid" x1="432" y1="386" x2="1400" y2="386"/>
+<line class="grid" x1="432" y1="407" x2="1400" y2="407"/>
+<line class="grid" x1="432" y1="428" x2="1400" y2="428"/>
+<line class="grid" x1="432" y1="449" x2="1400" y2="449"/>
+<line class="grid" x1="432" y1="470" x2="1400" y2="470"/>
+<line class="grid" x1="432" y1="491" x2="1400" y2="491"/>
+<line class="grid" x1="432" y1="512" x2="1400" y2="512"/>
+<line class="grid" x1="432" y1="533" x2="1400" y2="533"/>
+<line class="grid" x1="432" y1="554" x2="1400" y2="554"/>
+<line class="grid" x1="432" y1="575" x2="1400" y2="575"/>
+<line class="grid" x1="432" y1="596" x2="1400" y2="596"/>
+<line class="grid" x1="432" y1="617" x2="1400" y2="617"/>
+<line class="grid" x1="432" y1="638" x2="1400" y2="638"/>
+<line class="grid" x1="432" y1="659" x2="1400" y2="659"/>
+<line class="grid" x1="432" y1="680" x2="1400" y2="680"/>
+<line class="grid" x1="432" y1="701" x2="1400" y2="701"/>
+<line class="grid" x1="432" y1="722" x2="1400" y2="722"/>
+<line class="grid" x1="432" y1="743" x2="1400" y2="743"/>
+<line class="grid" x1="432" y1="764" x2="1400" y2="764"/>
+<line class="grid" x1="432" y1="785" x2="1400" y2="785"/>
+<line class="grid" x1="432" y1="806" x2="1400" y2="806"/>
+<line class="grid" x1="432" y1="827" x2="1400" y2="827"/>
+<line class="grid" x1="432" y1="848" x2="1400" y2="848"/>
+<line class="grid" x1="432" y1="869" x2="1400" y2="869"/>
+<line class="grid" x1="432" y1="890" x2="1400" y2="890"/>
+<line class="grid" x1="432" y1="911" x2="1400" y2="911"/>
+<line class="grid" x1="432" y1="932" x2="1400" y2="932"/>
+<line class="grid" x1="432" y1="953" x2="1400" y2="953"/>
+<line class="grid" x1="432" y1="974" x2="1400" y2="974"/>
+<line class="grid" x1="432" y1="995" x2="1400" y2="995"/>
+<line class="grid" x1="432" y1="1016" x2="1400" y2="1016"/>
+<line class="grid" x1="432" y1="1037" x2="1400" y2="1037"/>
+<line class="grid" x1="432" y1="1058" x2="1400" y2="1058"/>
+<line class="grid" x1="432" y1="1079" x2="1400" y2="1079"/>
+<line class="grid" x1="432" y1="1100" x2="1400" y2="1100"/>
+<line class="grid" x1="432" y1="1121" x2="1400" y2="1121"/>
+<line class="grid" x1="432" y1="1142" x2="1400" y2="1142"/>
+<line class="grid" x1="432" y1="1163" x2="1400" y2="1163"/>
+<line class="rule" x1="16" y1="218" x2="1400" y2="218"/>
+<line class="rule" x1="16" y1="890" x2="1400" y2="890"/>
+<line class="today" x1="661.4" y1="56" x2="661.4" y2="92"/>
+<rect class="frame" x="432" y="34" width="968" height="1150"/>
+<line class="edge" x1="432" y1="56" x2="1400" y2="56"/>
+<line class="edge" x1="432" y1="75" x2="1400" y2="75"/>
+<line class="edge" x1="432" y1="92" x2="1400" y2="92"/>
+<text class="txt head" x="652" y="45" text-anchor="middle">Term 1</text>
+<line class="edge" x1="872" y1="34" x2="872" y2="92"/>
+<text class="txt head" x="894" y="45" text-anchor="middle">Xmas</text>
+<line class="edge" x1="916" y1="34" x2="916" y2="92"/>
+<text class="txt head" x="1136" y="45" text-anchor="middle">Term 2</text>
+<line class="edge" x1="1356" y1="34" x2="1356" y2="92"/>
+<text class="txt head" x="1378" y="45" text-anchor="middle">Easter</text>
+<text class="txt num" x="454" y="65.5" text-anchor="middle">1</text>
+<text class="txt date" x="454" y="83.5" text-anchor="middle">5 Oct</text>
+<line class="edge" x1="476" y1="56" x2="476" y2="92"/>
+<text class="txt num" x="498" y="65.5" text-anchor="middle">2</text>
+<text class="txt date" x="498" y="83.5" text-anchor="middle">12 Oct</text>
+<line class="edge" x1="520" y1="56" x2="520" y2="92"/>
+<text class="txt num" x="542" y="65.5" text-anchor="middle">3</text>
+<text class="txt date" x="542" y="83.5" text-anchor="middle">19 Oct</text>
+<line class="edge" x1="564" y1="56" x2="564" y2="92"/>
+<text class="txt num" x="586" y="65.5" text-anchor="middle">4</text>
+<text class="txt date" x="586" y="83.5" text-anchor="middle">26 Oct</text>
+<line class="edge" x1="608" y1="56" x2="608" y2="92"/>
+<text class="txt num" x="630" y="65.5" text-anchor="middle">5</text>
+<text class="txt date" x="630" y="83.5" text-anchor="middle">2 Nov</text>
+<line class="edge" x1="652" y1="56" x2="652" y2="92"/>
+<text class="txt num halo" x="674" y="65.5" text-anchor="middle">6</text>
+<text class="txt date halo" x="674" y="83.5" text-anchor="middle">9 Nov</text>
+<line class="edge" x1="696" y1="56" x2="696" y2="92"/>
+<text class="txt num" x="718" y="65.5" text-anchor="middle">7</text>
+<text class="txt date" x="718" y="83.5" text-anchor="middle">16 Nov</text>
+<line class="edge" x1="740" y1="56" x2="740" y2="92"/>
+<text class="txt num" x="762" y="65.5" text-anchor="middle">8</text>
+<text class="txt date" x="762" y="83.5" text-anchor="middle">23 Nov</text>
+<line class="edge" x1="784" y1="56" x2="784" y2="92"/>
+<text class="txt num" x="806" y="65.5" text-anchor="middle">9</text>
+<text class="txt date" x="806" y="83.5" text-anchor="middle">30 Nov</text>
+<line class="edge" x1="828" y1="56" x2="828" y2="92"/>
+<text class="txt num" x="850" y="65.5" text-anchor="middle">10</text>
+<text class="txt date" x="850" y="83.5" text-anchor="middle">7 Dec</text>
+<line class="edge" x1="872" y1="56" x2="872" y2="92"/>
+<text class="txt date" x="894" y="83.5" text-anchor="middle">14 Dec</text>
+<line class="edge" x1="916" y1="56" x2="916" y2="92"/>
+<text class="txt num" x="938" y="65.5" text-anchor="middle">1</text>
+<text class="txt date" x="938" y="83.5" text-anchor="middle">11 Jan</text>
+<line class="edge" x1="960" y1="56" x2="960" y2="92"/>
+<text class="txt num" x="982" y="65.5" text-anchor="middle">2</text>
+<text class="txt date" x="982" y="83.5" text-anchor="middle">18 Jan</text>
+<line class="edge" x1="1004" y1="56" x2="1004" y2="92"/>
+<text class="txt num" x="1026" y="65.5" text-anchor="middle">3</text>
+<text class="txt date" x="1026" y="83.5" text-anchor="middle">25 Jan</text>
+<line class="edge" x1="1048" y1="56" x2="1048" y2="92"/>
+<text class="txt num" x="1070" y="65.5" text-anchor="middle">4</text>
+<text class="txt date" x="1070" y="83.5" text-anchor="middle">1 Feb</text>
+<line class="edge" x1="1092" y1="56" x2="1092" y2="92"/>
+<text class="txt num" x="1114" y="65.5" text-anchor="middle">5</text>
+<text class="txt date" x="1114" y="83.5" text-anchor="middle">8 Feb</text>
+<line class="edge" x1="1136" y1="56" x2="1136" y2="92"/>
+<text class="txt num" x="1158" y="65.5" text-anchor="middle">6</text>
+<text class="txt date" x="1158" y="83.5" text-anchor="middle">15 Feb</text>
+<line class="edge" x1="1180" y1="56" x2="1180" y2="92"/>
+<text class="txt num" x="1202" y="65.5" text-anchor="middle">7</text>
+<text class="txt date" x="1202" y="83.5" text-anchor="middle">22 Feb</text>
+<line class="edge" x1="1224" y1="56" x2="1224" y2="92"/>
+<text class="txt num" x="1246" y="65.5" text-anchor="middle">8</text>
+<text class="txt date" x="1246" y="83.5" text-anchor="middle">1 Mar</text>
+<line class="edge" x1="1268" y1="56" x2="1268" y2="92"/>
+<text class="txt num" x="1290" y="65.5" text-anchor="middle">9</text>
+<text class="txt date" x="1290" y="83.5" text-anchor="middle">8 Mar</text>
+<line class="edge" x1="1312" y1="56" x2="1312" y2="92"/>
+<text class="txt num" x="1334" y="65.5" text-anchor="middle">10</text>
+<text class="txt date" x="1334" y="83.5" text-anchor="middle">15 Mar</text>
+<line class="edge" x1="1356" y1="56" x2="1356" y2="92"/>
+<text class="txt date" x="1378" y="83.5" text-anchor="middle">22 Mar</text>
+<text class="txt maphead" x="310" y="83.5">MAP</text>
+<text class="txt phase" x="16" y="102.5">Coursework</text>
+<text class="txt dl" x="26" y="123.5">CS310 Project Specification</text>
+<text class="txt dl" x="26" y="144.5">CS357 Essay Plan</text>
+<text class="txt dl" x="26" y="165.5">CS325 Practical Assignment</text>
+<text class="txt dl" x="26" y="186.5">IB349 group work</text>
+<text class="txt" x="26" y="207.5">IB349 individual; CS357 Essay</text>
+<text class="txt phase" x="16" y="228.5">Waterfall (MVP)</text>
+<text class="txt stage" x="26" y="249.5">Research and design</text>
+<text class="txt map" x="310" y="249.5">§1–§7</text>
+<text class="txt" x="40" y="270.5">Literature review</text>
+<text class="txt" x="40" y="291.5">Ethics, requirements</text>
+<text class="txt" x="40" y="312.5">Proof of concept (M1)</text>
+<text class="txt map" x="310" y="312.5">4b 4c 4d · 5a 5b</text>
+<text class="txt" x="40" y="333.5">Design</text>
+<text class="txt map" x="310" y="333.5">§2–§7</text>
+<text class="txt stage" x="26" y="354.5">M2 · Data pool</text>
+<text class="txt map" x="310" y="354.5">§11</text>
+<text class="txt" x="40" y="375.5">Collect and save 100 links</text>
+<text class="txt map" x="310" y="375.5">5a</text>
+<text class="txt" x="40" y="396.5">Label them; second check of 20</text>
+<text class="txt" x="40" y="417.5">Scoring tools in Eval</text>
+<text class="txt map" x="310" y="417.5">4b</text>
+<text class="txt stage" x="26" y="438.5">M3 · Server and database</text>
+<text class="txt map" x="310" y="438.5">§3 ⑮ ⑯</text>
+<text class="txt" x="40" y="459.5">Database, sign-up and login</text>
+<text class="txt map" x="310" y="459.5">3a 3b</text>
+<text class="txt" x="40" y="480.5">Cards endpoint, API document</text>
+<text class="txt map" x="310" y="480.5">2b</text>
+<text class="txt stage" x="26" y="501.5">M4 · Capture loop</text>
+<text class="txt map" x="310" y="501.5">§3 ②–⑭ · §4</text>
+<text class="txt" x="40" y="522.5">Hand-offs H1–H6 (yours)</text>
+<text class="txt map" x="310" y="522.5">2c 2d 4a</text>
+<text class="txt" x="40" y="543.5">Captures endpoint, live updates, H7</text>
+<text class="txt map" x="310" y="543.5">2a 2e 3a</text>
+<text class="txt stage" x="26" y="564.5">M5 · Phone app</text>
+<text class="txt map" x="310" y="564.5">§8</text>
+<text class="txt" x="40" y="585.5">Development build, login, wishlist</text>
+<text class="txt map" x="310" y="585.5">1b</text>
+<text class="txt" x="40" y="606.5">Share button</text>
+<text class="txt map" x="310" y="606.5">1a</text>
+<text class="txt stage" x="26" y="627.5">M6 · TikTok, screenshots</text>
+<text class="txt map" x="310" y="627.5">§3 ⑦–⑩</text>
+<text class="txt" x="40" y="648.5">TikTok links</text>
+<text class="txt map" x="310" y="648.5">4c</text>
+<text class="txt" x="40" y="669.5">Screenshots from the app</text>
+<text class="txt map" x="310" y="669.5">1a 4d</text>
+<text class="txt stage" x="26" y="690.5">M7 · Group planning</text>
+<text class="txt map" x="310" y="690.5">partly drawn</text>
+<text class="txt" x="40" y="711.5">Groups, invites, plans, responses</text>
+<text class="txt map" x="310" y="711.5">not drawn yet</text>
+<text class="txt" x="40" y="732.5">Push notifications</text>
+<text class="txt map" x="310" y="732.5">2d 5c 1c · ⑰ ⑱</text>
+<text class="txt stage" x="26" y="753.5">Progress report</text>
+<text class="txt" x="40" y="774.5">Progress write-up</text>
+<text class="txt dl" x="40" y="795.5">Progress report · Thu 10 Dec</text>
+<text class="txt stage" x="26" y="816.5">M8 · Testing</text>
+<text class="txt map" x="310" y="816.5">§10 §11</text>
+<text class="txt" x="40" y="837.5">Test pass; G3 on 70 held-out links</text>
+<text class="txt dl" x="40" y="858.5">MVP · Fri 11 Dec</text>
+<text class="txt" x="26" y="879.5">Buffer</text>
+<text class="txt phase" x="16" y="900.5">Agile sprints</text>
+<text class="txt stage" x="26" y="921.5">T2 · Should features</text>
+<text class="txt" x="40" y="942.5">Link in bio, YouTube</text>
+<text class="txt map" x="310" y="942.5">4c</text>
+<text class="txt" x="40" y="963.5">Date ranges, reminders, calendar, search</text>
+<text class="txt" x="40" y="984.5">AWS deploy</text>
+<text class="txt map" x="310" y="984.5">§10</text>
+<text class="txt stage" x="26" y="1005.5">Trial and evaluation</text>
+<text class="txt" x="40" y="1026.5">User trial (7+ people)</text>
+<text class="txt" x="40" y="1047.5">Analysis (G1–G4)</text>
+<text class="txt stage" x="26" y="1068.5">Final write-up</text>
+<text class="txt dl" x="40" y="1089.5">Final report plan · Fri 26 Feb</text>
+<text class="txt dl" x="40" y="1110.5">Evaluation Day (date to confirm)</text>
+<text class="txt" x="40" y="1131.5">Final report</text>
+<text class="txt" x="40" y="1152.5">Project management report</text>
+<text class="txt dl" x="40" y="1173.5">Reports due · Thu 8 Apr</text>
+<path class="link" marker-end="url(#gantt-arrow)" d="M608,270.5 H614 V302 H601 V312.5 H607"/>
+<path class="link" marker-end="url(#gantt-arrow)" d="M696,459.5 H702 V533 H733 V543.5 H739"/>
+<path class="link" marker-end="url(#gantt-arrow)" d="M791,501.5 H797 V659 H777 V669.5 H783"/>
+<path class="link" marker-end="url(#gantt-arrow)" d="M791,564.5 H797 V659 H777 V669.5 H783"/>
+<path class="link" marker-end="url(#gantt-arrow)" d="M835,627.5 H841 V827 H821 V837.5 H827"/>
+<path class="link" marker-end="url(#gantt-arrow)" d="M835,690.5 H841 V827 H821 V837.5 H827"/>
+<path class="link" marker-end="url(#gantt-arrow)" d="M872,837.5 H878 V932 H909 V942.5 H915"/>
+<path class="link" marker-end="url(#gantt-arrow)" d="M1048,984.5 H1054 V1016 H1041 V1026.5 H1047"/>
+<path class="link" marker-end="url(#gantt-arrow)" d="M1136,1026.5 H1142 V1037 H1129 V1047.5 H1135"/>
+<rect class="phasebar" x="476" y="99.5" width="528" height="6" rx="3"/>
+<polygon class="deadline" points="505,123.5 520,118 535,123.5 520,129"/>
+<polygon class="deadline" points="681,144.5 696,139 711,144.5 696,150"/>
+<polygon class="deadline" points="769,165.5 784,160 799,165.5 784,171"/>
+<polygon class="deadline" points="857,186.5 872,181 887,186.5 872,192"/>
+<rect class="coursebar" x="916.5" y="201" width="87" height="13"/>
+<rect class="phasebar" x="476" y="225.5" width="396" height="6" rx="3"/>
+<rect class="stagebar" x="476" y="247.5" width="220" height="4"/>
+<line class="stagetick" x1="476" y1="244.5" x2="476" y2="254.5"/>
+<polygon class="checkpoint" points="689,249.5 696,243.5 703,249.5 696,255.5"/>
+<rect class="taskbar" x="476.5" y="264" width="131" height="13"/>
+<rect class="taskbar" x="520.5" y="285" width="131" height="13"/>
+<rect class="taskbar" x="608.5" y="306" width="43" height="13"/>
+<rect class="taskbar" x="608.5" y="327" width="87" height="13"/>
+<rect class="stagebar" x="652" y="352.5" width="88" height="4"/>
+<line class="stagetick" x1="652" y1="349.5" x2="652" y2="359.5"/>
+<polygon class="checkpoint" points="733,354.5 740,348.5 747,354.5 740,360.5"/>
+<rect class="taskbar" x="652.5" y="369" width="43" height="13"/>
+<rect class="taskbar" x="652.5" y="390" width="87" height="13"/>
+<rect class="taskbar" x="652.5" y="411" width="87" height="13"/>
+<rect class="stagebar" x="652" y="436.5" width="88" height="4"/>
+<line class="stagetick" x1="652" y1="433.5" x2="652" y2="443.5"/>
+<polygon class="checkpoint" points="733,438.5 740,432.5 747,438.5 740,444.5"/>
+<rect class="taskbar" x="652.5" y="453" width="43" height="13"/>
+<rect class="taskbar" x="696.5" y="474" width="43" height="13"/>
+<rect class="stagebar" x="652" y="499.5" width="132" height="4"/>
+<line class="stagetick" x1="652" y1="496.5" x2="652" y2="506.5"/>
+<polygon class="checkpoint" points="777,501.5 784,495.5 791,501.5 784,507.5"/>
+<rect class="taskbar" x="652.5" y="516" width="131" height="13"/>
+<rect class="taskbar" x="740.5" y="537" width="43" height="13"/>
+<rect class="stagebar" x="696" y="562.5" width="88" height="4"/>
+<line class="stagetick" x1="696" y1="559.5" x2="696" y2="569.5"/>
+<polygon class="checkpoint" points="777,564.5 784,558.5 791,564.5 784,570.5"/>
+<rect class="taskbar" x="696.5" y="579" width="43" height="13"/>
+<rect class="taskbar" x="740.5" y="600" width="43" height="13"/>
+<rect class="stagebar" x="740" y="625.5" width="88" height="4"/>
+<line class="stagetick" x1="740" y1="622.5" x2="740" y2="632.5"/>
+<polygon class="checkpoint" points="821,627.5 828,621.5 835,627.5 828,633.5"/>
+<rect class="taskbar" x="740.5" y="642" width="87" height="13"/>
+<rect class="taskbar" x="784.5" y="663" width="43" height="13"/>
+<rect class="stagebar" x="740" y="688.5" width="88" height="4"/>
+<line class="stagetick" x1="740" y1="685.5" x2="740" y2="695.5"/>
+<polygon class="checkpoint" points="821,690.5 828,684.5 835,690.5 828,696.5"/>
+<rect class="taskbar" x="740.5" y="705" width="87" height="13"/>
+<rect class="taskbar" x="784.5" y="726" width="43" height="13"/>
+<rect class="stagebar" x="740" y="751.5" width="110" height="4"/>
+<line class="stagetick" x1="740" y1="748.5" x2="740" y2="758.5"/>
+<line class="stagetick" x1="850" y1="748.5" x2="850" y2="758.5"/>
+<rect class="taskbar" x="740.5" y="768" width="109" height="13"/>
+<polygon class="deadline" points="835,795.5 850,790 865,795.5 850,801"/>
+<rect class="stagebar" x="828" y="814.5" width="44" height="4"/>
+<line class="stagetick" x1="828" y1="811.5" x2="828" y2="821.5"/>
+<line class="stagetick" x1="872" y1="811.5" x2="872" y2="821.5"/>
+<rect class="taskbar" x="828.5" y="831" width="43" height="13"/>
+<polygon class="deadline" points="841.3,858.5 856.3,853 871.3,858.5 856.3,864"/>
+<rect class="taskbar" x="872.5" y="873" width="43" height="13"/>
+<rect class="phasebar" x="916" y="897.5" width="264" height="6" rx="3"/>
+<rect class="stagebar" x="916" y="919.5" width="132" height="4"/>
+<line class="stagetick" x1="916" y1="916.5" x2="916" y2="926.5"/>
+<polygon class="checkpoint" points="1041,921.5 1048,915.5 1055,921.5 1048,927.5"/>
+<rect class="taskbar" x="916.5" y="936" width="87" height="13"/>
+<rect class="taskbar" x="916.5" y="957" width="131" height="13"/>
+<rect class="taskbar" x="1004.5" y="978" width="43" height="13"/>
+<rect class="stagebar" x="1048" y="1003.5" width="132" height="4"/>
+<line class="stagetick" x1="1048" y1="1000.5" x2="1048" y2="1010.5"/>
+<polygon class="checkpoint" points="1173,1005.5 1180,999.5 1187,1005.5 1180,1011.5"/>
+<rect class="taskbar" x="1048.5" y="1020" width="87" height="13"/>
+<rect class="taskbar" x="1136.5" y="1041" width="43" height="13"/>
+<rect class="stagebar" x="1136" y="1066.5" width="242" height="4"/>
+<line class="stagetick" x1="1136" y1="1063.5" x2="1136" y2="1073.5"/>
+<line class="stagetick" x1="1378" y1="1063.5" x2="1378" y2="1073.5"/>
+<polygon class="deadline" points="1193.3,1089.5 1208.3,1084 1223.3,1089.5 1208.3,1095"/>
+<polygon class="deadline" points="1209,1110.5 1224,1105 1239,1110.5 1224,1116"/>
+<rect class="taskbar" x="1136.5" y="1125" width="241" height="13"/>
+<rect class="taskbar" x="1180.5" y="1146" width="197" height="13"/>
+<polygon class="deadline" points="1363,1173.5 1378,1168 1393,1173.5 1378,1179"/>
+<line class="today" x1="661.4" y1="92" x2="661.4" y2="1184"/>
+<text class="txt todaylabel" x="661.4" y="28" text-anchor="middle">Today · Tue 10 Nov</text>
+<rect class="phasebar" x="16" y="1207" width="30" height="6" rx="3"/>
+<text class="txt legend" x="56" y="1210">Phase</text>
+<rect class="stagebar" x="112.5" y="1208" width="24" height="4"/>
+<line class="stagetick" x1="112.5" y1="1205" x2="112.5" y2="1215"/>
+<polygon class="checkpoint" points="129.5,1210 136.5,1204 143.5,1210 136.5,1216"/>
+<text class="txt legend" x="152.5" y="1210">Stage, done by its diamond</text>
+<rect class="taskbar" x="337.1" y="1203.5" width="30" height="13"/>
+<text class="txt legend" x="377.1" y="1210">Task</text>
+<rect class="coursebar" x="427.5" y="1203.5" width="30" height="13"/>
+<text class="txt legend" x="467.5" y="1210">Another module</text>
+<polygon class="deadline" points="578.9,1210 593.9,1204.5 608.9,1210 593.9,1215.5"/>
+<text class="txt legend" x="618.9" y="1210">Deadline</text>
+<path class="link" marker-end="url(#gantt-arrow)" d="M693.7,1210 H722.7"/>
+<text class="txt legend" x="733.7" y="1210">Needs the one before</text>
+<line class="today" x1="896.7" y1="1202" x2="896.7" y2="1218"/>
+<text class="txt legend" x="921.7" y="1210">Today</text>
+<text class="txt note" x="16" y="1232">Map: the parts (2a, 4c …), steps (② …) and sections (§4 …) of the architecture map. Xmas and Easter are one column each.</text>
+</svg>
+    </div>
+    <p class="note">On a narrow screen, scroll the chart sideways. The PNG and PDF versions are in
+    the repository, in <code>docs/plan/</code>.</p>
+  </section>
+
+  <section aria-labelledby="stages-h">
+    <h2 id="stages-h">What each stage delivers</h2>
+    <p class="prose intro">"Done when" is what should be true at the stage's diamond on the chart.
+    The map column names the parts (2a), steps (②) and sections (§4) of the
+    <a href="https://claude.ai/artifact/94VSncj7zC1UytqNKx6xV7" target="_blank" rel="noopener">architecture map</a> each stage builds.</p>
+    <div class="scroller">
+      <table>
+        <thead><tr><th>Stage</th><th>Weeks</th><th>Map</th><th>Sub-tasks</th><th>Done when</th></tr></thead>
+        <tbody>
+          <tr><td class="stage">Research and design</td><td class="wk">T1 wk2–6</td><td class="map">§1–§7</td><td><ul><li>Literature review</li><li>Ethics, requirements</li><li>Proof of concept (M1)<span class="code">4b 4c 4d · 5a 5b</span></li><li>Design<span class="code">§2–§7</span></li></ul></td><td>Requirements and ethics are agreed, Eval turns a shared link into card fields (M1), and the architecture map is drawn.</td></tr>
+          <tr><td class="stage">M2 · Data pool</td><td class="wk">T1 wk6–7</td><td class="map">§11</td><td><ul><li>Collect and save 100 links<span class="code">5a</span></li><li>Label them; second check of 20</li><li>Scoring tools in Eval<span class="code">4b</span></li></ul></td><td>100 links are saved and labelled, 20 of them checked by a second person, and Eval has scored the 30 development links.</td></tr>
+          <tr><td class="stage">M3 · Server and database</td><td class="wk">T1 wk6–7</td><td class="map">§3 ⑮ ⑯</td><td><ul><li>Database, sign-up and login<span class="code">3a 3b</span></li><li>Cards endpoint, API document<span class="code">2b</span></li></ul></td><td>The API keeps cards in MySQL, and you can sign up, log in and fetch your cards through it.</td></tr>
+          <tr><td class="stage">M4 · Capture loop</td><td class="wk">T1 wk6–8</td><td class="map">§3 ②–⑭ · §4</td><td><ul><li>Hand-offs H1–H6 (yours)<span class="code">2c 2d 4a</span></li><li>Captures endpoint, live updates, H7<span class="code">2a 2e 3a</span></li></ul></td><td>A web link sent to the API is saved, claimed by the worker, turned into a card and announced back, with every hand-off test passing.</td></tr>
+          <tr><td class="stage">M5 · Phone app</td><td class="wk">T1 wk7–8</td><td class="map">§8</td><td><ul><li>Development build, login, wishlist<span class="code">1b</span></li><li>Share button<span class="code">1a</span></li></ul></td><td>Plannr is installed on your Android phone: you can log in, see your wishlist and share a link into it.</td></tr>
+          <tr><td class="stage">M6 · TikTok, screenshots</td><td class="wk">T1 wk8–9</td><td class="map">§3 ⑦–⑩</td><td><ul><li>TikTok links<span class="code">4c</span></li><li>Screenshots from the app<span class="code">1a 4d</span></li></ul></td><td>TikTok links and screenshots shared from the phone become cards.</td></tr>
+          <tr><td class="stage">M7 · Group planning</td><td class="wk">T1 wk8–9</td><td class="map">partly drawn</td><td><ul><li>Groups, invites, plans, responses<span class="code">not drawn yet</span></li><li>Push notifications<span class="code">2d 5c 1c · ⑰ ⑱</span></li></ul></td><td>A group can be invited, sent a plan, answer yes or no and confirm a date, with a push notification when the app is closed.</td></tr>
+          <tr><td class="stage">Progress report</td><td class="wk">T1 wk8–10</td><td class="map">—</td><td><ul><li>Progress write-up</li><li>Progress report · Thu 10 Dec</li></ul></td><td>Submitted by noon on Thu 10 Dec, with M2&#x27;s accuracy figure in it.</td></tr>
+          <tr><td class="stage">M8 · Testing</td><td class="wk">T1 wk10</td><td class="map">§10 §11</td><td><ul><li>Test pass; G3 on 70 held-out links</li><li>MVP · Fri 11 Dec</li></ul></td><td>Every Must passes its tests and G3 is measured on the 70 held-out links: the MVP.</td></tr>
+          <tr><td class="stage">T2 · Should features</td><td class="wk">T2 wk1–3</td><td class="map">—</td><td><ul><li>Link in bio, YouTube<span class="code">4c</span></li><li>Date ranges, reminders, calendar, search</li><li>AWS deploy<span class="code">§10</span></li></ul></td><td>The Should features are in and Plannr runs on AWS, ready for the trial.</td></tr>
+          <tr><td class="stage">Trial and evaluation</td><td class="wk">T2 wk4–6</td><td class="map">—</td><td><ul><li>User trial (7+ people)</li><li>Analysis (G1–G4)</li></ul></td><td>At least 7 people have used Plannr, and G1–G4 are analysed by Fri 19 Feb.</td></tr>
+          <tr><td class="stage">Final write-up</td><td class="wk">T2 wk6 – Easter</td><td class="map">—</td><td><ul><li>Final report plan · Fri 26 Feb</li><li>Evaluation Day (date to confirm)</li><li>Final report</li><li>Project management report</li><li>Reports due · Thu 8 Apr</li></ul></td><td>The final report, the project management report and both AI declarations are in by noon on Thu 8 Apr.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="prose" aria-labelledby="changes-h">
+    <h2 id="changes-h">Changes from the original chart</h2>
+    <ul class="changes">
+      <li>The progress report moves from the end of Term 1 week 6 to noon on Thu 10 Dec (week 10), and the progress write-up moves with it, to weeks 8–10.</li>
+      <li>New: the final report plan, due Fri 26 Feb (Term 2 week 7). Reports due is now Thu 8 Apr, and covers the final report, the project management report and both AI declarations.</li>
+      <li>The data pool moves to weeks 6–7. It was planned for weeks 3–5 and hadn&#x27;t started by 6 Nov.</li>
+      <li>The MVP work is split into stages M2–M8, each with sub-tasks named after the parts of the architecture map they build, and a diamond for when each stage should be done.</li>
+      <li>The hand-offs (H1–H6) start in week 6, ahead of the rest of M4, because their tests run on fakes.</li>
+      <li>Unchanged, because no new dates were given: the other modules&#x27; deadlines and Evaluation Day.</li>
+    </ul>
+  </section>
+</main>

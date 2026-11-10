@@ -6,21 +6,31 @@ resume from here if the chat's context runs out. Choices to review:
 [`issues-log.md`](issues-log.md). How it all fits: [`architecture.md`](architecture.md). Everything planned, file by file:
 [`structure.json`](structure.json) (overview in [`structure.md`](structure.md)).
 
-**State on 22 Oct 2026:** Milestone 1 is complete and pushed to
-`github.com/SunchokePasta/Plannr` (public). CI is green: build → unit tests →
-integration tests → deploy placeholder. 299 unit tests + 5 real-Chromium tests.
-The rest of the project is laid out as placeholders (`PLANNED` stubs) tracked
-by `structure.json`.
+**State on 10 Nov 2026 (Term 1 week 6):** Milestone 1 is complete, the code
+is in its final projects (11a-11f), and the hand-off skeleton is in place for
+you to fill in (12a-12c). All pushed to `github.com/SunchokePasta/Plannr`
+(public); CI is green: build → unit tests → integration tests → deploy
+placeholder. 322 unit tests pass and 43 more wait on the hand-off TODOs, plus
+the real-Chromium tests. The data pool (M2) hasn't started. The rest of the
+project is laid out as placeholders (`PLANNED` stubs) tracked by `structure.json`.
 
-## Deadlines (spec, with your amendment)
+**The plan, week by week:** [`plan/gantt.png`](plan/gantt.png) (also `.pdf` and `.svg`),
+and the plan page `plan/plan.html` with what each stage delivers. Both are drawn
+by `plan/gantt.py` from one table: edit it and run `python docs/plan/gantt.py --export`.
+
+## Deadlines
+
+Terms: 5 Oct-12 Dec 2026, 11 Jan-20 Mar 2027, 26 Apr-3 Jul 2027. The P-numbers
+are the spec's own; submission times are from the module page (10 Nov).
 
 | Date | What |
 |---|---|
-| 6 Nov 2026 | P2 requirements; **P3 data pool: 100 links labelled** |
-| 10 Dec 2026 | **P4 progress report** with proof-of-concept accuracy (moved from 10 Nov) |
-| 11 Dec 2026 | **P5 MVP**: all Musts pass their tests; share → card → group → confirmed date works on Android; **G3** |
-| 19 Feb 2027 | P6 user trial (7+ participants) and G1-G4 analysed |
-| 8 Apr 2027 | Final reports |
+| 6 Nov 2026 | P2 requirements; **P3 data pool: 100 links labelled** (now planned for T1 weeks 6-7) |
+| Thu 10 Dec 2026, 12 noon | **P4 progress report** (submission) with proof-of-concept accuracy |
+| Fri 11 Dec 2026 | **P5 MVP** (your own target): all Musts pass their tests; share → card → group → confirmed date works on Android; **G3** |
+| Fri 19 Feb 2027 | P6 user trial (7+ participants) and G1-G4 analysed |
+| Fri 26 Feb 2027, 12 noon | **Final report plan** (opens 15 Feb) |
+| Thu 8 Apr 2027, 12 noon | **Final report** and the **project management report** (both open 22 Feb), each with an AI declaration |
 
 ## Done
 
@@ -52,25 +62,27 @@ by `structure.json`.
 | 11f | `aefad92` | Docs for the new layout; D37 decided (nudge and sweep, API owns the database) |
 | 12a | `856aed5` | The hand-off skeleton: contracts and Refit clients, `Plannr.Worker`, `TODO(H1.1)`-`(H7.2)`, 43 tests waiting on them (checked against a working version first); fixes #33, #34 |
 | 12b | `4b196d5` | `docs/guides/hand-offs.md` linked in; `architecture.md` §1-§7 redrawn for the chosen design (also republished); D43; issues #33-#36 (CI run `42688618858` red: issue #37) |
-| 12c | (this) | The architecture test reads project references correctly on Linux (issue #37) |
+| 12c | `bdb031c` | The architecture test reads project references correctly on Linux (issue #37) (CI run `42713499672` green) |
+| plan | (this) | Gantt chart redrawn for the real deadlines, with stages M2-M8 split into sub-tasks tied to the architecture map (`docs/plan/`) |
 
 ## What's left, in order
 
-Milestone numbers match `structure.json`. From today there are about 7
-weeks to the 10-11 Dec deadlines for M2-M8, which is tight: M2 has to
-come first (the data pool is due 6 Nov), and M3-M7 overlap the data-pool
-labelling.
+Milestone numbers match `structure.json` and the Gantt chart. On 10 Nov
+there are 30 days to the progress report and 31 to the MVP, which is tight:
+weeks 6-8 run M2-M5 side by side, and the progress write-up (weeks 8-10)
+overlaps M6-M8. What each stage must deliver, and which parts of the
+architecture map it builds, is in `plan/plan.html`.
 
-| Milestone | What | Needed for |
-|---|---|---|
-| **M2** | Data pool tooling in Eval: `snapshot` (save pages, which expire), a labels file, `score` (G3 per link type; LLM failures and browser fallbacks reported separately) | P3 (6 Nov), P4, G3 |
-| **M3** | API skeleton: EF Core + MySQL (docker-compose), Identity + JWT, `ActivityCard` + flags, `/cards`, OpenAPI document; middleware 404/403/409 arms | Everything after |
-| **M4** | Capture loop: `POST /captures` → Captures table → the two hand-offs (nudge and sweep, D37) → **Plannr.Worker** → card → SignalR; rate limiting and caching (D10); Worker error boundary. Skeleton with TODOs first (`docs/guides/hand-offs.md`) | The share → card flow |
-| **M5** | Mobile shell: Expo dev build (EAS), login, generated API client, wishlist, card view/edit, **share intent** on your phone | The flow on Android |
-| **M6** | TikTok (oEmbed, then location tag via Playwright); screenshots end to end from the app | TikTok + screenshot Musts |
-| **M7** | Groups, invites (deep link), plans, yes/no responses, confirm, push notifications | Group-planning Musts |
-| **M8** | Test pass, G3 on the 70-link held-out set, MVP | P5, G3 (11 Dec) |
-| **T2** | Should features: link in bio, YouTube, date ranges, auto date selection, reminders, calendar, search; **AWS deploy** (fills the CI deploy job) | Trial (P6) |
+| Milestone | Weeks | What | Needed for |
+|---|---|---|---|
+| **M2** | T1 wk6-7 | Data pool tooling in Eval: `snapshot` (save pages, which expire), a labels file, `score` (G3 per link type; LLM failures and browser fallbacks reported separately) | P3, P4, G3 |
+| **M3** | T1 wk6-7 | API skeleton: EF Core + MySQL (docker-compose), Identity + JWT, `ActivityCard` + flags, `/cards`, OpenAPI document; middleware 404/403/409 arms | Everything after |
+| **M4** | T1 wk6-8 | Capture loop: `POST /captures` → Captures table → the two hand-offs (nudge and sweep, D37) → **Plannr.Worker** → card → SignalR; rate limiting and caching (D10); Worker error boundary. Skeleton with TODOs first (`docs/guides/hand-offs.md`) | The share → card flow |
+| **M5** | T1 wk7-8 | Mobile shell: Expo dev build (EAS), login, generated API client, wishlist, card view/edit, **share intent** on your phone | The flow on Android |
+| **M6** | T1 wk8-9 | TikTok (oEmbed, then location tag via Playwright); screenshots end to end from the app | TikTok + screenshot Musts |
+| **M7** | T1 wk8-9 | Groups, invites (deep link), plans, yes/no responses, confirm, push notifications | Group-planning Musts |
+| **M8** | T1 wk10 | Test pass, G3 on the 70-link held-out set, MVP | P5, G3 (11 Dec) |
+| **T2** | T2 wk1-3 | Should features: link in bio, YouTube, date ranges, auto date selection, reminders, calendar, search; **AWS deploy** (fills the CI deploy job) | Trial (P6) |
 
 ## Verified live (22 Oct)
 
@@ -89,7 +101,7 @@ labelling.
 - **Review** `decisions.md` (entries marked `review` or `question`) and the open questions in `structure.json`.
 - **Applr (separate repo):** its `appsettings.Development.json` is tracked by git and holds a key as an uncommitted change. Untrack it (`git rm --cached`, plus a `.gitignore` rule) before your next Applr commit.
 
-## Next: M2, the data pool (P3 due 6 Nov)
+## Next: M2, the data pool (P3 was due 6 Nov; now T1 weeks 6-7)
 
 | Step | What | Waits on you for |
 |---|---|---|
@@ -117,3 +129,4 @@ TikTok links can be collected and labelled now but only scored once M6 adds TikT
 - Only Windows PowerShell 5.1 is installed (no `pwsh`); the Playwright script works with it.
 - Tests: `dotnet test backend` runs everything; `--filter "Category!=Integration"` skips the browser tests.
 - No `gh` CLI: CI results are read from GitHub's public API or the Actions tab.
+- No LaTeX. `docs/plan/gantt.py --export` uses Edge (or Chrome) to turn the chart into PNG and PDF.

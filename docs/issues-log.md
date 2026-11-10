@@ -68,6 +68,8 @@ site or service), *CI* (GitHub Actions), *tooling* (a command or script).
 | T10 | 11b | My move script's first run added `using` lines for names that only appeared in comments, and touched files the move didn't affect | Spotted reading `git status` before building; rolled back that one uncommitted run and changed the script to skip comments and strings and leave unaffected files alone |
 | T11 | 11d | The script still missed three things: a type used inside an interpolated string, an extension method declared over several lines in a file with Windows line endings, and a doc-comment link (`CardDraft` → `ActivityCategories.All`) | The first two failed the build and were fixed by hand; the third was found by a one-off build with XML documentation turned on (it checks those links), then fixed |
 | T12 | 11b-11d | Inline scripts run through the shell lose one backslash of each pair (Python escape warnings, a `sed` and a `tr` error) | Every path those scripts wrote was checked afterwards (they came out right); file edits that need backslashes go through the editor tool instead |
+| T13 | plan | Searching our earlier conversation for the data pool rules crashed twice: Windows' console encoding can't print `→`, and `python -I` ignores `PYTHONIOENCODING`, so setting it didn't help | The script switches its own output to UTF-8 (`sys.stdout.reconfigure`) |
+| T14 | plan | `gantt.py --export` finished without error but wrote no PNG or PDF | Edge's launcher exits before the headless browser it starts has written anything, and the script then deleted the temporary page the browser still needed. The script now waits for each file to appear (and stop growing) before cleaning up |
 
 ## Findings to carry into the data pool (behaviour, not bugs)
 
