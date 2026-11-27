@@ -76,6 +76,7 @@ site or service), *CI* (GitHub Actions), *tooling* (a command or script).
 | T15 | plan b | Edge's switch for turning JavaScript off (`--blink-settings=scriptEnabled=false`) stopped its headless screenshots working | `capture.py` blocks scripts in a temporary copy of the page instead (a Content-Security-Policy tag) |
 | T16 | plan b | Re-exporting the chart failed because `gantt.pdf` was open in a PDF viewer, which locks the file on Windows | You closed it. The script now updates whatever it can and names any file it couldn't, instead of stopping |
 | T17 | plan b | The architecture page's source (and the script that built it from `architecture.md`) lived in a temporary folder that has since been emptied | The published page was copied back into the repo as `docs/architecture-page.html`, and is now edited there |
+| T18 | 13e | The check that the new timeout test guards the job loop's filter (put the guide's filter back, run the test, restore) ran past the shell's 10-minute limit and finished in the background | It gave the expected results (the test failed in 5 s with the old filter and passed in 142 ms with the fix); the slow step was a rebuild between the runs, cause not found. The fix was confirmed restored before committing |
 
 ## Findings to carry into the data pool (behaviour, not bugs)
 

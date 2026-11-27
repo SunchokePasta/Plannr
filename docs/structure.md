@@ -60,7 +60,7 @@ backend/                          .NET 10 solution (Plannr.slnx, global.json, Di
       DependencyInjection/        ○ AddPlannrData [M3]
     Plannr.Api/                   ● exception middleware, /health, HandOffOptions   ● CaptureService, WorkerNudger, the claim endpoint (H3)   ◐ the result endpoint, ResultAnnouncer, wiring (skeleton: TODO H5, H6)
                                   ○ Controllers/, Contracts/ [M3-M7] · Hubs/, SignalR notifier [M4] · JwtTokenService [M3], PlanService [M7]
-    Plannr.Worker/                second program: ● Controllers/WakeController (H4.1)   ◐ Program.cs, WorkerOptions, HandOffs/ (skeleton: TODO H4.2-H4.7, H6)   ○ reminders [T2]
+    Plannr.Worker/                second program: ● Controllers/WakeController (H4.1), the job loop (H4.2-H4.5)   ◐ CaptureJobProcessor, wiring (skeleton: TODO H4.6-H4.7, H6)   ○ reminders [T2]
     Plannr.Eval/                  ● extract, models   ○ snapshot, score, DataPool/ [M2]
   tests/
     Plannr.Tests/                 ● unit + browser integration tests, fixture pages, structure check, architecture tests

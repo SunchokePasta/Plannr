@@ -72,7 +72,7 @@ message one program sends is one the other can read.
 1. Read the TODO comment in the code: it says what to write and with which tools. This page says why.
 2. Where it says *make the method async*, add `async` to the signature (and remove the `throw` once you're done).
 3. Write it; delete the TODO comment and the `throw new NotImplementedException(...)`.
-4. Un-skip its tests: search the tests for its constant (`Todo.H4_3`, say) and delete `(Skip = Todo.H4_3)` from each.
+4. Un-skip its tests: search the tests for its constant (`Todo.H4_6`, say) and delete `(Skip = Todo.H4_6)` from each.
 5. Run just those tests, for example:
    ```bash
    dotnet test backend/tests/Plannr.Tests --filter "FullyQualifiedName~WakeSignalTests"
@@ -146,7 +146,7 @@ configured with.
 
 - **H4.1 the wake endpoint:** a controller, `WakeController`, guarded by `[RequireSharedSecret]` (the same shared filter as the server's internal endpoints). Its one action nudges the job loop's `WakeSignal` and answers **204 No Content**.
 - **H4.2 the slots: `SemaphoreSlim`.** A counter of free places. `WaitAsync(0)` takes one *only if one is free now*, and answers true or false; `Release()` gives one back; `CurrentCount` says how many are free. With 2 slots, at most 2 captures (and 2 Chromium pages) run at once.
-- **H4.3 the loop: `BackgroundService.ExecuteAsync`.** The host calls it once at start-up and cancels `stoppingToken` at shutdown. The shape is *do a round, then wait for a nudge or the sweep*, for ever. **`catch (Exception e) when (e is not OperationCanceledException)`**: an *exception filter* catches everything except the shutdown signal, so the loop survives the API being down and still stops when told. The `finally` waits for running jobs by taking every slot back.
+- **H4.3 the loop: `BackgroundService.ExecuteAsync`.** The host calls it once at start-up and cancels `stoppingToken` at shutdown. The shape is *do a round, then wait for a nudge or the sweep*, for ever. **`catch (Exception e) when (!stoppingToken.IsCancellationRequested)`**: an *exception filter* catches everything unless the worker is shutting down, so the loop survives the API being down and still stops when told. The `finally` waits for running jobs by taking every slot back.
 - **H4.4 one round:** claim while a slot is free. Every path out must leave the slot count right: a failed claim gives its slot back before rethrowing (`throw;` keeps the original stack trace), and "nothing waiting" gives it back too. A job keeps its slot; `Task.Run(() => RunJobAsync(...))` starts the job beside the loop instead of inside it.
 - **H4.5 one job:** `IServiceScopeFactory.CreateScope()` gives this job its own set of short-lived services, its own processor and HTTP client, which are thrown away when the `using` ends. A long-lived class (the loop lives as long as the program) must never keep short-lived ones itself. `finally` always gives the slot back and rings the doorbell: a slot just came free, so look for more work now.
 - **H4.6 the error boundary:** the one place a job's failures become something the user sees. **Catch order matters:** C# uses the first `catch` that fits, so cancellation goes first (shutting down isn't a failure), then `CaptureException` (an expected outcome for some links: show its `UserMessage`, log a warning), then `Exception` (a bug: show a plain message, log an error). Each failure gets an `ErrorReference` that finds this worker's log line.
@@ -158,6 +158,13 @@ configured with.
 - Services now references ASP.NET Core (D47). Two knock-on fixes: Services' three `Microsoft.Extensions.*` package references were removed, because the framework provides them (issue #39); and the testing tool declares its `Program` class `internal`, so it can't clash with the server's in the tests (issue #40).
 - Refused wake calls are now logged on the worker too, by the shared filter.
 - The tests check the controller nudges the job loop, that it carries `[RequireSharedSecret]`, and that the filter refuses a wrong secret using the worker's own options.
+
+**How it was built (13e, H4.2-H4.5):**
+- **One change from the plan:** the loop's filter is `when (!stoppingToken.IsCancellationRequested)`, not `when (e is not OperationCanceledException)`. An HTTP timeout calling the API (`ApiTimeoutSeconds`) is also an `OperationCanceledException`, so the original filter would have let one slow API reply end the loop for good. Asking "is the worker shutting down?" logs and retries a timeout, and still stops at shutdown. An extra test, `TheLoop_SurvivesAClaimThatTimesOut`, keeps it that way.
+- A scope per claim and per job (`IServiceScopeFactory.CreateScope`): the loop lives for the whole program, and must not keep the short-lived API client or processor itself (a *captive dependency*). Two jobs at once each get their own processor and client, renewed by the HTTP client factory, and disposed when the job ends.
+- Every path out of a round leaves the slot count right: a failed claim gives its slot back before rethrowing (`throw;`), "nothing waiting" gives it back, and a job keeps it until its `finally`.
+- Jobs start with `Task.Run(..., CancellationToken.None)`, so a job is never skipped as a shutdown begins: one that never started would never give its slot back, and shutdown (which waits for every slot) would hang.
+- The slots are a field initialised from the primary-constructor `options` (field initialisers can't read other fields such as `_options`).
 
 ## H5 · Result hand-off, the server's side
 
@@ -221,10 +228,10 @@ dotnet user-secrets set "HandOffs:Secret" "<the value>" --project backend/src/Pl
 - [x] **H3.2** `WorkerNudger.Nudge`
 - [x] **H3.3** the claim endpoint
 - [x] **H4.1** the wake endpoint
-- [ ] **H4.2** the slots
-- [ ] **H4.3** the job loop
-- [ ] **H4.4** one round of claims
-- [ ] **H4.5** one job
+- [x] **H4.2** the slots
+- [x] **H4.3** the job loop
+- [x] **H4.4** one round of claims
+- [x] **H4.5** one job
 - [ ] **H4.6** the error boundary
 - [ ] **H4.7** handing back, with retries
 - [ ] **H5.1** the result endpoint

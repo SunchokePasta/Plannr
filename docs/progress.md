@@ -10,7 +10,7 @@ resume from here if the chat's context runs out. Choices to review:
 is in its final projects (11a-11f), and the hand-off skeleton is in place for
 you to fill in (12a-12c). All pushed to `github.com/SunchokePasta/Plannr`
 (public); CI is green: build → unit tests → integration tests → deploy
-placeholder. 347 unit tests pass and 25 more wait on the hand-off TODOs (H1-H4.1 are done), plus
+placeholder. 354 unit tests pass and 19 more wait on the hand-off TODOs (H1-H4.5 are done), plus
 the real-Chromium tests. The data pool (M2) hasn't started. The rest of the
 project is laid out as placeholders (`PLANNED` stubs) tracked by `structure.json`.
 
@@ -72,7 +72,8 @@ are the spec's own; submission times are from the module page (10 Nov).
 | 13a | `cbbbb54` | H1 done: `WakeSignal`'s nudge and sweep wait; its 5 tests run (stable over 6 runs) |
 | 13b | `7d4ff84` | H2 done: constant-time secret check, and `SharedSecretFilter` built through `TypeFilterAttribute` (constructor injection, as in Applr); "How it was built" notes for H1 and H2 in the guide |
 | 13c | `5e8c6b1` | H3 done: accepting a link, the fire-and-forget nudge, the claim endpoint; its 7 tests run (stable over 6 runs) |
-| 13d | (this) | H4.1 done: the worker's `WakeController`, guarded by the secret filter now shared from Services (D47); fixes #39, #40 |
+| 13d | `d40a83a` | H4.1 done: the worker's `WakeController`, guarded by the secret filter now shared from Services (D47); fixes #39, #40 |
+| 13e | (this) | H4.2-H4.5 done: the job loop (slots, the loop, a round of claims, one job). Its filter survives HTTP timeouts, unlike the guide's, with a test proving it; its 10 tests stable over 8 runs |
 
 ## What's left, in order
 

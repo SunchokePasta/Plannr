@@ -35,55 +35,103 @@ public sealed class JobLoop(
     private readonly WorkerOptions _options = options;
     private readonly ILogger<JobLoop> _logger = logger;
 
-    // TODO(H4.2): the slots, as a field: a SemaphoreSlim starting with _options.Slots free places
-    //   (new SemaphoreSlim(initialCount, maxCount), both the slot count). WaitAsync takes a place
-    //   (WaitAsync(0) only if one is free right now, answering true or false); Release gives one back.
+    // At most Slots captures (and Chromium pages) run at once.
+    private readonly SemaphoreSlim _slots = new(options.Slots, options.Slots);
 
     /// <summary>For the tests: slots not running a job right now.</summary>
-    public int FreeSlots =>
-        // TODO(H4.2): the semaphore's CurrentCount.
-        throw new NotImplementedException("TODO(H4.2): see docs/guides/hand-offs.md");
+    public int FreeSlots => _slots.CurrentCount;
 
-    protected override Task ExecuteAsync(CancellationToken stoppingToken)
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        // TODO(H4.3): the loop (make the method async). Until stoppingToken is cancelled:
-        //   1. Run a round: ClaimWhileSlotsFreeAsync(stoppingToken). It can throw when the API is
-        //      down: catch (Exception) when it isn't an OperationCanceledException, log a warning,
-        //      and carry on. The loop must survive anything.
-        //   2. await _signal.WaitAsync(_options.Sweep, stoppingToken): sleep until a nudge or the
-        //      sweep. At shutdown this throws OperationCanceledException, which ends the method.
-        //   Then, in a finally: wait for running jobs to finish. Taking every slot back
-        //   (WaitAsync(CancellationToken.None), _options.Slots times) means none is running.
-        throw new NotImplementedException("TODO(H4.3): see docs/guides/hand-offs.md");
+        try
+        {
+            while (true)
+            {
+                try
+                {
+                    await ClaimWhileSlotsFreeAsync(stoppingToken);
+                }
+                // Not "is not OperationCanceledException": an HTTP timeout is one too, and must not end the loop.
+                catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
+                {
+                    _logger.LogWarning("Couldn't claim jobs ({Message}); trying again at the next nudge or sweep.",
+                        exception.Message);
+                }
+
+                // Throws at shutdown, which ends the loop.
+                await _signal.WaitAsync(_options.Sweep, stoppingToken);
+            }
+        }
+        finally
+        {
+            // Taking every slot back means no job is still running.
+            for (var i = 0; i < _options.Slots; i++)
+            {
+                await _slots.WaitAsync(CancellationToken.None);
+            }
+        }
     }
 
     /// <summary>
     /// One round: claims and starts jobs until every slot is busy or the API
     /// has nothing waiting. Public so the tests can run a round without the loop.
     /// </summary>
-    public Task ClaimWhileSlotsFreeAsync(CancellationToken cancellationToken)
+    public async Task ClaimWhileSlotsFreeAsync(CancellationToken cancellationToken)
     {
-        // TODO(H4.4): (make the method async) while a slot is free (await the semaphore's WaitAsync(0, token)):
-        //   1. Claim: in a new scope, get IPlannrInternalApi and await
-        //      ClaimAsync(new ClaimRequest(_options.WorkerId), token). If that throws, give the slot
-        //      back first (Release), then let the exception go up to the loop (`throw;`).
-        //   2. null means nothing waiting: give the slot back and stop the round.
-        //   3. A job: log that you claimed it, and start it without waiting for it:
-        //      _ = Task.Run(() => RunJobAsync(job, token), CancellationToken.None).
-        //      The slot stays taken; RunJobAsync gives it back when the job ends.
-        throw new NotImplementedException("TODO(H4.4): see docs/guides/hand-offs.md");
+        // WaitAsync(0) takes a slot only if one is free right now.
+        while (await _slots.WaitAsync(0, cancellationToken))
+        {
+            ClaimedCapture? job;
+            try
+            {
+                using var scope = _scopes.CreateScope();
+                job = await scope.ServiceProvider.GetRequiredService<IPlannrInternalApi>()
+                    .ClaimAsync(new ClaimRequest(_options.WorkerId), cancellationToken);
+            }
+            catch
+            {
+                _slots.Release();
+                throw;
+            }
+
+            if (job is null)
+            {
+                _slots.Release();
+                return;
+            }
+
+            _logger.LogInformation("Claimed capture {CaptureId} (attempt {Attempt}).", job.CaptureId, job.Attempt);
+
+            // Runs beside the loop and keeps its slot until it ends. CancellationToken.None so it always
+            // starts: a job that never started would never give its slot back.
+            _ = Task.Run(() => RunJobAsync(job, cancellationToken), CancellationToken.None);
+        }
     }
 
-    private Task RunJobAsync(ClaimedCapture job, CancellationToken cancellationToken)
+    private async Task RunJobAsync(ClaimedCapture job, CancellationToken cancellationToken)
     {
-        // TODO(H4.5): run one job, and always give its slot back (make the method async):
-        //   try: in a new scope, get ICaptureJobProcessor and await ProcessAsync(job, token).
-        //   catch OperationCanceledException when the token is cancelled: shutting down, nothing to do
-        //     (the lease runs out and the job runs again).
-        //   catch (Exception): the processor shouldn't throw, but log an error with
-        //     ErrorReference.New() anyway: the loop mustn't lose a slot to a bug.
-        //   finally: Release the slot, then _signal.Nudge(): a slot just came free, so look for more
-        //     work now rather than at the next sweep.
-        throw new NotImplementedException("TODO(H4.5): see docs/guides/hand-offs.md");
+        try
+        {
+            // A scope per job: its own processor and API client, disposed when the job ends.
+            using var scope = _scopes.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<ICaptureJobProcessor>()
+                .ProcessAsync(job, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Shutting down: the lease runs out and the job is claimed again later.
+        }
+        catch (Exception exception)
+        {
+            // The processor handles its own failures, so this is a bug; it mustn't cost a slot.
+            _logger.LogError(exception, "[{Reference}] Capture {CaptureId} crashed the job runner.",
+                ErrorReference.New(), job.CaptureId);
+        }
+        finally
+        {
+            _slots.Release();
+            // A slot just came free: look for more work now, not at the next sweep.
+            _signal.Nudge();
+        }
     }
 }

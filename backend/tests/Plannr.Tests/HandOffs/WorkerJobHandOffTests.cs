@@ -99,7 +99,7 @@ public sealed class WorkerJobHandOffTests
         Assert.IsType<UnauthorizedResult>(context.Result);
     }
 
-    [Fact(Skip = Todo.H4_5)]
+    [Fact]
     public async Task ARound_ClaimsUntilTheApiHasNothingLeft()
     {
         _api.AddJob(Job(1));
@@ -111,7 +111,7 @@ public sealed class WorkerJobHandOffTests
         Assert.Equal(2, _api.Claims);
     }
 
-    [Fact(Skip = Todo.H4_5)]
+    [Fact]
     public async Task NoMoreJobsRunAtOnceThanThereAreSlots()
     {
         _jobs.Hold = true;
@@ -132,7 +132,7 @@ public sealed class WorkerJobHandOffTests
         Assert.Equal(2, _api.Claims);
     }
 
-    [Fact(Skip = Todo.H4_5)]
+    [Fact]
     public async Task AFinishedJob_FreesItsSlotAndNudgesTheLoop()
     {
         _jobs.Hold = true;
@@ -148,7 +148,7 @@ public sealed class WorkerJobHandOffTests
         Assert.True(await _signal.WasNudgedAsync());
     }
 
-    [Fact(Skip = Todo.H4_5)]
+    [Fact]
     public async Task AFailedClaim_GivesItsSlotBack()
     {
         _api.ClaimFailures.Enqueue(new HttpRequestException("Connection refused"));
@@ -159,7 +159,7 @@ public sealed class WorkerJobHandOffTests
         Assert.Equal(2, loop.FreeSlots);
     }
 
-    [Fact(Skip = Todo.H4_3)]
+    [Fact]
     public async Task TheLoop_ClaimsAtStartOnANudgeAndOnTheSweep()
     {
         _api.AddJob(Job(1));
@@ -189,10 +189,33 @@ public sealed class WorkerJobHandOffTests
         }
     }
 
-    [Fact(Skip = Todo.H4_3)]
+    [Fact]
     public async Task TheLoop_SurvivesTheApiBeingDown()
     {
         _api.ClaimFailures.Enqueue(new HttpRequestException("Connection refused"));
+        _api.AddJob(Job(1));
+        var loop = Loop();
+        await loop.StartAsync(CancellationToken.None);
+
+        try
+        {
+            await WaitUntil(() =>
+            {
+                _time.Advance(_options.Sweep);
+                return _jobs.Started.Contains(1);
+            });
+        }
+        finally
+        {
+            await loop.StopAsync(CancellationToken.None);
+        }
+    }
+
+    [Fact]
+    public async Task TheLoop_SurvivesAClaimThatTimesOut()
+    {
+        // An HTTP timeout is an OperationCanceledException too; only a shutdown may end the loop.
+        _api.ClaimFailures.Enqueue(new TaskCanceledException("The request timed out."));
         _api.AddJob(Job(1));
         var loop = Loop();
         await loop.StartAsync(CancellationToken.None);
