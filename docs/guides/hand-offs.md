@@ -72,7 +72,7 @@ message one program sends is one the other can read.
 1. Read the TODO comment in the code: it says what to write and with which tools. This page says why.
 2. Where it says *make the method async*, add `async` to the signature (and remove the `throw` once you're done).
 3. Write it; delete the TODO comment and the `throw new NotImplementedException(...)`.
-4. Un-skip its tests: search the tests for its constant (`Todo.H4_6`, say) and delete `(Skip = Todo.H4_6)` from each.
+4. Un-skip its tests: search the tests for its constant (`Todo.H5_1`, say) and delete `(Skip = Todo.H5_1)` from each.
 5. Run just those tests, for example:
    ```bash
    dotnet test backend/tests/Plannr.Tests --filter "FullyQualifiedName~WakeSignalTests"
@@ -166,6 +166,12 @@ configured with.
 - Jobs start with `Task.Run(..., CancellationToken.None)`, so a job is never skipped as a shutdown begins: one that never started would never give its slot back, and shutdown (which waits for every slot) would hang.
 - The slots are a field initialised from the primary-constructor `options` (field initialisers can't read other fields such as `_options`).
 
+**How it was built (13f, H4.6-H4.7):**
+- The result stays **one envelope**, `CaptureResult`, with a `Card` slot and a `Failure` slot, made only through `Succeeded(card)` or `Failed(message, reference)`. Two classes (a success type and a failure type) were considered: they can't hold both or neither, but they'd need a type marker in the JSON on both sides and a rewrite of an already contract-tested message. The envelope's weak spot, both slots or neither, is refused by the result endpoint (H5.1).
+- The exception never leaves the worker: only a message that's safe to show and the error reference travel to the API. One reference goes into both the log line and the result, so the code the phone shows finds the full exception in the worker's log. A test checks this for bugs as well as for expected failures.
+- An expected failure (`CaptureException`) is logged as a warning with its own `UserMessage` for the user; a bug as an error, with `UnexpectedFailureMessage`, because a bug's own message may name internals.
+- Handing back retries what usually clears up (couldn't connect, the client's own timeout, a 5xx) and not a 4xx, waiting 2, 4 then 6 s with the defaults (4 attempts, under a minute in all, well inside the 5-minute lease). Its filter asks "is the worker shutting down?", the same lesson as the job loop's. Giving up logs an error and never throws: the lease runs out and the capture runs again.
+
 ## H5 · Result hand-off, the server's side
 
 - **H5.1 the result endpoint:** check the shape, find the capture, and if it's already finished answer 200 and change nothing. That's what makes it **idempotent** (safe to repeat): a worker that didn't hear the first answer can simply send again, and "the first result wins". Then save, and ring the announcer.
@@ -232,8 +238,8 @@ dotnet user-secrets set "HandOffs:Secret" "<the value>" --project backend/src/Pl
 - [x] **H4.3** the job loop
 - [x] **H4.4** one round of claims
 - [x] **H4.5** one job
-- [ ] **H4.6** the error boundary
-- [ ] **H4.7** handing back, with retries
+- [x] **H4.6** the error boundary
+- [x] **H4.7** handing back, with retries
 - [ ] **H5.1** the result endpoint
 - [ ] **H5.2** the announcer's loop
 - [ ] **H5.3** one round of announcements

@@ -40,19 +40,33 @@ public sealed class CaptureJobProcessor(
         await HandBackAsync(job.CaptureId, result, cancellationToken);
     }
 
-    private Task<CaptureResult> ExtractAsync(ClaimedCapture job, CancellationToken cancellationToken)
+    private async Task<CaptureResult> ExtractAsync(ClaimedCapture job, CancellationToken cancellationToken)
     {
-        // TODO(H4.6): the error boundary (make the method async). One try with four outcomes:
-        //   - success: CaptureResult.Succeeded(await _pipeline.ExtractFromLinkAsync(job.SourceUrl, token)).
-        //   - catch (OperationCanceledException) when the token is cancelled: `throw;`. Shutting down is
-        //     not a failure: the lease runs out and another worker runs it again.
-        //   - catch (CaptureException): an expected outcome for some links. Mint ErrorReference.New(),
-        //     log a warning starting "[{Reference}]" with the exception, and return
-        //     CaptureResult.Failed(exception.UserMessage, reference).
-        //   - catch (Exception): a bug. The same, but log an error and use UnexpectedFailureMessage
-        //     (never a bug's own message: it may name internals).
-        //   The order matters: C# takes the first catch that fits, so the specific ones go first.
-        throw new NotImplementedException("TODO(H4.6): see docs/guides/hand-offs.md");
+        // The first catch that fits wins, so the specific ones come first.
+        try
+        {
+            return CaptureResult.Succeeded(await _pipeline.ExtractFromLinkAsync(job.SourceUrl, cancellationToken));
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (CaptureException exception)
+        {
+            // Expected for some links (a 404, a page with nothing to read): the user sees its UserMessage.
+            var reference = ErrorReference.New();
+            _logger.LogWarning(exception, "[{Reference}] Capture {CaptureId} failed: {Message}",
+                reference, job.CaptureId, exception.Message);
+            return CaptureResult.Failed(exception.UserMessage, reference);
+        }
+        catch (Exception exception)
+        {
+            // A bug: the user gets a plain message, never the exception's own (it may name internals).
+            var reference = ErrorReference.New();
+            _logger.LogError(exception, "[{Reference}] Capture {CaptureId} failed unexpectedly.",
+                reference, job.CaptureId);
+            return CaptureResult.Failed(UnexpectedFailureMessage, reference);
+        }
     }
 
     /// <summary>
@@ -61,17 +75,32 @@ public sealed class CaptureJobProcessor(
     /// through, the lease runs out and the capture is run again: wasted
     /// work, but nothing lost.
     /// </summary>
-    private Task HandBackAsync(long captureId, CaptureResult result, CancellationToken cancellationToken)
+    private async Task HandBackAsync(long captureId, CaptureResult result, CancellationToken cancellationToken)
     {
-        // TODO(H4.7): a retry loop (make the method async): for attempt = 1, 2, ...:
-        //   - try: await _api.ReportResultAsync(captureId, result, token); return.
-        //   - catch (Exception) when the token isn't cancelled:
-        //       not IsWorthRetrying, or this was attempt _options.ReportAttempts: log an error
-        //       (with ErrorReference.New()) saying the lease will run out and it will run again; return.
-        //       Never throw from here.
-        //       Otherwise log a warning and wait longer each time before the next attempt:
-        //       await Task.Delay(TimeSpan.FromSeconds(_options.ReportRetryBaseSeconds * attempt), _time, token).
-        throw new NotImplementedException("TODO(H4.7): see docs/guides/hand-offs.md");
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await _api.ReportResultAsync(captureId, result, cancellationToken);
+                return;
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                if (!IsWorthRetrying(exception) || attempt == _options.ReportAttempts)
+                {
+                    _logger.LogError(exception,
+                        "[{Reference}] Couldn't hand back capture {CaptureId} after {Attempts} attempt(s); it runs again when its lease ends.",
+                        ErrorReference.New(), captureId, attempt);
+                    return;
+                }
+
+                _logger.LogWarning("Handing back capture {CaptureId} failed (attempt {Attempt} of {Max}: {Message}); retrying.",
+                    captureId, attempt, _options.ReportAttempts, exception.Message);
+
+                // Longer each time: 2 s, 4 s, 6 s with the defaults.
+                await Task.Delay(TimeSpan.FromSeconds(_options.ReportRetryBaseSeconds * attempt), _time, cancellationToken);
+            }
+        }
     }
 
     /// <summary>
@@ -79,13 +108,11 @@ public sealed class CaptureJobProcessor(
     /// momentary. A 4xx (wrong secret, unknown capture, bad shape) would
     /// fail the same way again.
     /// </summary>
-    private static bool IsWorthRetrying(Exception exception)
+    private static bool IsWorthRetrying(Exception exception) => exception switch
     {
-        // TODO(H4.7): a switch expression on the exception's type:
-        //   HttpRequestException (couldn't connect) => true;
-        //   OperationCanceledException (here: the client's own timeout) => true;
-        //   ApiException (Refit: the API answered with an error) => its StatusCode >= HttpStatusCode.InternalServerError;
-        //   anything else => false.
-        throw new NotImplementedException("TODO(H4.7): see docs/guides/hand-offs.md");
-    }
+        HttpRequestException => true,                                               // couldn't connect
+        OperationCanceledException => true,                                         // the client's own timeout
+        ApiException { StatusCode: >= HttpStatusCode.InternalServerError } => true, // 5xx: often brief
+        _ => false,                                                                 // a 4xx fails the same way again
+    };
 }

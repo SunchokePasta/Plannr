@@ -36,7 +36,7 @@ public sealed class CaptureJobProcessorTests : IDisposable
             new HttpResponseMessage(status) { Content = new StringContent("", Encoding.UTF8, "application/json") },
             new RefitSettings());
 
-    [Fact(Skip = Todo.H4_7)]
+    [Fact]
     public async Task ACard_IsHandedBack()
     {
         await Processor(_ => HandOffTestData.Card()).ProcessAsync(Job, CancellationToken.None);
@@ -47,7 +47,7 @@ public sealed class CaptureJobProcessorTests : IDisposable
         Assert.Null(result.Failure);
     }
 
-    [Fact(Skip = Todo.H4_7)]
+    [Fact]
     public async Task AnExpectedFailure_IsHandedBackWithItsUserMessageAndAWorkerReference()
     {
         await Processor(_ => throw new ContentUnavailableException("GET https://venue.example.com/... returned 404"))
@@ -62,7 +62,7 @@ public sealed class CaptureJobProcessorTests : IDisposable
         Assert.StartsWith($"[{failure.ErrorReference}]", log.Message);
     }
 
-    [Fact(Skip = Todo.H4_7)]
+    [Fact]
     public async Task ABug_IsHandedBackAsAPlainMessageAndLoggedAsAnError()
     {
         await Processor(_ => throw new NullReferenceException()).ProcessAsync(Job, CancellationToken.None);
@@ -71,9 +71,13 @@ public sealed class CaptureJobProcessorTests : IDisposable
         Assert.Equal(CaptureJobProcessor.UnexpectedFailureMessage, failure.UserMessage);
         Assert.Equal(LogLevel.Error, _logger.Collector.LatestRecord.Level);
         Assert.IsType<NullReferenceException>(_logger.Collector.LatestRecord.Exception);
+
+        // The reference the phone shows finds the log line with the bug's details.
+        Assert.Matches(@"^[0-9a-f]{8}:02:01$", failure.ErrorReference);
+        Assert.StartsWith($"[{failure.ErrorReference}]", _logger.Collector.LatestRecord.Message);
     }
 
-    [Fact(Skip = Todo.H4_7)]
+    [Fact]
     public async Task HandingBack_IsRetriedWhileTheApiIsUnreachable()
     {
         _api.ReportFailures.Enqueue(new HttpRequestException("Connection refused"));
@@ -84,7 +88,7 @@ public sealed class CaptureJobProcessorTests : IDisposable
         Assert.Equal(3, _api.Reported.Count);
     }
 
-    [Fact(Skip = Todo.H4_7)]
+    [Fact]
     public async Task A4xx_IsNotRetried()
     {
         _api.ReportFailures.Enqueue(await Refused(HttpStatusCode.Unauthorized));
@@ -95,7 +99,7 @@ public sealed class CaptureJobProcessorTests : IDisposable
         Assert.Equal(LogLevel.Error, _logger.Collector.LatestRecord.Level);
     }
 
-    [Fact(Skip = Todo.H4_7)]
+    [Fact]
     public async Task GivingUp_IsLoggedAndDoesntThrow()
     {
         for (var i = 0; i < 5; i++)
@@ -109,7 +113,7 @@ public sealed class CaptureJobProcessorTests : IDisposable
         Assert.Equal(LogLevel.Error, _logger.Collector.LatestRecord.Level);
     }
 
-    [Fact(Skip = Todo.H4_6)]
+    [Fact]
     public async Task ShuttingDown_IsNotAFailure()
     {
         using var cancel = new CancellationTokenSource();
