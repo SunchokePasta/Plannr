@@ -72,7 +72,7 @@ message one program sends is one the other can read.
 1. Read the TODO comment in the code: it says what to write and with which tools. This page says why.
 2. Where it says *make the method async*, add `async` to the signature (and remove the `throw` once you're done).
 3. Write it; delete the TODO comment and the `throw new NotImplementedException(...)`.
-4. Un-skip its tests: search the tests for its constant (`Todo.H1_3`, say) and delete `(Skip = Todo.H1_3)` from each.
+4. Un-skip its tests: search the tests for its constant (`Todo.H2_1`, say) and delete `(Skip = Todo.H2_1)` from each.
 5. Run just those tests, for example:
    ```bash
    dotnet test backend/tests/Plannr.Tests --filter "FullyQualifiedName~WakeSignalTests"
@@ -182,9 +182,9 @@ dotnet user-secrets set "HandOffs:Secret" "<the value>" --project backend/src/Pl
 
 `HandOffGuideTests` keeps this in step with the code.
 
-- [ ] **H1.1** the channel field
-- [ ] **H1.2** `Nudge`
-- [ ] **H1.3** `WaitAsync`
+- [x] **H1.1** the channel field
+- [x] **H1.2** `Nudge`
+- [x] **H1.3** `WaitAsync`
 - [ ] **H2.1** `SharedSecret.Matches`
 - [ ] **H2.2** the API's secret filter
 - [ ] **H3.1** `CaptureService.AcceptLinkAsync`

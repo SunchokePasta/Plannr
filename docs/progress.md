@@ -6,11 +6,11 @@ resume from here if the chat's context runs out. Choices to review:
 [`issues-log.md`](issues-log.md). How it all fits: [`architecture.md`](architecture.md). Everything planned, file by file:
 [`structure.json`](structure.json) (overview in [`structure.md`](structure.md)).
 
-**State on 10 Nov 2026 (Term 1 week 6):** Milestone 1 is complete, the code
+**State on 27 Nov 2026:** Milestone 1 is complete, the code
 is in its final projects (11a-11f), and the hand-off skeleton is in place for
 you to fill in (12a-12c). All pushed to `github.com/SunchokePasta/Plannr`
 (public); CI is green: build → unit tests → integration tests → deploy
-placeholder. 322 unit tests pass and 43 more wait on the hand-off TODOs, plus
+placeholder. 327 unit tests pass and 38 more wait on the hand-off TODOs (H1 is done), plus
 the real-Chromium tests. The data pool (M2) hasn't started. The rest of the
 project is laid out as placeholders (`PLANNED` stubs) tracked by `structure.json`.
 
@@ -67,7 +67,9 @@ are the spec's own; submission times are from the module page (10 Nov).
 | 12b | `4b196d5` | `docs/guides/hand-offs.md` linked in; `architecture.md` §1-§7 redrawn for the chosen design (also republished); D43; issues #33-#36 (CI run `42688618858` red: issue #37) |
 | 12c | `bdb031c` | The architecture test reads project references correctly on Linux (issue #37) (CI run `42713499672` green) |
 | plan | `bf21ddf` | Gantt chart redrawn for the real deadlines, with stages M2-M8 split into sub-tasks tied to the architecture map (`docs/plan/`) |
-| plan b | (this) | Chart: every week shown, M1 Proof of Concept, CI and CD stages, plain labels (issue #38). Architecture map §12 User accounts and §13 Group planning (page source now in `docs/architecture-page.html`). `testing/card-creation-testing.md` with screenshots and a live flyer check. Open questions moved to D44-D46 |
+| plan b | `ac1d03c` | Chart: every week shown, M1 Proof of Concept, CI and CD stages, plain labels (issue #38). Architecture map §12 User accounts and §13 Group planning (page source now in `docs/architecture-page.html`). `testing/card-creation-testing.md` with screenshots and a live flyer check. Open questions moved to D44-D46 |
+| notes | `603eb2d` | `notes/` (the private chat log) and `.claude/settings.local.json` git-ignored |
+| 13a | (this) | H1 done: `WakeSignal`'s nudge and sweep wait; its 5 tests run (stable over 6 runs) |
 
 ## What's left, in order
 

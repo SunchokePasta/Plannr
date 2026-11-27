@@ -10,7 +10,7 @@ public sealed class WakeSignalTests
 
     private readonly FakeTimeProvider _time = new();
 
-    [Fact(Skip = Todo.H1_3)]
+    [Fact]
     public async Task ANudgeBeforeTheWait_EndsItAtOnce()
     {
         var signal = new WakeSignal(_time);
@@ -20,7 +20,7 @@ public sealed class WakeSignalTests
         Assert.True(await signal.WaitAsync(Sweep, CancellationToken.None));
     }
 
-    [Fact(Skip = Todo.H1_3)]
+    [Fact]
     public async Task ANudgeDuringTheWait_EndsIt()
     {
         var signal = new WakeSignal(_time);
@@ -32,7 +32,7 @@ public sealed class WakeSignalTests
         Assert.True(await waiting.WaitAsync(TimeSpan.FromSeconds(5)));
     }
 
-    [Fact(Skip = Todo.H1_3)]
+    [Fact]
     public async Task WithoutANudge_TheWaitEndsAfterTheSweepInterval()
     {
         var signal = new WakeSignal(_time);
@@ -45,7 +45,7 @@ public sealed class WakeSignalTests
         Assert.False(await waiting.WaitAsync(TimeSpan.FromSeconds(5)));
     }
 
-    [Fact(Skip = Todo.H1_3)]
+    [Fact]
     public async Task ManyNudges_WakeTheLoopOnce()
     {
         var signal = new WakeSignal(_time);
@@ -63,7 +63,7 @@ public sealed class WakeSignalTests
         Assert.False(await next.WaitAsync(TimeSpan.FromSeconds(5)));
     }
 
-    [Fact(Skip = Todo.H1_3)]
+    [Fact]
     public async Task Cancelling_StopsTheWait()
     {
         var signal = new WakeSignal(_time);
