@@ -72,7 +72,7 @@ message one program sends is one the other can read.
 1. Read the TODO comment in the code: it says what to write and with which tools. This page says why.
 2. Where it says *make the method async*, add `async` to the signature (and remove the `throw` once you're done).
 3. Write it; delete the TODO comment and the `throw new NotImplementedException(...)`.
-4. Un-skip its tests: search the tests for its constant (`Todo.H6_1`, say) and delete `(Skip = Todo.H6_1)` from each.
+4. Un-skip its tests: search the tests for its constant (`Todo.H7_1`, say) and delete `(Skip = Todo.H7_1)` from each.
 5. Run just those tests, for example:
    ```bash
    dotnet test backend/tests/Plannr.Tests --filter "FullyQualifiedName~WakeSignalTests"
@@ -209,6 +209,15 @@ dotnet user-secrets set "Worker:Secret" "<the value>" --project backend/src/Plan
 dotnet user-secrets set "HandOffs:Secret" "<the value>" --project backend/src/Plannr.Api
 ```
 
+**How it was built (13h, H6.1-H6.2):**
+- Each program's options are registered twice, as one object: as themselves (`WorkerOptions`, `HandOffOptions`) for the program's own classes, and as `IHasSharedSecret` for the shared filter in Services, which can't know either program's options class.
+- `GetValidated` reads and checks the options while the services are being registered, so a missing or short secret stops the program starting, with the setting's name in the message, instead of every hand-off being refused later. Two tests check this.
+- `WakeSignal` is a singleton in each program: the nudging side (the wake endpoint and finished jobs; the result endpoint) and the waiting loop must share one object.
+- The clock is `TryAddSingleton(TimeProvider.System)`: "Try" adds it only if nothing has yet, so a test can register a fake clock first. The link classifier is added the same way, as the extraction set-up in Services also registers it.
+- `WorkerNudger` is a singleton, not scoped: its nudge runs in the background and can outlive the request that started it, so it mustn't belong to that request's scope (the cost is in "Known limits": `PooledConnectionLifetime`). `CaptureService` is scoped, because it uses the scoped repository; the job processor is transient, made inside each job's scope.
+- The tests build both set-ups in strict mode (`ValidateOnBuild`, `ValidateScopes`), which fails on a missing registration or a singleton holding a scoped service. The API's test uses stand-ins for the repositories and the notifier until M3 and M4.
+- H6.3 waits: calling `AddPlannrApiHandOffs` from the API's `Program.cs` now would stop it starting, because nothing registers the repositories (M3) or the notifier (M4) yet.
+
 ## H7 · The MySQL claim (with M3)
 
 - **H7.1 the claim, in one atomic step.** Two workers asking at the same moment must never get the same capture. Two standard ways:
@@ -250,8 +259,8 @@ dotnet user-secrets set "HandOffs:Secret" "<the value>" --project backend/src/Pl
 - [x] **H5.1** the result endpoint
 - [x] **H5.2** the announcer's loop
 - [x] **H5.3** one round of announcements
-- [ ] **H6.1** the worker's wiring
-- [ ] **H6.2** the API's wiring
+- [x] **H6.1** the worker's wiring
+- [x] **H6.2** the API's wiring
 - [ ] **H6.3** the API's `Program.cs` line (after M3 and M4)
 - [ ] **H7.1** the MySQL claim (with M3)
 - [ ] **H7.2** the indexes (with M3)

@@ -58,9 +58,9 @@ backend/                          .NET 10 solution (Plannr.slnx, global.json, Di
       Repositories/               ● ICaptureRepository, ICardRepository   ○ the EF Core repositories, CaptureRepository's claim (TODO H7.1) [M3-M7]
       Configurations/             ○ PlannrDbContext, EF mappings [M3-M4] · Migrations/ (generated)
       DependencyInjection/        ○ AddPlannrData [M3]
-    Plannr.Api/                   ● exception middleware, /health, HandOffOptions   ● CaptureService, WorkerNudger, the claim and result endpoints, ResultAnnouncer (H3, H5)   ◐ wiring (skeleton: TODO H6.2, H6.3)
+    Plannr.Api/                   ● exception middleware, /health, HandOffOptions   ● CaptureService, WorkerNudger, the claim and result endpoints, ResultAnnouncer (H3, H5), the wiring (H6.2)   ◐ the Program.cs switch-on (TODO H6.3, after M3 and M4)
                                   ○ Controllers/, Contracts/ [M3-M7] · Hubs/, SignalR notifier [M4] · JwtTokenService [M3], PlanService [M7]
-    Plannr.Worker/                second program: ● Controllers/WakeController, the job loop, CaptureJobProcessor (H4)   ◐ wiring (skeleton: TODO H6.1)   ○ reminders [T2]
+    Plannr.Worker/                second program: ● Controllers/WakeController, the job loop, CaptureJobProcessor (H4), the wiring (H6.1)   ○ reminders [T2]
     Plannr.Eval/                  ● extract, models   ○ snapshot, score, DataPool/ [M2]
   tests/
     Plannr.Tests/                 ● unit + browser integration tests, fixture pages, structure check, architecture tests

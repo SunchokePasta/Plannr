@@ -21,7 +21,7 @@ public sealed class HandOffWiringTests
     /// <summary>Catches a missing registration, and a short-lived service held by a long-lived one.</summary>
     private static readonly ServiceProviderOptions Strict = new() { ValidateOnBuild = true, ValidateScopes = true };
 
-    [Fact(Skip = Todo.H6_1)]
+    [Fact]
     public async Task TheWorker_WiresTheJobLoopAndProcessor()
     {
         var config = Config(("Worker:Secret", HandOffTestData.Secret), ("Groq:ApiKey", "test-key"), ("Retrieval:BrowserFallbackEnabled", "false"));
@@ -36,7 +36,7 @@ public sealed class HandOffWiringTests
         Assert.IsType<CaptureJobProcessor>(scope.ServiceProvider.GetRequiredService<ICaptureJobProcessor>());
     }
 
-    [Fact(Skip = Todo.H6_2)]
+    [Fact]
     public async Task TheApi_WiresTheAnnouncerNudgerAndCaptureService()
     {
         var config = Config(("HandOffs:Secret", HandOffTestData.Secret));
@@ -56,12 +56,12 @@ public sealed class HandOffWiringTests
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<CaptureService>());
     }
 
-    [Fact(Skip = Todo.H6_1)]
+    [Fact]
     public void WithoutASecret_TheWorkerDoesntStart() =>
         Assert.Contains("Worker:Secret", Assert.Throws<InvalidOperationException>(() =>
             new ServiceCollection().AddPlannrWorkerHandOffs(Config())).Message);
 
-    [Fact(Skip = Todo.H6_2)]
+    [Fact]
     public void WithoutASecret_TheApiDoesntStart() =>
         Assert.Contains("HandOffs:Secret", Assert.Throws<InvalidOperationException>(() =>
             new ServiceCollection().AddPlannrApiHandOffs(Config())).Message);
