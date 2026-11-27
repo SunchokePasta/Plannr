@@ -72,7 +72,7 @@ message one program sends is one the other can read.
 1. Read the TODO comment in the code: it says what to write and with which tools. This page says why.
 2. Where it says *make the method async*, add `async` to the signature (and remove the `throw` once you're done).
 3. Write it; delete the TODO comment and the `throw new NotImplementedException(...)`.
-4. Un-skip its tests: search the tests for its constant (`Todo.H3_1`, say) and delete `(Skip = Todo.H3_1)` from each.
+4. Un-skip its tests: search the tests for its constant (`Todo.H4_1`, say) and delete `(Skip = Todo.H4_1)` from each.
 5. Run just those tests, for example:
    ```bash
    dotnet test backend/tests/Plannr.Tests --filter "FullyQualifiedName~WakeSignalTests"
@@ -135,6 +135,12 @@ configured with.
 - **H3.2 `WorkerNudger.Nudge`:** *fire and forget*. The phone's request must never wait for the worker, and must never fail because the worker is down: the capture is safe in the database, and the sweep will find it. `Task.Run(SendAsync)` starts the call on another thread; `_ =` says "I'm deliberately not awaiting this". Because nobody awaits it, `SendAsync` must catch everything itself, or an exception would vanish unseen.
 - **H3.3 the claim endpoint:** a thin pass-through. Choosing *which* capture, atomically, is the repository's job (H7.1); the endpoint turns "none" into **204 No Content** and a capture into a `ClaimedCapture`.
 
+**How it was built (13c):**
+- H3 never touches a `WakeSignal`. The server can't reach the worker's object in memory, so `WorkerNudger` sends a network call (`POST /internal/wake`), and the worker's wake endpoint (H4.1) turns it into `WakeSignal.Nudge()`. Two methods are called `Nudge`: `IWorkerNudger.Nudge` (a network call) and `WakeSignal.Nudge` (inside one program).
+- `_ = _classifier.Classify(link)` keeps only the check: the link's type is thrown away, because the worker works it out again.
+- The nudge's `catch (Exception)` is deliberately broad: nothing awaits that task, so anything that escaped would vanish. A failed nudge is a warning, not an error, because the sweep covers it. It logs the exception's message only, since an unreachable worker needs no stack trace.
+- The claim is a POST because it changes data (the capture becomes *processing*, leased to this worker).
+
 ## H4 · Job hand-off, the worker's side
 
 - **H4.1 the wake endpoint:** a *minimal API* handler. ASP.NET Core fills its parameters in: the `HttpRequest` from the call, `WakeSignal` and `WorkerOptions` from dependency injection. Check the secret, then ring.
@@ -190,6 +196,7 @@ dotnet user-secrets set "HandOffs:Secret" "<the value>" --project backend/src/Pl
 - **A job longer than the lease runs twice.** Harmless (the first result wins, so no duplicate card), just wasted work. Fix later by renewing the lease while a job runs.
 - **Two copies of the API** would both announce the same capture (two pushes). Fix later by claiming announcements the way jobs are claimed.
 - **Screenshots** join in M6: the claim will carry an image instead of a link.
+- **The nudger keeps one HTTP connection setup for the life of the server** (it's a singleton holding the wake client), so if the worker's address changed while the server ran, the server wouldn't notice. Fix when deploying to AWS by setting `PooledConnectionLifetime` on the wake client's handler, so connections are renewed every few minutes.
 
 ---
 
@@ -202,9 +209,9 @@ dotnet user-secrets set "HandOffs:Secret" "<the value>" --project backend/src/Pl
 - [x] **H1.3** `WaitAsync`
 - [x] **H2.1** `SharedSecret.Matches`
 - [x] **H2.2** the API's secret filter
-- [ ] **H3.1** `CaptureService.AcceptLinkAsync`
-- [ ] **H3.2** `WorkerNudger.Nudge`
-- [ ] **H3.3** the claim endpoint
+- [x] **H3.1** `CaptureService.AcceptLinkAsync`
+- [x] **H3.2** `WorkerNudger.Nudge`
+- [x] **H3.3** the claim endpoint
 - [ ] **H4.1** the wake endpoint
 - [ ] **H4.2** the slots
 - [ ] **H4.3** the job loop

@@ -35,15 +35,18 @@ public sealed class HandOffsController(
     /// <response code="200">A job, now leased to this worker.</response>
     /// <response code="204">Nothing waiting.</response>
     [HttpPost("jobs/claim")]
-    public Task<ActionResult<ClaimedCapture>> ClaimAsync(ClaimRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<ClaimedCapture>> ClaimAsync(ClaimRequest request, CancellationToken cancellationToken)
     {
-        // TODO(H3.3): ask the repository for the next job, with this worker's id and the configured
-        //   lease (_options.Lease) and attempt limit (_options.MaxAttempts). The one-step claim itself
-        //   is the repository's job (ICaptureRepository.TryClaimNextAsync); this only passes the answer on:
-        //   - null: return NoContent() (204: nothing waiting).
-        //   - a capture: return a ClaimedCapture made from its Id, SourceUrl and Attempts.
-        //     (ActionResult<T> converts from a plain T, so `return new ClaimedCapture(...)` works.)
-        throw new NotImplementedException("TODO(H3.3): see docs/guides/hand-offs.md");
+        // The one-step claim is the repository's (H7.1); this passes the settings in and the answer out.
+        var capture = await _captures.TryClaimNextAsync(
+            request.WorkerId, _options.Lease, _options.MaxAttempts, cancellationToken);
+
+        if (capture is null)
+        {
+            return NoContent();
+        }
+
+        return new ClaimedCapture(capture.Id, capture.SourceUrl, capture.Attempts);
     }
 
     /// <summary>

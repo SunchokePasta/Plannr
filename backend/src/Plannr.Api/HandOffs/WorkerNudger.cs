@@ -12,16 +12,21 @@ public sealed class WorkerNudger(IWorkerWakeApi worker, ILogger<WorkerNudger> lo
     private readonly IWorkerWakeApi _worker = worker;
     private readonly ILogger<WorkerNudger> _logger = logger;
 
-    public void Nudge()
+    // Fire and forget: Task.Run moves the whole call off the caller's thread, and nothing awaits it.
+    public void Nudge() => _ = Task.Run(SendAsync);
+
+    private async Task SendAsync()
     {
-        // TODO(H3.2): "fire and forget": start the call and return without waiting for it.
-        //   - Write a private async Task SendAsync() that awaits _worker.WakeAsync() inside a try/catch.
-        //     The client's own timeout (HandOffs:NudgeTimeoutSeconds) stops it hanging.
-        //   - catch (Exception): log a warning with the exception's Message (the worker being down is
-        //     worth knowing about, but the capture is safe) and nothing more. Nothing may escape:
-        //     nobody is awaiting this task, so an exception would go unseen.
-        //   - Here: _ = Task.Run(SendAsync). Task.Run makes sure even the part of the call before its
-        //     first await happens on another thread, so the phone's request never waits for it.
-        throw new NotImplementedException("TODO(H3.2): see docs/guides/hand-offs.md");
+        try
+        {
+            // The client's own timeout (HandOffs:NudgeTimeoutSeconds) stops this hanging.
+            await _worker.WakeAsync();
+        }
+        catch (Exception exception)
+        {
+            // Nothing awaits this task, so nothing may escape it.
+            _logger.LogWarning("Couldn't nudge the worker ({Message}); its sweep will pick the capture up.",
+                exception.Message);
+        }
     }
 }

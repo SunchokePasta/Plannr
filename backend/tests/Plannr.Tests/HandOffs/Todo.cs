@@ -2,17 +2,14 @@ namespace Plannr.Tests.HandOffs;
 
 /// <summary>
 /// Why a hand-off test is skipped: the TODO it waits for. When you finish
-/// one, search for its constant (Todo.H3_1, say), delete the
-/// "(Skip = Todo.H3_1)" from each test that uses it, and run them. Once
+/// one, search for its constant (Todo.H4_1, say), delete the
+/// "(Skip = Todo.H4_1)" from each test that uses it, and run them. Once
 /// nothing uses a constant, delete it too.
 /// </summary>
 internal static class Todo
 {
     private const string Guide = " (docs/guides/hand-offs.md)";
 
-    public const string H3_1 = "Un-skip after TODO(H3.1), accepting a link" + Guide;
-    public const string H3_2 = "Un-skip after TODO(H3.2), nudging the worker" + Guide;
-    public const string H3_3 = "Un-skip after TODO(H3.3), the claim endpoint" + Guide;
     public const string H4_1 = "Un-skip after TODO(H4.1), the wake endpoint" + Guide;
     public const string H4_3 = "Un-skip after TODO(H4.3), the job loop itself" + Guide;
     public const string H4_5 = "Un-skip after TODO(H4.2)-(H4.5), the slots and a round of claims" + Guide;

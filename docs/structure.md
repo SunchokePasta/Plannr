@@ -58,7 +58,7 @@ backend/                          .NET 10 solution (Plannr.slnx, global.json, Di
       Repositories/               ● ICaptureRepository, ICardRepository   ○ the EF Core repositories, CaptureRepository's claim (TODO H7.1) [M3-M7]
       Configurations/             ○ PlannrDbContext, EF mappings [M3-M4] · Migrations/ (generated)
       DependencyInjection/        ○ AddPlannrData [M3]
-    Plannr.Api/                   ● exception middleware, /health, HandOffOptions   ● the shared-secret filter (H2)   ◐ HandOffs/, HandOffsController, CaptureService (skeleton: TODO H3-H6)
+    Plannr.Api/                   ● exception middleware, /health, HandOffOptions   ● the shared-secret filter (H2), CaptureService, WorkerNudger, the claim endpoint (H3)   ◐ the result endpoint, ResultAnnouncer, wiring (skeleton: TODO H5, H6)
                                   ○ Controllers/, Contracts/ [M3-M7] · Hubs/, SignalR notifier [M4] · JwtTokenService [M3], PlanService [M7]
     Plannr.Worker/                ◐ second program: Program.cs, WorkerOptions, HandOffs/ (skeleton: TODO H4, H6)   ○ reminders [T2]
     Plannr.Eval/                  ● extract, models   ○ snapshot, score, DataPool/ [M2]

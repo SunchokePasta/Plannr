@@ -25,7 +25,7 @@ public sealed class ApiJobHandOffTests
     private HandOffsController Controller() =>
         new(_captures, new FakeCardRepository(), new WakeSignal(TimeProvider.System), _options);
 
-    [Fact(Skip = Todo.H3_1)]
+    [Fact]
     public async Task AcceptingALink_SavesItAndNudgesTheWorker()
     {
         var capture = await Service().AcceptLinkAsync("user-1", HandOffTestData.Link);
@@ -37,7 +37,7 @@ public sealed class ApiJobHandOffTests
         Assert.Equal(1, _nudger.Nudges);
     }
 
-    [Theory(Skip = Todo.H3_1)]
+    [Theory]
     [InlineData("ftp://venue.example.com/file")]
     [InlineData("https://www.instagram.com/p/abc/")]
     public async Task AnUnsupportedLink_IsRefusedBeforeAnythingHappens(string link)
@@ -48,7 +48,7 @@ public sealed class ApiJobHandOffTests
         Assert.Equal(0, _nudger.Nudges);
     }
 
-    [Fact(Skip = Todo.H3_2)]
+    [Fact]
     public async Task TheNudge_NeverMakesTheCallerWait()
     {
         var never = new TaskCompletionSource();
@@ -60,7 +60,7 @@ public sealed class ApiJobHandOffTests
         await WaitUntil(() => worker.Calls == 1);
     }
 
-    [Fact(Skip = Todo.H3_2)]
+    [Fact]
     public async Task AFailedNudge_IsAWarningNotAnError()
     {
         var logger = new FakeLogger<WorkerNudger>();
@@ -73,7 +73,7 @@ public sealed class ApiJobHandOffTests
         Assert.Contains("Connection refused", logger.Collector.LatestRecord.Message);
     }
 
-    [Fact(Skip = Todo.H3_3)]
+    [Fact]
     public async Task AClaim_HandsOutTheNextCaptureWithTheConfiguredLease()
     {
         _captures.NextClaims.Enqueue(new Capture { Id = 42, SourceUrl = HandOffTestData.Link, Attempts = 1, Status = CaptureStatus.Processing });
@@ -84,7 +84,7 @@ public sealed class ApiJobHandOffTests
         Assert.Equal(("worker-a", TimeSpan.FromMinutes(7), 2), Assert.Single(_captures.ClaimCalls));
     }
 
-    [Fact(Skip = Todo.H3_3)]
+    [Fact]
     public async Task AClaimWithNothingWaiting_Is204()
     {
         var answer = await Controller().ClaimAsync(new ClaimRequest("worker-a"), CancellationToken.None);
