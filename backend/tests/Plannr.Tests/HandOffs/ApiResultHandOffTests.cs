@@ -45,7 +45,7 @@ public sealed class ApiResultHandOffTests : IDisposable
         });
     }
 
-    [Fact(Skip = Todo.H5_1)]
+    [Fact]
     public async Task ACard_IsSavedForTheCapturesUserAndTheAnnouncerIsNudged()
     {
         var capture = Processing("user-7");
@@ -60,7 +60,7 @@ public sealed class ApiResultHandOffTests : IDisposable
         Assert.True(await _announcements.WasNudgedAsync());
     }
 
-    [Fact(Skip = Todo.H5_1)]
+    [Fact]
     public async Task AFailure_IsSavedWithItsMessageAndReference()
     {
         var capture = Processing();
@@ -71,7 +71,7 @@ public sealed class ApiResultHandOffTests : IDisposable
         Assert.Empty(_cards.Added);
     }
 
-    [Theory(Skip = Todo.H5_1)]
+    [Theory]
     [InlineData(CaptureStatus.Done)]
     [InlineData(CaptureStatus.Failed)]
     public async Task ARepeatedResult_ChangesNothingAndIsStill200(CaptureStatus finished)
@@ -87,7 +87,7 @@ public sealed class ApiResultHandOffTests : IDisposable
         Assert.False(await _announcements.WasNudgedAsync());
     }
 
-    [Fact(Skip = Todo.H5_1)]
+    [Fact]
     public async Task AnUnknownCapture_Is404()
     {
         var answer = await Controller().ReportResultAsync(99, CaptureResult.Succeeded(HandOffTestData.Card()), CancellationToken.None);
@@ -95,7 +95,7 @@ public sealed class ApiResultHandOffTests : IDisposable
         Assert.IsType<NotFoundResult>(answer);
     }
 
-    [Fact(Skip = Todo.H5_1)]
+    [Fact]
     public async Task NeitherOrBoth_Is400()
     {
         var capture = Processing();
@@ -118,7 +118,7 @@ public sealed class ApiResultHandOffTests : IDisposable
 
     private Capture Finished(CaptureStatus status = CaptureStatus.Done) => Processing(status: status);
 
-    [Fact(Skip = Todo.H5_3)]
+    [Fact]
     public async Task TheAnnouncer_TellsEachFinishedCapturesUserAndMarksIt()
     {
         var done = Finished();
@@ -132,7 +132,7 @@ public sealed class ApiResultHandOffTests : IDisposable
         Assert.Equal(new[] { done.Id, failed.Id }, _captures.Announced);
     }
 
-    [Fact(Skip = Todo.H5_3)]
+    [Fact]
     public async Task OneFailedAnnouncement_DoesntStopTheOthers_AndIsLeftForTheNextSweep()
     {
         var first = Finished();
@@ -148,7 +148,7 @@ public sealed class ApiResultHandOffTests : IDisposable
         Assert.Matches(@"^\[[0-9a-f]{8}:01:01\]", logger.Collector.LatestRecord.Message);
     }
 
-    [Fact(Skip = Todo.H5_2)]
+    [Fact]
     public async Task TheAnnouncerLoop_RunsAtStartOnANudgeAndOnTheSweep()
     {
         // Left over from before a restart: announced as soon as it starts.

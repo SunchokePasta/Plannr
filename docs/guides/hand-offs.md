@@ -72,7 +72,7 @@ message one program sends is one the other can read.
 1. Read the TODO comment in the code: it says what to write and with which tools. This page says why.
 2. Where it says *make the method async*, add `async` to the signature (and remove the `throw` once you're done).
 3. Write it; delete the TODO comment and the `throw new NotImplementedException(...)`.
-4. Un-skip its tests: search the tests for its constant (`Todo.H5_1`, say) and delete `(Skip = Todo.H5_1)` from each.
+4. Un-skip its tests: search the tests for its constant (`Todo.H6_1`, say) and delete `(Skip = Todo.H6_1)` from each.
 5. Run just those tests, for example:
    ```bash
    dotnet test backend/tests/Plannr.Tests --filter "FullyQualifiedName~WakeSignalTests"
@@ -178,6 +178,12 @@ configured with.
 - **H5.2 the announcer's loop:** the same shape as H4.3, without slots. Its first round runs before its first wait, so anything left unannounced when the API restarted goes out at once.
 - **H5.3 one round:** a scope for the repository (as in H4.5), then each finished capture: **tell first, then mark announced**. A crash in between means telling twice, which beats never telling. Each capture in its own `try`/`catch`, so one user's failed push doesn't hold up everyone else's.
 
+**How it was built (13g):**
+- Both of the announcer's `catch`es ask "is the server shutting down?" (`when (!token.IsCancellationRequested)`), not "is it an `OperationCanceledException`?", the same change as the job loop's (13e): a push that times out is an `OperationCanceledException` too, and mustn't end the loop or abandon the round.
+- `GetRequiredService` stays, inside the round's scope: a background service has to take at least one service out of a scope itself, as ASP.NET does for every request behind the scenes.
+- **Left open, at your request: two copies of one result arriving together** can both save a card (issue #41, and "Known limits" below). A lock around saving results was considered and set aside for now.
+- The card is saved for the capture's own user (`capture.UserId`), never for anyone the worker names.
+
 ## H6 · The wiring
 
 **Lifetimes** (how long dependency injection keeps each thing):
@@ -217,6 +223,7 @@ dotnet user-secrets set "HandOffs:Secret" "<the value>" --project backend/src/Pl
 - **A job longer than the lease runs twice.** Harmless (the first result wins, so no duplicate card), just wasted work. Fix later by renewing the lease while a job runs.
 - **Two copies of the API** would both announce the same capture (two pushes). Fix later by claiming announcements the way jobs are claimed.
 - **Screenshots** join in M6: the claim will carry an image instead of a link.
+- **Two copies of one result arriving at the same moment can save two cards** (issue #41, open). Both can pass "already finished?" before either has saved; only the first is linked to the capture, but the second card is in the user's wishlist too. It needs the server to take longer than the worker's 10-second timeout, so the worker resends while the first copy is still being saved. Planned fix with the real database (H7): a unique index allowing one card per capture, so the database refuses the second and the endpoint treats that as "already done".
 - **The nudger keeps one HTTP connection setup for the life of the server** (it's a singleton holding the wake client), so if the worker's address changed while the server ran, the server wouldn't notice. Fix when deploying to AWS by setting `PooledConnectionLifetime` on the wake client's handler, so connections are renewed every few minutes.
 
 ---
@@ -240,9 +247,9 @@ dotnet user-secrets set "HandOffs:Secret" "<the value>" --project backend/src/Pl
 - [x] **H4.5** one job
 - [x] **H4.6** the error boundary
 - [x] **H4.7** handing back, with retries
-- [ ] **H5.1** the result endpoint
-- [ ] **H5.2** the announcer's loop
-- [ ] **H5.3** one round of announcements
+- [x] **H5.1** the result endpoint
+- [x] **H5.2** the announcer's loop
+- [x] **H5.3** one round of announcements
 - [ ] **H6.1** the worker's wiring
 - [ ] **H6.2** the API's wiring
 - [ ] **H6.3** the API's `Program.cs` line (after M3 and M4)

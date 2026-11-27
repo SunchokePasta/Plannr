@@ -58,18 +58,38 @@ public sealed class HandOffsController(
     /// <response code="400">Not exactly one of a card or a failure.</response>
     /// <response code="404">No such capture.</response>
     [HttpPost("captures/{captureId:long}/result")]
-    public Task<IActionResult> ReportResultAsync(long captureId, CaptureResult result, CancellationToken cancellationToken)
+    public async Task<IActionResult> ReportResultAsync(long captureId, CaptureResult result, CancellationToken cancellationToken)
     {
-        // TODO(H5.1): in order, returning as soon as one applies:
-        //   1. Neither a card nor a failure, or both: BadRequest(). (Compare (result.Card is null) with
-        //      (result.Failure is null): equal means neither or both.)
-        //   2. _captures.FindAsync: null means NotFound().
-        //   3. Already Done or Failed: Ok() and change nothing. This is what makes a repeat safe
-        //      ("idempotent"): the worker may resend a result it never heard the answer to.
-        //   4. A card: _cards.AddFromDraftAsync(capture.UserId, card) gives the new card's id; then
-        //      _captures.CompleteAsync(captureId, cardId).
-        //      A failure: _captures.FailAsync(captureId, its UserMessage, its ErrorReference).
-        //   5. _announcements.Nudge(), so the user is told now rather than at the next sweep; then Ok().
-        throw new NotImplementedException("TODO(H5.1): see docs/guides/hand-offs.md");
+        // Exactly one of a card or a failure.
+        if ((result.Card is null) == (result.Failure is null))
+        {
+            return BadRequest();
+        }
+
+        var capture = await _captures.FindAsync(captureId, cancellationToken);
+        if (capture is null)
+        {
+            return NotFound();
+        }
+
+        // Already finished: a repeat from a worker that didn't hear the first answer. Change nothing.
+        if (capture.Status is CaptureStatus.Done or CaptureStatus.Failed)
+        {
+            return Ok();
+        }
+
+        if (result.Card is not null)
+        {
+            var cardId = await _cards.AddFromDraftAsync(capture.UserId, result.Card, cancellationToken);
+            await _captures.CompleteAsync(captureId, cardId, cancellationToken);
+        }
+        else
+        {
+            await _captures.FailAsync(captureId, result.Failure!.UserMessage, result.Failure.ErrorReference, cancellationToken);
+        }
+
+        // Tell the user now rather than at the next sweep.
+        _announcements.Nudge();
+        return Ok();
     }
 }

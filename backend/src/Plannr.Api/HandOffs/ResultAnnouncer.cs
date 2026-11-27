@@ -26,33 +26,51 @@ public sealed class ResultAnnouncer(
     private readonly HandOffOptions _options = options;
     private readonly ILogger<ResultAnnouncer> _logger = logger;
 
-    protected override Task ExecuteAsync(CancellationToken stoppingToken)
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        // TODO(H5.2): the loop (make the method async). Until stoppingToken is cancelled:
-        //   1. await AnnouncePendingAsync(stoppingToken), inside a try/catch that logs an error with
-        //      ErrorReference.New() for anything but OperationCanceledException (a database blip mustn't
-        //      end the loop: the next sweep tries again).
-        //   2. await _signal.WaitAsync(_options.AnnouncementSweep, stoppingToken).
-        //   Running a round before the first wait means anything left over from before a restart goes
-        //   out at once.
-        throw new NotImplementedException("TODO(H5.2): see docs/guides/hand-offs.md");
+        // A round before the first wait: anything left from before a restart goes out at once.
+        while (true)
+        {
+            try
+            {
+                await AnnouncePendingAsync(stoppingToken);
+            }
+            // Not "is not OperationCanceledException": a timed-out push is one too, and must not end the loop.
+            catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
+            {
+                _logger.LogError(exception, "[{Reference}] Announcing finished captures failed.", ErrorReference.New());
+            }
+
+            await _signal.WaitAsync(_options.AnnouncementSweep, stoppingToken);
+        }
     }
 
     /// <summary>One round: announces every finished, unannounced capture (up to the batch size).</summary>
     /// <returns>How many were announced.</returns>
-    internal Task<int> AnnouncePendingAsync(CancellationToken cancellationToken)
+    internal async Task<int> AnnouncePendingAsync(CancellationToken cancellationToken)
     {
-        // TODO(H5.3): (make the method async)
-        //   1. using var scope = _scopes.CreateScope(), and get ICaptureRepository and INotificationService
-        //      from scope.ServiceProvider. The repository is scoped (one database context per piece of
-        //      work); this service lives as long as the program, so it makes its own scope.
-        //   2. For each capture from FindUnannouncedAsync(_options.AnnouncementBatchSize):
-        //      CaptureFinishedAsync(capture), then MarkAnnouncedAsync(capture.Id), and count it.
-        //      Tell first, then mark: a crash in between means telling twice, which beats never.
-        //   3. Each capture in its own try/catch (not OperationCanceledException): log a warning with
-        //      ErrorReference.New() and the capture's id, and go on to the next. One user's failure
-        //      mustn't hold up everyone else's; the failed one stays unannounced for the next round.
-        //   Return the count.
-        throw new NotImplementedException("TODO(H5.3): see docs/guides/hand-offs.md");
+        // A scope per round: the repository is short-lived, this service lives for the whole program.
+        using var scope = _scopes.CreateScope();
+        var captures = scope.ServiceProvider.GetRequiredService<ICaptureRepository>();
+        var notifications = scope.ServiceProvider.GetRequiredService<INotificationService>();
+
+        var announced = 0;
+        foreach (var capture in await captures.FindUnannouncedAsync(_options.AnnouncementBatchSize, cancellationToken))
+        {
+            try
+            {
+                await notifications.CaptureFinishedAsync(capture, cancellationToken);
+                await captures.MarkAnnouncedAsync(capture.Id, cancellationToken);
+                announced++;
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                // One user's failure mustn't hold up the rest; this one stays unannounced for the next round.
+                _logger.LogWarning(exception, "[{Reference}] Couldn't announce capture {CaptureId}; trying again next round.",
+                    ErrorReference.New(), capture.Id);
+            }
+        }
+
+        return announced;
     }
 }
