@@ -374,3 +374,7 @@ logs/
 
 # dotnet test --results-directory output (.trx files), locally and in CI.
 TestResults/
+
+# Private notes, including the chat log (this repo is public)
+notes/
+.claude/settings.local.json
