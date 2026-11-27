@@ -25,9 +25,13 @@ public static class SharedSecret
     /// </summary>
     public static bool Matches(string? presented, string expected)
     {
-        // TODO(H2.1): false if either is null or empty (an unset secret must never match).
-        //   Otherwise turn both into bytes (Encoding.UTF8.GetBytes) and compare them with
-        //   CryptographicOperations.FixedTimeEquals, which takes the same time however many bytes agree.
-        throw new NotImplementedException("TODO(H2.1): see docs/guides/hand-offs.md");
+        // An unset secret must never match, not even an empty header.
+        if (string.IsNullOrEmpty(presented) || string.IsNullOrEmpty(expected))
+        {
+            return false;
+        }
+
+        return CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(presented), Encoding.UTF8.GetBytes(expected));
     }
 }

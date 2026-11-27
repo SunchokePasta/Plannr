@@ -10,7 +10,7 @@ resume from here if the chat's context runs out. Choices to review:
 is in its final projects (11a-11f), and the hand-off skeleton is in place for
 you to fill in (12a-12c). All pushed to `github.com/SunchokePasta/Plannr`
 (public); CI is green: build → unit tests → integration tests → deploy
-placeholder. 327 unit tests pass and 38 more wait on the hand-off TODOs (H1 is done), plus
+placeholder. 337 unit tests pass and 33 more wait on the hand-off TODOs (H1 and H2 are done), plus
 the real-Chromium tests. The data pool (M2) hasn't started. The rest of the
 project is laid out as placeholders (`PLANNED` stubs) tracked by `structure.json`.
 
@@ -69,7 +69,8 @@ are the spec's own; submission times are from the module page (10 Nov).
 | plan | `bf21ddf` | Gantt chart redrawn for the real deadlines, with stages M2-M8 split into sub-tasks tied to the architecture map (`docs/plan/`) |
 | plan b | `ac1d03c` | Chart: every week shown, M1 Proof of Concept, CI and CD stages, plain labels (issue #38). Architecture map §12 User accounts and §13 Group planning (page source now in `docs/architecture-page.html`). `testing/card-creation-testing.md` with screenshots and a live flyer check. Open questions moved to D44-D46 |
 | notes | `603eb2d` | `notes/` (the private chat log) and `.claude/settings.local.json` git-ignored |
-| 13a | (this) | H1 done: `WakeSignal`'s nudge and sweep wait; its 5 tests run (stable over 6 runs) |
+| 13a | `cbbbb54` | H1 done: `WakeSignal`'s nudge and sweep wait; its 5 tests run (stable over 6 runs) |
+| 13b | (this) | H2 done: constant-time secret check, and `SharedSecretFilter` built through `TypeFilterAttribute` (constructor injection, as in Applr); "How it was built" notes for H1 and H2 in the guide |
 
 ## What's left, in order
 

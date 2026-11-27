@@ -48,7 +48,7 @@ flowchart TB
 | Piece | Project, file | TODOs | Its tests |
 |---|---|---|---|
 | The doorbell | Services `HandOffs/WakeSignal.cs` | H1.1-H1.3 | `WakeSignalTests` |
-| The secret check | Services `HandOffs/SharedSecret.cs`, Api `HandOffs/RequireSharedSecretAttribute.cs` | H2.1, H2.2 | `SharedSecretTests` |
+| The secret check | Services `HandOffs/SharedSecret.cs`, Api `HandOffs/SharedSecretFilter.cs` and `RequireSharedSecretAttribute.cs` | H2.1, H2.2 | `SharedSecretTests` |
 | Accepting a link | Api `Services/CaptureService.cs` | H3.1 | `ApiJobHandOffTests` |
 | Nudging the worker | Api `HandOffs/WorkerNudger.cs` | H3.2 | `ApiJobHandOffTests` |
 | The claim endpoint | Api `Controllers/HandOffsController.cs` | H3.3 | `ApiJobHandOffTests` |
@@ -72,7 +72,7 @@ message one program sends is one the other can read.
 1. Read the TODO comment in the code: it says what to write and with which tools. This page says why.
 2. Where it says *make the method async*, add `async` to the signature (and remove the `throw` once you're done).
 3. Write it; delete the TODO comment and the `throw new NotImplementedException(...)`.
-4. Un-skip its tests: search the tests for its constant (`Todo.H2_1`, say) and delete `(Skip = Todo.H2_1)` from each.
+4. Un-skip its tests: search the tests for its constant (`Todo.H3_1`, say) and delete `(Skip = Todo.H3_1)` from each.
 5. Run just those tests, for example:
    ```bash
    dotnet test backend/tests/Plannr.Tests --filter "FullyQualifiedName~WakeSignalTests"
@@ -104,6 +104,13 @@ clock can move before the timer exists. And `await` the winner even though
 it's finished: if it was cancelled, that's what rethrows the cancellation to
 the caller.
 
+**How it was built (13a):**
+- Kept this two-wait design over a shorter alternative that waits once with a time limit (a `CancellationTokenSource` that cancels itself after the sweep interval). The alternative raises and catches an exception on every sweep; this one doesn't, and its building blocks come back in H4 and H5.
+- Names say what each piece is: `_pendingNudge` (the channel, holding at most one unhandled nudge), `cancelWaits` (the linked switch that stops both waits), `sweepTimer`, `waitForNudge` and `firstToFinish`.
+- `cancelWaits` is linked to the caller's token: cancelling it stops the losing wait without touching the caller, and a shutdown still reaches both waits.
+- A nudge that lands as the sweep fires stays in the channel, so the next wait returns at once: no nudge is lost.
+- The tests involve timing, so they were run 6 times; all passed each time.
+
 ## H2 · The shared secret
 
 **What it's for:** `/internal` endpoints are reachable over the network, so
@@ -112,7 +119,15 @@ configured with.
 
 **Tools:**
 - **`CryptographicOperations.FixedTimeEquals(a, b)`** on the UTF-8 bytes (`Encoding.UTF8.GetBytes`). An ordinary `==` stops at the first wrong character, so a fast "no" means the first character was wrong: an attacker can time the answers and guess the secret one character at a time. Fixed-time comparison takes as long whatever matches.
-- **An authorization filter** (`IAuthorizationFilter`, H2.2) runs before the action. Setting `context.Result` answers the request there, and the action never runs. Attributes are created by the framework, not by dependency injection, so the filter fetches the options from `context.HttpContext.RequestServices`.
+- **An authorization filter** (`IAuthorizationFilter`, H2.2) runs before the action. Setting `context.Result` answers the request there, and the action never runs.
+- **`TypeFilterAttribute`**: C# creates attributes itself, so an attribute's constructor can't receive services. `[RequireSharedSecret]` is a `TypeFilterAttribute` that has ASP.NET create the real check, `SharedSecretFilter`, through dependency injection for each request.
+
+**How it was built (13b):**
+- The check is its own class, `SharedSecretFilter`, which gets `HandOffOptions` and its logger through its constructor, the way Applr's controllers and middleware get theirs. `RequireSharedSecretAttribute` is a one-line `TypeFilterAttribute` pointing at it. The skeleton's first plan, looking the options up with `RequestServices.GetRequiredService` inside the attribute, would have worked too, but hid the filter's dependencies inside a method.
+- The filter's tests build it directly with its options and logger; one more test checks that the attribute creates it from the program's services.
+- `FixedTimeEquals` returns false at once for a guess of a different length. That reveals only the secret's length (at least 32 characters), never any of its characters.
+- A refused request is logged with its path only, never the presented or expected value.
+- `SharedSecret` is in the Services library because both programs use it: the server's filter (H2.2) and the worker's wake endpoint (H4.1).
 
 ## H3 · Job hand-off, the server's side
 
@@ -185,8 +200,8 @@ dotnet user-secrets set "HandOffs:Secret" "<the value>" --project backend/src/Pl
 - [x] **H1.1** the channel field
 - [x] **H1.2** `Nudge`
 - [x] **H1.3** `WaitAsync`
-- [ ] **H2.1** `SharedSecret.Matches`
-- [ ] **H2.2** the API's secret filter
+- [x] **H2.1** `SharedSecret.Matches`
+- [x] **H2.2** the API's secret filter
 - [ ] **H3.1** `CaptureService.AcceptLinkAsync`
 - [ ] **H3.2** `WorkerNudger.Nudge`
 - [ ] **H3.3** the claim endpoint
