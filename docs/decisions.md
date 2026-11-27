@@ -231,3 +231,9 @@ Needed before M5 (the phone app):
 
 ## D46 · Block internet access during unit tests in CI · question
 Unit tests should never reach the internet. One did once, by accident (D17: a test sent one request to the real Groq API). Blocking network access for CI's unit-test step would fail any test that tries, instead of letting it pass quietly. Now, or later?
+
+## D47 · One shared secret filter, in Services; the worker uses a controller · agreed (27 Nov)
+- **What:** `SharedSecretFilter` and `[RequireSharedSecret]` live in `Plannr.Services/HandOffs/`, and both programs use them: the API's `HandOffsController` and the worker's `WakeController`, which replaced the skeleton's minimal-API `WakeEndpoint`. The filter reads the secret through `IHasSharedSecret`, implemented by `HandOffOptions` and `WorkerOptions`; each program registers its options as that interface (H6.1, H6.2). The secret still comes only from configuration (D13).
+- **Why:** one filter instead of two near-identical copies; the worker is laid out like the API and Applr (controllers); refused wake calls are now logged on the worker too.
+- **Cost:** Services gains a framework reference to ASP.NET Core, so everything that uses it (Scraping, Data, Eval) carries ASP.NET too. Harmless with the .NET SDK, but Services is no longer web-free. Knock-ons, both fixed: Services' three `Microsoft.Extensions.*` packages had to go, because the framework provides them (issue #39), and Eval declares its `Program` internal (issue #40). The worker also loads the controller framework (a little memory and start-up time).
+- **Undo:** move the two filter files back into the API with `HandOffOptions`, give the worker its own check, drop the framework reference and restore the three packages.

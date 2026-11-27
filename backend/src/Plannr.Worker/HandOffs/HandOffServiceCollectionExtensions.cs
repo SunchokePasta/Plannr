@@ -12,9 +12,10 @@ public static class HandOffServiceCollectionExtensions
     public static IServiceCollection AddPlannrWorkerHandOffs(this IServiceCollection services, IConfiguration configuration)
     {
         // TODO(H6.1): register everything the worker's side needs, then return services:
-        //   - options: configuration.GetValidated<WorkerOptions>(WorkerOptions.SectionName), as a singleton.
+        //   - options: configuration.GetValidated<WorkerOptions>(WorkerOptions.SectionName), as a singleton,
+        //     and the same object as IHasSharedSecret, for the shared secret filter on WakeController.
         //   - services.TryAddSingleton(TimeProvider.System).
-        //   - one WakeSignal, as a singleton: the wake endpoint and finished jobs ring it, the job loop
+        //   - one WakeSignal, as a singleton: WakeController and finished jobs ring it, the job loop
         //     waits on it.
         //   - services.AddHostedService<JobLoop>().
         //   - the API's client: services.AddPlannrInternalApi(new Uri(options.ApiUrl), options.Secret,

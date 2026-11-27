@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 
-namespace Plannr.Api.HandOffs;
+namespace Plannr.Services.HandOffs;
 
 /// <summary>
 /// Refuses (401) any request to the controller or action it's on that

@@ -29,7 +29,7 @@ flowchart TB
   phone["Phone: POST /captures"] --> cs["CaptureService (H3.1)<br/>classify, save Waiting, nudge"]
   cs --> repo[("ICaptureRepository<br/>the Captures table (H7)")]
   cs --> nudger["WorkerNudger (H3.2)<br/>fire and forget"]
-  nudger -->|"POST /internal/wake"| wake["WakeEndpoint (H4.1)"]
+  nudger -->|"POST /internal/wake"| wake["WakeController (H4.1)"]
   wake --> wsig{{"worker's WakeSignal (H1)"}}
   wsig --> loop["JobLoop (H4.2-H4.5)<br/>slots, nudge and sweep"]
   loop -->|"POST /internal/jobs/claim"| claim["HandOffsController.ClaimAsync (H3.3)"]
@@ -48,11 +48,11 @@ flowchart TB
 | Piece | Project, file | TODOs | Its tests |
 |---|---|---|---|
 | The doorbell | Services `HandOffs/WakeSignal.cs` | H1.1-H1.3 | `WakeSignalTests` |
-| The secret check | Services `HandOffs/SharedSecret.cs`, Api `HandOffs/SharedSecretFilter.cs` and `RequireSharedSecretAttribute.cs` | H2.1, H2.2 | `SharedSecretTests` |
+| The secret check | Services `HandOffs/SharedSecret.cs`, `SharedSecretFilter.cs`, `RequireSharedSecretAttribute.cs`, `IHasSharedSecret.cs` | H2.1, H2.2 | `SharedSecretTests` |
 | Accepting a link | Api `Services/CaptureService.cs` | H3.1 | `ApiJobHandOffTests` |
 | Nudging the worker | Api `HandOffs/WorkerNudger.cs` | H3.2 | `ApiJobHandOffTests` |
 | The claim endpoint | Api `Controllers/HandOffsController.cs` | H3.3 | `ApiJobHandOffTests` |
-| The wake endpoint | Worker `HandOffs/WakeEndpoint.cs` | H4.1 | `WorkerJobHandOffTests` |
+| The wake endpoint | Worker `Controllers/WakeController.cs` | H4.1 | `WorkerJobHandOffTests` |
 | The job loop | Worker `HandOffs/JobLoop.cs` | H4.2-H4.5 | `WorkerJobHandOffTests` |
 | One job | Worker `HandOffs/CaptureJobProcessor.cs` | H4.6, H4.7 | `CaptureJobProcessorTests` |
 | The result endpoint | Api `Controllers/HandOffsController.cs` | H5.1 | `ApiResultHandOffTests` |
@@ -72,7 +72,7 @@ message one program sends is one the other can read.
 1. Read the TODO comment in the code: it says what to write and with which tools. This page says why.
 2. Where it says *make the method async*, add `async` to the signature (and remove the `throw` once you're done).
 3. Write it; delete the TODO comment and the `throw new NotImplementedException(...)`.
-4. Un-skip its tests: search the tests for its constant (`Todo.H4_1`, say) and delete `(Skip = Todo.H4_1)` from each.
+4. Un-skip its tests: search the tests for its constant (`Todo.H4_3`, say) and delete `(Skip = Todo.H4_3)` from each.
 5. Run just those tests, for example:
    ```bash
    dotnet test backend/tests/Plannr.Tests --filter "FullyQualifiedName~WakeSignalTests"
@@ -128,6 +128,7 @@ configured with.
 - `FixedTimeEquals` returns false at once for a guess of a different length. That reveals only the secret's length (at least 32 characters), never any of its characters.
 - A refused request is logged with its path only, never the presented or expected value.
 - `SharedSecret` is in the Services library because both programs use it: the server's filter (H2.2) and the worker's wake endpoint (H4.1).
+- **Changed in 13d (H4.1):** the filter and its attribute moved from the server into `Plannr.Services/HandOffs/`, so the worker's `WakeController` uses the same one. It now asks for `IHasSharedSecret`, which both programs' options implement, instead of `HandOffOptions` (D47).
 
 ## H3 · Job hand-off, the server's side
 
@@ -143,13 +144,20 @@ configured with.
 
 ## H4 · Job hand-off, the worker's side
 
-- **H4.1 the wake endpoint:** a *minimal API* handler. ASP.NET Core fills its parameters in: the `HttpRequest` from the call, `WakeSignal` and `WorkerOptions` from dependency injection. Check the secret, then ring.
+- **H4.1 the wake endpoint:** a controller, `WakeController`, guarded by `[RequireSharedSecret]` (the same shared filter as the server's internal endpoints). Its one action nudges the job loop's `WakeSignal` and answers **204 No Content**.
 - **H4.2 the slots: `SemaphoreSlim`.** A counter of free places. `WaitAsync(0)` takes one *only if one is free now*, and answers true or false; `Release()` gives one back; `CurrentCount` says how many are free. With 2 slots, at most 2 captures (and 2 Chromium pages) run at once.
 - **H4.3 the loop: `BackgroundService.ExecuteAsync`.** The host calls it once at start-up and cancels `stoppingToken` at shutdown. The shape is *do a round, then wait for a nudge or the sweep*, for ever. **`catch (Exception e) when (e is not OperationCanceledException)`**: an *exception filter* catches everything except the shutdown signal, so the loop survives the API being down and still stops when told. The `finally` waits for running jobs by taking every slot back.
 - **H4.4 one round:** claim while a slot is free. Every path out must leave the slot count right: a failed claim gives its slot back before rethrowing (`throw;` keeps the original stack trace), and "nothing waiting" gives it back too. A job keeps its slot; `Task.Run(() => RunJobAsync(...))` starts the job beside the loop instead of inside it.
 - **H4.5 one job:** `IServiceScopeFactory.CreateScope()` gives this job its own set of short-lived services, its own processor and HTTP client, which are thrown away when the `using` ends. A long-lived class (the loop lives as long as the program) must never keep short-lived ones itself. `finally` always gives the slot back and rings the doorbell: a slot just came free, so look for more work now.
 - **H4.6 the error boundary:** the one place a job's failures become something the user sees. **Catch order matters:** C# uses the first `catch` that fits, so cancellation goes first (shutting down isn't a failure), then `CaptureException` (an expected outcome for some links: show its `UserMessage`, log a warning), then `Exception` (a bug: show a plain message, log an error). Each failure gets an `ErrorReference` that finds this worker's log line.
 - **H4.7 handing back, with retries:** the result endpoint ignores a second copy, so **retrying is safe**. Retry what's likely to clear up (couldn't connect, a timeout, a 5xx), not what won't (a 4xx means wrong secret or bad shape: it would fail the same way). Wait a little longer each time. If it never gets through, give up quietly: the lease runs out and the capture runs again. `IsWorthRetrying` is a **switch expression** with type patterns (`HttpRequestException => true`) and a property pattern on Refit's `ApiException`.
+
+**How it was built (13d, H4.1):**
+- A controller instead of the skeleton's minimal-API handler (`WakeEndpoint`), so the worker is laid out like the server and Applr (`Controllers/`), and the secret check is the same `[RequireSharedSecret]` filter, not a second copy. The worker's `Program.cs` now calls `AddControllers()` and `MapControllers()`.
+- To share the filter, it moved into `Plannr.Services/HandOffs/` and reads the secret through `IHasSharedSecret`, which `HandOffOptions` (server) and `WorkerOptions` (worker) both implement. The secret still lives only in each program's options, filled from user-secrets or SSM (D13).
+- Services now references ASP.NET Core (D47). Two knock-on fixes: Services' three `Microsoft.Extensions.*` package references were removed, because the framework provides them (issue #39); and the testing tool declares its `Program` class `internal`, so it can't clash with the server's in the tests (issue #40).
+- Refused wake calls are now logged on the worker too, by the shared filter.
+- The tests check the controller nudges the job loop, that it carries `[RequireSharedSecret]`, and that the filter refuses a wrong secret using the worker's own options.
 
 ## H5 · Result hand-off, the server's side
 
@@ -165,8 +173,8 @@ configured with.
 - **Transient:** a new one every time it's asked for. The job processor, so each job gets its own.
 - **Hosted service** (`AddHostedService<T>`): the host starts it with the program and stops it at shutdown.
 
-- **H6.1** the worker (`AddPlannrWorkerHandOffs`; the worker's `Program.cs` already calls it).
-- **H6.2** the API (`AddPlannrApiHandOffs`). It needs the repositories (M3) and a notifier (M4) to run for real; its test registers fakes for both.
+- **H6.1** the worker (`AddPlannrWorkerHandOffs`; the worker's `Program.cs` already calls it). Register `WorkerOptions` as `IHasSharedSecret` too, for the filter on `WakeController`.
+- **H6.2** the API (`AddPlannrApiHandOffs`). It needs the repositories (M3) and a notifier (M4) to run for real; its test registers fakes for both. Register `HandOffOptions` as `IHasSharedSecret` too, for the filter on `HandOffsController`.
 - **H6.3** the one line in the API's `Program.cs`, once M3 and M4 exist.
 
 **The secret** (the same value in both programs; never in a committed file).
@@ -212,7 +220,7 @@ dotnet user-secrets set "HandOffs:Secret" "<the value>" --project backend/src/Pl
 - [x] **H3.1** `CaptureService.AcceptLinkAsync`
 - [x] **H3.2** `WorkerNudger.Nudge`
 - [x] **H3.3** the claim endpoint
-- [ ] **H4.1** the wake endpoint
+- [x] **H4.1** the wake endpoint
 - [ ] **H4.2** the slots
 - [ ] **H4.3** the job loop
 - [ ] **H4.4** one round of claims

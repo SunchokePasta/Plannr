@@ -10,7 +10,7 @@ namespace Plannr.Api.Options;
 /// <c>dotnet user-secrets set "HandOffs:Secret" "..."</c>, with the same
 /// value as the worker's "Worker:Secret".
 /// </summary>
-public sealed class HandOffOptions : AppOptionsBase
+public sealed class HandOffOptions : AppOptionsBase, IHasSharedSecret
 {
     public const string SectionName = "HandOffs";
 

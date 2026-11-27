@@ -1,17 +1,17 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
-using Plannr.Api.Options;
-using Plannr.Services.HandOffs;
+using Microsoft.Extensions.Logging;
 
-namespace Plannr.Api.HandOffs;
+namespace Plannr.Services.HandOffs;
 
 /// <summary>
-/// The check behind <see cref="RequireSharedSecretAttribute"/>: lets a request
-/// through only if it carries the secret in <see cref="SharedSecret.HeaderName"/>.
-/// An authorization filter runs before the action; setting
-/// <c>context.Result</c> answers the request and the action never runs.
+/// The check behind <see cref="RequireSharedSecretAttribute"/>, used by both
+/// programs: lets a request through only if it carries this program's secret
+/// in <see cref="SharedSecret.HeaderName"/>. An authorization filter runs
+/// before the action; setting <c>context.Result</c> answers the request and
+/// the action never runs.
 /// </summary>
-public sealed class SharedSecretFilter(HandOffOptions options, ILogger<SharedSecretFilter> logger)
+public sealed class SharedSecretFilter(IHasSharedSecret options, ILogger<SharedSecretFilter> logger)
     : IAuthorizationFilter
 {
     public void OnAuthorization(AuthorizationFilterContext context)

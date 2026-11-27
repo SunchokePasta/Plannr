@@ -47,7 +47,7 @@ backend/                          .NET 10 solution (Plannr.slnx, global.json, Di
       Diagnostics/ Options/       ● ErrorReference, Serilog setup, options classes, GetValidated
       Exceptions/                 ● CaptureException family   ○ EntityNotFound, NotAllowed [M3]
       DependencyInjection/        ● AddPlannrLlm, AddPlannrExtraction, the hand-off clients
-      HandOffs/                   ● WakeSignal, SharedSecret (H1, H2)
+      HandOffs/                   ● WakeSignal, SharedSecret, the shared secret filter both programs use (H1, H2, D47)
       Planning/                   ○ DateSelector [T2]
     Plannr.Scraping/              page fetching; the Worker and Eval only, never the API
       Retrieval/                  ● HTTP + Playwright fetching, SSRF guard, HTML parser
@@ -58,9 +58,9 @@ backend/                          .NET 10 solution (Plannr.slnx, global.json, Di
       Repositories/               ● ICaptureRepository, ICardRepository   ○ the EF Core repositories, CaptureRepository's claim (TODO H7.1) [M3-M7]
       Configurations/             ○ PlannrDbContext, EF mappings [M3-M4] · Migrations/ (generated)
       DependencyInjection/        ○ AddPlannrData [M3]
-    Plannr.Api/                   ● exception middleware, /health, HandOffOptions   ● the shared-secret filter (H2), CaptureService, WorkerNudger, the claim endpoint (H3)   ◐ the result endpoint, ResultAnnouncer, wiring (skeleton: TODO H5, H6)
+    Plannr.Api/                   ● exception middleware, /health, HandOffOptions   ● CaptureService, WorkerNudger, the claim endpoint (H3)   ◐ the result endpoint, ResultAnnouncer, wiring (skeleton: TODO H5, H6)
                                   ○ Controllers/, Contracts/ [M3-M7] · Hubs/, SignalR notifier [M4] · JwtTokenService [M3], PlanService [M7]
-    Plannr.Worker/                ◐ second program: Program.cs, WorkerOptions, HandOffs/ (skeleton: TODO H4, H6)   ○ reminders [T2]
+    Plannr.Worker/                second program: ● Controllers/WakeController (H4.1)   ◐ Program.cs, WorkerOptions, HandOffs/ (skeleton: TODO H4.2-H4.7, H6)   ○ reminders [T2]
     Plannr.Eval/                  ● extract, models   ○ snapshot, score, DataPool/ [M2]
   tests/
     Plannr.Tests/                 ● unit + browser integration tests, fixture pages, structure check, architecture tests

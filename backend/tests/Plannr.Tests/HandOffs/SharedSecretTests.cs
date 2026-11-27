@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using Plannr.Api.HandOffs;
 using Plannr.Api.Options;
 using Plannr.Services.HandOffs;
 
@@ -70,7 +69,7 @@ public sealed class SharedSecretTests
     public void TheAttribute_BuildsTheFilterFromTheProgramsServices()
     {
         var services = new ServiceCollection()
-            .AddSingleton(new HandOffOptions { Secret = Secret })
+            .AddSingleton<IHasSharedSecret>(new HandOffOptions { Secret = Secret })
             .AddSingleton<ILogger<SharedSecretFilter>>(NullLogger<SharedSecretFilter>.Instance)
             .BuildServiceProvider();
 

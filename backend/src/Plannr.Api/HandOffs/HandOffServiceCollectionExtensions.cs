@@ -19,7 +19,8 @@ public static class HandOffServiceCollectionExtensions
     {
         // TODO(H6.2): register everything the API's side needs, then return services:
         //   - options: configuration.GetValidated<HandOffOptions>(HandOffOptions.SectionName) (a missing or
-        //     short secret stops the API starting), registered as a singleton.
+        //     short secret stops the API starting), registered as a singleton, and the same object as
+        //     IHasSharedSecret, for the shared secret filter on HandOffsController.
         //   - services.TryAddSingleton(TimeProvider.System) ("Try": a test may have registered a fake clock).
         //   - one WakeSignal, as a singleton: the result endpoint rings it and the announcer waits on it,
         //     so both must get the same instance.

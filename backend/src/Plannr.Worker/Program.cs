@@ -28,11 +28,12 @@ internal static class Program
         // the job loop, the client for the API's /internal endpoints, the signal.
         builder.Services.AddPlannrCapture(builder.Configuration);
         builder.Services.AddPlannrWorkerHandOffs(builder.Configuration);
+        builder.Services.AddControllers();
 
         var app = builder.Build();
 
-        // The worker's only endpoint: the API's nudge.
-        app.MapPost(WakeEndpoint.Path, WakeEndpoint.Handle);
+        // The worker's only endpoint: WakeController, the API's nudge.
+        app.MapControllers();
 
         app.Run();
     }

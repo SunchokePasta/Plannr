@@ -1,17 +1,23 @@
+using System.Reflection;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
 using Plannr.Services.APIs;
 using Plannr.Services.DTOs;
 using Plannr.Services.HandOffs;
+using Plannr.Worker.Controllers;
 using Plannr.Worker.HandOffs;
 using Plannr.Worker.Options;
 
 namespace Plannr.Tests.HandOffs;
 
-/// <summary>H4.1-H4.5: the worker's side of the job hand-off (the wake endpoint and the job loop).</summary>
+/// <summary>H4.1-H4.5: the worker's side of the job hand-off (WakeController and the job loop).</summary>
 public sealed class WorkerJobHandOffTests
 {
     private readonly FakeTimeProvider _time = new();
@@ -67,28 +73,30 @@ public sealed class WorkerJobHandOffTests
             .GetRequiredService<IServiceScopeFactory>(),
         _signal, _options, new FakeLogger<JobLoop>());
 
-    [Fact(Skip = Todo.H4_1)]
-    public async Task TheWakeEndpoint_RingsTheDoorbell()
+    [Fact]
+    public async Task TheWakeController_NudgesTheJobLoop()
     {
-        var request = new DefaultHttpContext().Request;
-        request.Headers[SharedSecret.HeaderName] = HandOffTestData.Secret;
+        var answer = new WakeController(_signal).Wake();
 
-        var answer = WakeEndpoint.Handle(request, _signal, _options);
-
-        Assert.IsType<NoContent>(answer);
+        Assert.IsType<NoContentResult>(answer);
         Assert.True(await _signal.WasNudgedAsync());
     }
 
-    [Fact(Skip = Todo.H4_1)]
-    public async Task TheWakeEndpoint_RefusesAWrongSecret()
+    [Fact]
+    public void TheWakeController_RequiresTheSharedSecret() =>
+        Assert.NotNull(typeof(WakeController).GetCustomAttribute<RequireSharedSecretAttribute>());
+
+    [Fact]
+    public void TheSharedSecretFilter_ChecksTheWorkersOwnSecret()
     {
-        var request = new DefaultHttpContext().Request;
-        request.Headers[SharedSecret.HeaderName] = "wrong";
+        var filter = new SharedSecretFilter(_options, NullLogger<SharedSecretFilter>.Instance);
+        var http = new DefaultHttpContext();
+        http.Request.Headers[SharedSecret.HeaderName] = "wrong";
+        var context = new AuthorizationFilterContext(new ActionContext(http, new RouteData(), new ActionDescriptor()), []);
 
-        var answer = WakeEndpoint.Handle(request, _signal, _options);
+        filter.OnAuthorization(context);
 
-        Assert.IsType<UnauthorizedHttpResult>(answer);
-        Assert.False(await _signal.WasNudgedAsync());
+        Assert.IsType<UnauthorizedResult>(context.Result);
     }
 
     [Fact(Skip = Todo.H4_5)]
