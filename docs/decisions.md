@@ -176,7 +176,7 @@ Groq's model list (22 Oct) has no model labelled for images. Qwen 3.8 was tested
 Checked 22 Oct: Docker isn't installed, WSL isn't installed, and the firmware reports hardware virtualisation **disabled**, which Docker Desktop needs. `MySQL80` is installed and running (Applr's).
 - **Recommendation:** develop against the local MySQL80 (a separate `plannr` database); in CI, database tests use a MySQL **service container** (GitHub's runners have Docker). Docker locally becomes optional; Docker images are built by CI in T2.
 - If you want Docker anyway: enable virtualisation in the BIOS, then install WSL 2 and Docker Desktop (see the walkthrough in chat / progress.md).
-- **28 Nov:** going ahead with the recommendation for M3: a `plannr` database and user on MySQL80 (`docs/guides/server.md`), and a MySQL container in CI. Docker on the laptop is your call for later.
+- **28 Nov:** going ahead with the recommendation for M3: a `plannr` database and user on MySQL80 (`docs/guides/server.md`), and a MySQL container in CI. Docker on the laptop is your call for later. So the database tests live in Plannr.Tests (`Category=Database`, S1.3), and the separate Testcontainers project planned for M3 (`Plannr.Api.IntegrationTests`) is dropped.
 
 ## D39 · Branches: decided in principle, not yet in use · agreed
 Feature branches with pull requests once branch protection is on (you set it in GitHub's settings). Until then, and as you chose on 22 Oct, work continues on `main`. Opening PRs from here also needs the GitHub CLI (`gh`), which isn't installed.

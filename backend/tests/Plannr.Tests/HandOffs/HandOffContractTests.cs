@@ -2,7 +2,6 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Plannr.Api.Options;
@@ -11,6 +10,7 @@ using Plannr.Services.DependencyInjection;
 using Plannr.Services.Diagnostics;
 using Plannr.Services.DTOs;
 using Plannr.Services.HandOffs;
+using Plannr.Tests.Api;
 using Plannr.Tests.Diagnostics;
 using Plannr.Tests.Retrieval;
 using Plannr.Worker.Options;
@@ -31,7 +31,7 @@ public sealed class HandOffContractTests : IDisposable
 
     public HandOffContractTests()
     {
-        using var api = new WebApplicationFactory<Program>();
+        using var api = new PlannrApiFactory();
         _apiJson = api.Services.GetRequiredService<IOptions<JsonOptions>>().Value.JsonSerializerOptions;
     }
 

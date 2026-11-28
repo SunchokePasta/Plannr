@@ -1,4 +1,6 @@
 using Plannr.Api.Middleware;
+using Plannr.Data;
+using Plannr.Data.DependencyInjection;
 using Plannr.Services.Diagnostics;
 using Plannr.Services.DTOs;
 using Serilog;
@@ -19,19 +21,22 @@ builder.Host.UseSerilog((_, configuration) => configuration
 builder.Services.AddControllers()
     .AddJsonOptions(json => PlannrJson.Configure(json.JsonSerializerOptions));
 
+// MySQL (M3). A missing Database:ConnectionString stops the server here.
+builder.Services.AddPlannrData(builder.Configuration);
+
 // TODO(S4.3): JWT sign-in, and a fallback policy so every endpoint needs a
 // login unless marked otherwise (sign-up, login, /health, and the hand-off
 // endpoints, which check the shared secret instead).
 
 // TODO(S6.1): the OpenAPI document the phone app's client is generated from.
 
-// TODO(H6.3): turn the hand-offs on, once M3's AddPlannrData and M4's
+// TODO(H6.3): turn the hand-offs on, once M3's repositories (S3) and M4's
 // SignalR notifier are registered above it (the wiring needs both):
 //   builder.Services.AddPlannrApiHandOffs(builder.Configuration);
 
-// What the AWS load balancer polls. When MySQL arrives (Milestone 3),
-// AddDbContextCheck here makes /health report the database too.
-builder.Services.AddHealthChecks();
+// What the AWS load balancer polls. It also tries a database connection,
+// so a server that can't reach MySQL reports itself Unhealthy (503).
+builder.Services.AddHealthChecks().AddDbContextCheck<PlannrDbContext>();
 
 var app = builder.Build();
 

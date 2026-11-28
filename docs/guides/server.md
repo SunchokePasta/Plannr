@@ -34,6 +34,14 @@ starts reporting whether MySQL can be reached. No Plannr tables yet (S2).
 
 **On the map:** §2 (the "3 · Database" box and the Data library), §7 (the database row), §10 (the database tests stage).
 
+**How it was built (13j):**
+- The packages: Pomelo 9.0.0 (still the newest), Identity's EF Core package 9.0.23, and the database health check 9.0.23, so EF Core itself resolves to 9.0.23. Pomelo asks for MySqlConnector 2.4.0, which has a known vulnerability, so Plannr.Data asks for 2.6.2 directly (issue #42).
+- `PlannrUser` keeps its display name to 50 characters in `PlannrUserConfiguration`, an `internal` class: `ApplyConfigurationsFromAssembly` finds it anyway, and nothing outside Plannr.Data needs to.
+- `DatabaseOptions` lives in Plannr.Data, the only project that needs it. A missing connection string, or a MySQL version that isn't one, stops the server starting, with the setting's name in the message.
+- `/health` now answers 503 "Unhealthy" when MySQL can't be reached. The two tests that start the real server in memory use `PlannrApiFactory`, which hands the server an address nothing answers at (`UseSetting`), so they need no database.
+- `plannr_test` is emptied and recreated once per test run, however many tests ask for it (a `Lazy<Task>`), so two test classes running side by side can't both recreate it at once. Until the first migration (S2.2) it's built straight from the model (`EnsureCreated`).
+- CI's database job runs beside the browser tests, with a MySQL 8.0 container GitHub throws away after the run; deploy waits for both.
+
 ## S2 · The tables
 
 - **S2.1 cards and their flags.** `ActivityCard` and `CardFieldFlag`, and how they map to tables. Each card records the capture it came from, with a unique index: one capture can only ever make one card (the planned fix for issue #41).
@@ -95,9 +103,9 @@ The tests read the same setting and swap the database name to `plannr_test`, so 
 
 `GuideChecklistTests` keeps this list and the `TODO(Sx.y)` markers in the code in step.
 
-- [ ] **S1.1** the packages, `PlannrUser` and `PlannrDbContext`
-- [ ] **S1.2** `DatabaseOptions`, `AddPlannrData` and the database health check
-- [ ] **S1.3** the test database and the CI database job
+- [x] **S1.1** the packages, `PlannrUser` and `PlannrDbContext`
+- [x] **S1.2** `DatabaseOptions`, `AddPlannrData` and the database health check
+- [x] **S1.3** the test database and the CI database job
 - [ ] **S2.1** cards and their flags
 - [ ] **S2.2** the first migration (after H7.2)
 - [ ] **S3.1** `CardRepository`

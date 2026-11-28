@@ -9,6 +9,21 @@
   -->
 
   <ItemGroup>
+    <!--
+      EF Core 9, not 10: Pomelo (MySQL for EF Core) has no version for EF
+      Core 10 yet (D33), so every EF package here stays on 9.
+    -->
+    <PackageReference Include="Pomelo.EntityFrameworkCore.MySql" Version="9.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="9.0.23" />
+    <!--
+      Pomelo 9.0.0 asks for MySqlConnector 2.4.0 or later, and 2.4.0 has a
+      known vulnerability (issue #42): the newest 2.x instead. Not 3.x, which
+      Pomelo 9 wasn't built against.
+    -->
+    <PackageReference Include="MySqlConnector" Version="2.6.2" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Plannr.Tests" />
   </ItemGroup>
 

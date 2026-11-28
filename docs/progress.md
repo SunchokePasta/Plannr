@@ -10,7 +10,7 @@ resume from here if the chat's context runs out. Choices to review:
 is in its final projects (11a-11f), and the hand-off skeleton is in place for
 you to fill in (12a-12c). All pushed to `github.com/SunchokePasta/Plannr`
 (public); CI is green: build → unit tests → integration tests → deploy
-placeholder. 376 unit tests pass (H1-H6.2 are done; H6.3 and H7 wait on M3 and M4; M3 is under way, see `guides/server.md`), plus
+placeholder. 380 unit tests pass (H1-H6.2 are done; H6.3 and H7 wait on M3 and M4; M3 is under way, S1 done, see `guides/server.md`), 2 database tests are written but not yet run, plus
 the real-Chromium tests. The data pool (M2) hasn't started. The rest of the
 project is laid out as placeholders (`PLANNED` stubs) tracked by `structure.json`.
 
@@ -77,7 +77,8 @@ are the spec's own; submission times are from the module page (10 Nov).
 | 13f | `5a80523` | H4.6-H4.7 done: the job's error boundary and handing back with retries; the worker's side of both hand-offs is complete. The unit run is now 24-32 s (issue T19, open) |
 | 13g | `7c02fbc` | H5 done: the result endpoint (safe to repeat) and the announcer; the announcer's filters survive timeouts. The duplicate-card race left open (issue #41) |
 | 13h | `98c6e1e` | H6.1-H6.2 done: both programs' hand-off wiring, checked in strict mode; a missing secret stops either program starting. H6.3 (the API's `Program.cs` line) waits for M3 and M4 |
-| 13i | (this) | M3 begins: `docs/guides/server.md` (groups S1-S6, your part for the local database), `TODO(Sx.y)` markers in M3's placeholders, `GuideChecklistTests` covering both guides; D48, D49 |
+| 13i | `ad79da3` | M3 begins: `docs/guides/server.md` (groups S1-S6, your part for the local database), `TODO(Sx.y)` markers in M3's placeholders, `GuideChecklistTests` covering both guides; D48, D49 |
+| 13j | (this) | S1 done: MySQL through EF Core 9 (Pomelo), `PlannrUser`, `PlannrDbContext`, `AddPlannrData`; `/health` checks the database; database tests on `plannr_test` and a CI job with a MySQL container. MySqlConnector raised to 2.6.2 (issue #42). The 2 database tests haven't run yet: they wait for your connection string, or CI |
 
 ## What's left, in order
 
@@ -112,7 +113,8 @@ architecture map it builds, is in `plan/plan.html`.
 - **Branch protection:** the ruleset in `architecture.md` §9 (pull request + passing CI; your Merge click is the approval), planned for Term 2 week 2. Until it's on, I commit locally and ask before pushing to `main`.
 - **Data pool:** the rules in D44 (what counts as correct, concessions, where saved pages live, CSV, split by type, the second checker), then the links themselves (M2 below).
 - **Phone app** (D45): an Expo account, your Android version, and whether you can install an APK. **Network block for unit tests in CI** (D46): now or later.
-- **Docker** (D38): local MySQL80 instead, or enable virtualisation and install Docker.
+- **The local database** (`guides/server.md`, "Your part"): the `plannr` database and user in MySQL80, and `Database:ConnectionString` in the server's user-secrets. Until then the server won't start and the database tests can't run here.
+- **Docker** (D38): later, your call; MySQL80 for now.
 - **Review** `decisions.md` (entries marked `review` or `question`) and the open questions in `structure.json`.
 - **Applr (separate repo):** its `appsettings.Development.json` is tracked by git and holds a key as an uncommitted change. Untrack it (`git rm --cached`, plus a `.gitignore` rule) before your next Applr commit.
 

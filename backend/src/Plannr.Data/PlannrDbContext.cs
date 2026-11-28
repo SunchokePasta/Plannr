@@ -1,7 +1,23 @@
-// PLANNED (M3): EF Core 9 context on MySQL (Pomelo 9, as in Applr; D33): Identity's tables plus
-//   Plannr's.
-// TODO(S1.1): an IdentityDbContext<PlannrUser> that applies every mapping in this project
-//   (ApplyConfigurationsFromAssembly), so a new table's mapping never means editing this class.
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using Plannr.Data.Entities;
+
+namespace Plannr.Data;
+
+/// <summary>
+/// The whole database: Identity's tables (users, roles, logins, tokens) for
+/// <see cref="PlannrUser"/>, plus Plannr's own. Each table's mapping is its
+/// own class in Configurations/.
+/// </summary>
 // TODO(S2.2): the first migration, InitialCreate, once the cards (S2.1) and captures (H7.2) are
 //   mapped. See docs/guides/server.md.
-// Tracked in docs/structure.json; remove this header and the entry when it's built.
+public sealed class PlannrDbContext(DbContextOptions<PlannrDbContext> options)
+    : IdentityDbContext<PlannrUser>(options)
+{
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        // Identity's tables first, so Plannr's mappings can refer to them.
+        base.OnModelCreating(builder);
+        builder.ApplyConfigurationsFromAssembly(typeof(PlannrDbContext).Assembly);
+    }
+}

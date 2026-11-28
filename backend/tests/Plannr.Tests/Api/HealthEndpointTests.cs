@@ -1,5 +1,4 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Plannr.Services.Diagnostics;
 using Plannr.Tests.Diagnostics;
 
@@ -8,13 +7,14 @@ namespace Plannr.Tests.Api;
 /// <summary>
 /// Starts the real Program.cs in memory (no port is opened), so this fails
 /// if the pipeline itself is wired wrong -- Serilog, the middleware, the
-/// health check. In the ErrorReference collection because Program.cs calls
+/// health check. With no database to reach, /health must say so; with one,
+/// see DatabaseHealthTests. In the ErrorReference collection because Program.cs calls
 /// ErrorReference.Configure.
 /// </summary>
 [Collection(ErrorReferenceCollection.Name)]
 public sealed class HealthEndpointTests : IDisposable
 {
-    private readonly WebApplicationFactory<Program> _factory = new();
+    private readonly PlannrApiFactory _factory = new();
 
     public void Dispose()
     {
@@ -23,13 +23,13 @@ public sealed class HealthEndpointTests : IDisposable
     }
 
     [Fact]
-    public async Task Health_IsHealthy()
+    public async Task Health_IsUnhealthy_WhenTheDatabaseCantBeReached()
     {
         using var client = _factory.CreateClient();
 
         var response = await client.GetAsync("/health");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("Healthy", await response.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Equal("Unhealthy", await response.Content.ReadAsStringAsync());
     }
 }

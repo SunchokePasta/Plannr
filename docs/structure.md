@@ -34,7 +34,7 @@ the placeholder job at the end of `ci.yml`.
 `●` built · `◐` skeleton: shape built, logic marked TODO (see `guides/hand-offs.md`, `guides/server.md`) · `○` planned (stubs or generated) · milestone in brackets.
 
 ```
-.github/workflows/ci.yml          ● build → unit tests → integration tests → deploy (placeholder)
+.github/workflows/ci.yml          ● build → unit tests → integration tests + database tests (real MySQL) → deploy (placeholder)
 
 backend/                          .NET 10 solution (Plannr.slnx, global.json, Directory.Build.props)
   src/
@@ -54,17 +54,17 @@ backend/                          .NET 10 solution (Plannr.slnx, global.json, Di
                                   ○ rate limiter, cache [M4] · TikTok/ [M6] · BioLinkResolver, YouTube/ [T2]
       Options/ DependencyInjection/ ● RetrievalOptions · AddPlannrRetrieval, AddPlannrCapture (the whole pipeline)
     Plannr.Data/                  MySQL; the API only (the Worker goes through the API)
-      Entities/                   ● Capture, CaptureStatus   ○ ActivityCard, CardFieldFlag, PlannrUser [M3] · Group, Plan, responses, DeviceToken [M7] · date options, Reminder [T2]
-      Repositories/               ● ICaptureRepository, ICardRepository   ○ the EF Core repositories, CaptureRepository's claim (TODO H7.1) [M3-M7]
-      Configurations/             ○ PlannrDbContext, EF mappings [M3-M4] · Migrations/ (generated)
-      DependencyInjection/        ○ AddPlannrData [M3]
-    Plannr.Api/                   ● exception middleware, /health, HandOffOptions   ● CaptureService, WorkerNudger, the claim and result endpoints, ResultAnnouncer (H3, H5), the wiring (H6.2)   ◐ the Program.cs switch-on (TODO H6.3, after M3 and M4)
-                                  ○ Controllers/, Contracts/ [M3-M7] · Hubs/, SignalR notifier [M4] · JwtTokenService [M3], PlanService [M7]
+      Entities/                   ● Capture, CaptureStatus, PlannrUser (S1)   ◐ ActivityCard, CardFieldFlag (TODO S2.1) · Group, Plan, responses, DeviceToken [M7] · date options, Reminder [T2]
+      Repositories/               ● ICaptureRepository, ICardRepository   ◐ CardRepository, CaptureRepository (TODO S3.1, S3.2, H7.1)   ○ group and plan repositories [M7]
+      PlannrDbContext.cs          ● Identity's tables plus Plannr's mappings (S1)   ◐ the first migration (TODO S2.2)
+      Configurations/             ● PlannrUserConfiguration (S1)   ◐ cards, captures (TODO S2.1, H7.2)   ○ groups, plans [M7] · Migrations/ (generated)
+      Options/ DependencyInjection/ ● DatabaseOptions · AddPlannrData (S1)
+    Plannr.Api/                   ● exception middleware, /health (checks MySQL), HandOffOptions   ● CaptureService, WorkerNudger, the claim and result endpoints, ResultAnnouncer (H3, H5), the wiring (H6.2)   ◐ the Program.cs switch-on (TODO H6.3, after M3 and M4)
+                                  ◐ accounts, cards, OpenAPI (TODO S4-S6)   ○ captures endpoint, Hubs/, SignalR notifier [M4] · groups, plans [M7]
     Plannr.Worker/                second program: ● Controllers/WakeController, the job loop, CaptureJobProcessor (H4), the wiring (H6.1)   ○ reminders [T2]
     Plannr.Eval/                  ● extract, models   ○ snapshot, score, DataPool/ [M2]
   tests/
-    Plannr.Tests/                 ● unit + browser integration tests, fixture pages, structure check, architecture tests
-    Plannr.Api.IntegrationTests/  ○ generated [M3]: API + real MySQL via Testcontainers
+    Plannr.Tests/                 ● unit + browser integration tests, database tests (plannr_test), fixture pages, structure check, architecture tests
 
 mobile/                           Expo app (React Native, TypeScript), Android first
   app/                            ○ login, (tabs)/wishlist [M5] · (tabs)/groups, plans, join/[code] [M7] · card/[id]/ [M5]

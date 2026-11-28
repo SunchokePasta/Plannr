@@ -1,5 +1,6 @@
-# Plannr's pipeline: build -> unit tests -> integration tests -> deploy.
-# Each stage waits for the one before (needs:) and is skipped if it fails.
+# Plannr's pipeline: build -> unit tests -> integration tests and database
+# tests (side by side) -> deploy. Each stage waits for the one(s) before
+# (needs:) and is skipped if one fails.
 # Every job runs on its own fresh Ubuntu machine, so each one checks out
 # and builds for itself; the NuGet cache keeps that to ~30 s. (Passing the
 # build output between jobs instead would mean moving ~130 MB each time,
@@ -88,7 +89,7 @@ jobs:
       - name: Run unit tests
         run: >-
           dotnet test --no-build --configuration "$CONFIGURATION"
-          --filter "Category!=Integration"
+          --filter "Category!=Integration&Category!=Database"
           --logger trx --results-directory TestResults
           --blame-hang-timeout 2m --blame-hang-dump-type none
 
@@ -145,12 +146,69 @@ jobs:
           path: backend/TestResults
           retention-days: 14
 
+  # Tests against a real MySQL (guides/server.md, S1.3), in a MySQL
+  # container GitHub starts beside this job and throws away after it. That
+  # container exists only for this run, so its password here isn't a secret.
+  database-tests:
+    name: Database tests (real MySQL)
+    needs: unit-tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: plannr-ci
+        ports:
+          - 3306:3306
+        # The job waits until MySQL answers.
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -pplannr-ci"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      # The tests swap the database name for plannr_test.
+      Database__ConnectionString: Server=127.0.0.1;Port=3306;Database=plannr;User=root;Password=plannr-ci
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Install the .NET SDK from global.json
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: backend/global.json
+          cache: true
+          cache-dependency-path: backend/**/packages.lock.json
+
+      - name: Restore packages (exactly the locked versions)
+        run: dotnet restore --locked-mode
+
+      - name: Build
+        run: dotnet build --no-restore --configuration "$CONFIGURATION"
+
+      - name: Run database tests
+        run: >-
+          dotnet test --no-build --configuration "$CONFIGURATION"
+          --filter "Category=Database"
+          --logger trx --results-directory TestResults
+          --blame-hang-timeout 2m --blame-hang-dump-type none
+
+      - name: Keep the test results if anything failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: database-test-results
+          path: backend/TestResults
+          retention-days: 14
+
   # Only after everything passes, and only for pushes to main. Nothing is
   # deployed yet: this keeps the stage in the pipeline so the AWS steps
   # (Docker images -> ECR -> ECS Fargate, spec Term 2) have a place to go.
   deploy:
     name: Deploy (placeholder)
-    needs: integration-tests
+    needs: [integration-tests, database-tests]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5

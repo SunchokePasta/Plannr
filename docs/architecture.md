@@ -473,11 +473,14 @@ flowchart LR
   push["A change is pushed<br/>or a pull request opened"] -->|"GitHub starts"| build["Build<br/>compile everything"]
   build -->|"if it compiles"| unit["Unit tests<br/>fast checks, no internet"]
   unit -->|"if they pass"| integ["Integration tests<br/>with the real hidden browser"]
-  integ -->|"if they pass, on main only"| deploy["Deploy step<br/>a placeholder"]
+  unit -->|"if they pass"| dbt["Database tests<br/>with a real MySQL"]
+  integ -->|"if both pass, on main only"| deploy["Deploy step<br/>a placeholder"]
+  dbt --> deploy
 ```
 
-Each stage runs only if the one before passed. They run on a fresh Ubuntu
-24.04 machine each time.
+Each stage runs only if the one before passed; the browser and database
+tests run side by side. They run on a fresh Ubuntu 24.04 machine each time,
+and the database tests get a MySQL that's thrown away afterwards.
 
 ## §11 · Measuring how accurate extraction is
 
