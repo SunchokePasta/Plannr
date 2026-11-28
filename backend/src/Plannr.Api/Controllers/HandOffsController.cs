@@ -80,8 +80,8 @@ public sealed class HandOffsController(
 
         if (result.Card is not null)
         {
-            var cardId = await _cards.AddFromDraftAsync(capture.UserId, result.Card, cancellationToken);
-            await _captures.CompleteAsync(captureId, cardId, cancellationToken);
+            await _cards.AddFromDraftAsync(captureId, capture.UserId, result.Card, cancellationToken);
+            await _captures.CompleteAsync(captureId, cancellationToken);
         }
         else
         {

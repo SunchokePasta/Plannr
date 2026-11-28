@@ -53,10 +53,11 @@ public sealed class ApiResultHandOffTests : IDisposable
         var answer = await Controller().ReportResultAsync(capture.Id, CaptureResult.Succeeded(HandOffTestData.Card()), CancellationToken.None);
 
         Assert.IsType<OkResult>(answer);
-        var (userId, draft) = Assert.Single(_cards.Added);
+        var (captureId, userId, draft) = Assert.Single(_cards.Added);
+        Assert.Equal(capture.Id, captureId);
         Assert.Equal("user-7", userId);
         Assert.Equal("Thrift Market", draft.Title);
-        Assert.Equal((capture.Id, 101L), Assert.Single(_captures.Completed));
+        Assert.Equal(capture.Id, Assert.Single(_captures.Completed));
         Assert.True(await _announcements.WasNudgedAsync());
     }
 

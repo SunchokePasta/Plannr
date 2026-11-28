@@ -32,8 +32,8 @@ public interface ICaptureRepository
     /// <returns>The claimed capture, or null when there's nothing to do.</returns>
     Task<Capture?> TryClaimNextAsync(string workerId, TimeSpan lease, int maxAttempts, CancellationToken cancellationToken = default);
 
-    /// <summary>Marks it Done with its card. The first result wins: false (and no change) if it had already finished.</summary>
-    Task<bool> CompleteAsync(long captureId, long cardId, CancellationToken cancellationToken = default);
+    /// <summary>Marks it Done (its card records the capture it came from). The first result wins: false (and no change) if it had already finished.</summary>
+    Task<bool> CompleteAsync(long captureId, CancellationToken cancellationToken = default);
 
     /// <summary>Marks it Failed. The first result wins: false (and no change) if it had already finished.</summary>
     Task<bool> FailAsync(long captureId, string userMessage, string errorReference, CancellationToken cancellationToken = default);

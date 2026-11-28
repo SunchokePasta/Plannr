@@ -248,3 +248,13 @@ Unit tests should never reach the internet. One did once, by accident (D17: a te
 - **What:** M3 follows the hand-offs' explain, sign off, build routine (`docs/guides/server.md`), but its skeleton (13i) is only the guide, its checklist and `TODO(Sx.y)` markers in the placeholders: each group's tests are written when that group is built, not all up front. `PlannrUser` moved from S2 into S1.1 (the database class needs it). H7.1 and H7.2 keep their names and are built inside S3 and S2. `AddPlannrData` stays in Plannr.Data rather than `Program.cs` (you asked): the tests call it too, it grows with S3 and S4, and it lets the repositories be `internal`.
 - **Why:** writing every test first would fix every class and method shape before you've seen its group explained.
 - **Undo:** write the remaining groups' tests up front, skipped, as the hand-offs did.
+
+## D50 · One link between a capture and its card, stored on the card · agreed (28 Nov)
+- **What:** `ActivityCard.CaptureId` (unique) is the only link. The capture's `CardId` column is gone; `Capture.Card` is a navigation EF fills from the card's link. `ICaptureRepository.CompleteAsync` lost its card id, and `ICardRepository.AddFromDraftAsync` gained the capture's id (the result endpoint and the tests' fakes changed with them).
+- **Why:** the same fact in two places could disagree, and two tables pointing at each other would make the account-deletion cascade loop. The unique index is also the planned fix for issue #41: MySQL refuses a second card for one capture.
+- **Undo:** add `Captures.CardId` back (nullable, set null on delete) and pass the card id to `CompleteAsync` again.
+
+## D51 · Migrations applied by command, checked by /health · agreed (28 Nov)
+- **What:** migrations reach a database through `dotnet ef database update` (locally, run as part of the group that adds one; on AWS, a deploy step in T2), never automatically when the server starts. `/health` reports Unhealthy while the database is missing a migration; CI's unit tests fail if a table class changes without a migration, and the database tests build `plannr_test` from the migrations.
+- **Why:** two servers starting at once on AWS would both try to change the tables; changing tables should be deliberate; and the running server can then use an account that can't change table structure.
+- **Undo:** call `Database.MigrateAsync()` at start-up (Development only, if wanted).

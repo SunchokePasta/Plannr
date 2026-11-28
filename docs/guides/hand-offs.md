@@ -225,14 +225,14 @@ dotnet user-secrets set "HandOffs:Secret" "<the value>" --project backend/src/Pl
   - **B. One `UPDATE ... ORDER BY CreatedAt LIMIT 1`** that marks the row as yours (a fresh claim token), then a `SELECT` by that token. One statement, but it needs the extra column.
 
   The claimable rows: `Status = 'Waiting'`, or `Status = 'Processing' AND ClaimedAt < now - lease`. Before claiming, fail the expired ones that have had `maxAttempts`. `CompleteAsync`/`FailAsync`: `UPDATE ... WHERE Id = @id AND Status NOT IN ('Done', 'Failed')`; one row changed means you were first. Test against real MySQL with two claims racing for one row: exactly one wins.
-- **H7.2 the indexes:** `(Status, CreatedAt)` for the claim, `(Status, AnnouncedAt)` for the announcer, so neither reads the whole table.
+- **H7.2 the indexes:** `(Status, CreatedAt)` for the claim, `(Status, AnnouncedAt)` for the announcer, so neither reads the whole table. Built in 13l with the Captures mapping (server guide, S2).
 
 ## Known limits, for later
 
 - **A job longer than the lease runs twice.** Harmless (the first result wins, so no duplicate card), just wasted work. Fix later by renewing the lease while a job runs.
 - **Two copies of the API** would both announce the same capture (two pushes). Fix later by claiming announcements the way jobs are claimed.
 - **Screenshots** join in M6: the claim will carry an image instead of a link.
-- **Two copies of one result arriving at the same moment can save two cards** (issue #41, open). Both can pass "already finished?" before either has saved; only the first is linked to the capture, but the second card is in the user's wishlist too. It needs the server to take longer than the worker's 10-second timeout, so the worker resends while the first copy is still being saved. Planned fix with the real database (H7): a unique index allowing one card per capture, so the database refuses the second and the endpoint treats that as "already done".
+- **Two copies of one result arriving at the same moment can save two cards** (issue #41, open). Both can pass "already finished?" before either has saved; only the first is linked to the capture, but the second card is in the user's wishlist too. It needs the server to take longer than the worker's 10-second timeout, so the worker resends while the first copy is still being saved. The fix is half done: the unique index allowing one card per capture exists (13l), so MySQL refuses the second card; the endpoint treating that refusal as "already done" comes with the card repository (S3.1).
 - **The nudger keeps one HTTP connection setup for the life of the server** (it's a singleton holding the wake client), so if the worker's address changed while the server ran, the server wouldn't notice. Fix when deploying to AWS by setting `PooledConnectionLifetime` on the wake client's handler, so connections are renewed every few minutes.
 
 ---
@@ -263,4 +263,4 @@ dotnet user-secrets set "HandOffs:Secret" "<the value>" --project backend/src/Pl
 - [x] **H6.2** the API's wiring
 - [ ] **H6.3** the API's `Program.cs` line (after M3 and M4)
 - [ ] **H7.1** the MySQL claim (with M3)
-- [ ] **H7.2** the indexes (with M3)
+- [x] **H7.2** the indexes (with M3)

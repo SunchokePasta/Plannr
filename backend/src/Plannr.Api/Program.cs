@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Plannr.Api.Middleware;
 using Plannr.Data;
 using Plannr.Data.DependencyInjection;
@@ -34,9 +35,11 @@ builder.Services.AddPlannrData(builder.Configuration);
 // SignalR notifier are registered above it (the wiring needs both):
 //   builder.Services.AddPlannrApiHandOffs(builder.Configuration);
 
-// What the AWS load balancer polls. It also tries a database connection,
-// so a server that can't reach MySQL reports itself Unhealthy (503).
-builder.Services.AddHealthChecks().AddDbContextCheck<PlannrDbContext>();
+// What the AWS load balancer polls. Unhealthy (503) when MySQL can't be
+// reached, or is missing a migration (dotnet ef database update hasn't run),
+// so a server whose database is behind never gets users.
+builder.Services.AddHealthChecks().AddDbContextCheck<PlannrDbContext>(
+    customTestQuery: async (db, cancellationToken) => !(await db.Database.GetPendingMigrationsAsync(cancellationToken)).Any());
 
 var app = builder.Build();
 

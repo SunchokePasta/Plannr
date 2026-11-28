@@ -50,6 +50,14 @@ starts reporting whether MySQL can be reached. No Plannr tables yet (S2).
 
 **On the map:** §2 and §3 (3a Captures, 3b Cards), §12 (3c Users).
 
+**How it was built (13l):**
+- **One link between a capture and its card,** stored on the card (`ActivityCard.CaptureId`, unique). The capture's own `CardId` column is gone (D50): `Capture.Card` is filled by EF from the card's link when asked for (`Include`). So `CompleteAsync` no longer takes a card id, and `AddFromDraftAsync` takes the capture's id.
+- The card also stores how it was made: `UsedLlm`, `HasEventData`, `FetchedWith` (your choice), for the trial's figures.
+- **UK times:** `StartsAt` and `EndsAt` are stored as UTC (MySQL has no offset type) and converted back to UK time as they're read (`ActivityCardConfiguration.UtcStoredUkRead`), so every reader gets what the extractor made, and a summer date-only card stays on its day.
+- **Limits:** title and place 200 characters, address 300, links 2,048; the description is `mediumtext` (16 MB), so it's never cut in practice. S3.1 cuts any longer title, place or address to fit.
+- Enums are stored by name (`varchar(20)`). Deleting an account deletes its captures, cards and flags (cascades, tested on MySQL).
+- **Migrations:** `dotnet-ef` 9.0.23 is a local tool (`backend/dotnet-tools.json`), with EF's design package in the server project (not shipped). `InitialCreate` is in `Plannr.Data/Migrations/`, applied to your `plannr` database, and the test database is now built from the migrations. They're applied by command, never at server start (D51); `/health` reports Unhealthy while a database is missing one, and a unit test fails if a table class changes without a migration.
+
 ## S3 · The repositories
 
 - **S3.1 `CardRepository`.** Saving a card from a worker's draft, linked to its capture (a second card for the same capture is refused, and the result endpoint treats that as "already done"), plus the wishlist: list, get, edit, delete, always only your own cards.
@@ -105,6 +113,12 @@ goes in both steps below.
 
 The tests read the same setting and swap the database name to `plannr_test`, so they never touch `plannr`.
 
+**When the tables change** (a new migration in `Plannr.Data/Migrations/`), bring your database up to date, from `backend/`:
+```bash
+dotnet ef database update --project src/Plannr.Data --startup-project src/Plannr.Api
+```
+Until then the server's `/health` says Unhealthy. Making a migration after changing a table class: `dotnet ef migrations add <Name>` with the same two options.
+
 ---
 
 ## Checklist
@@ -114,8 +128,8 @@ The tests read the same setting and swap the database name to `plannr_test`, so 
 - [x] **S1.1** the packages, `PlannrUser` and `PlannrDbContext`
 - [x] **S1.2** `DatabaseOptions`, `AddPlannrData` and the database health check
 - [x] **S1.3** the test database and the CI database job
-- [ ] **S2.1** cards and their flags
-- [ ] **S2.2** the first migration (after H7.2)
+- [x] **S2.1** cards and their flags
+- [x] **S2.2** the first migration (after H7.2)
 - [ ] **S3.1** `CardRepository`
 - [ ] **S3.2** `CaptureRepository`, all but the claim (H7.1 follows it)
 - [ ] **S4.1** sign-up and login

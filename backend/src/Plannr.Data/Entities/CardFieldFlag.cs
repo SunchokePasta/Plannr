@@ -1,4 +1,18 @@
-// PLANNED (M3): A stored FieldFlag on a card; cleared when the user edits that field.
-// Connects to: backend/src/Plannr.Services/DTOs/FieldFlag.cs
-// TODO(S2.1): the field it points at (stored by name) and why it's flagged.
-// Tracked in docs/structure.json; remove this header and the entry when it's built.
+using Plannr.Services.DTOs;
+
+namespace Plannr.Data.Entities;
+
+/// <summary>A stored <see cref="FieldFlag"/>: one field of a card the user should check.</summary>
+public sealed class CardFieldFlag
+{
+    public long Id { get; set; }
+
+    public long CardId { get; set; }
+
+    public CardField Field { get; set; }
+
+    public FlagReason Reason { get; set; }
+
+    /// <summary>The model's confidence, when the flag came from a low one.</summary>
+    public double? Confidence { get; set; }
+}

@@ -3,7 +3,7 @@ namespace Plannr.Services.DTOs;
 /// <summary>
 /// The card fields a flag can point at. An enum rather than a string so a
 /// typo can't flag a field that doesn't exist; it is stored by name in
-/// CardFieldFlags.FieldName.
+/// CardFieldFlags.Field.
 /// </summary>
 public enum CardField
 {

@@ -40,8 +40,12 @@ public sealed class Capture
 
     public DateTimeOffset? CompletedAt { get; set; }
 
-    /// <summary>The card made from it, when Done.</summary>
-    public long? CardId { get; set; }
+    /// <summary>
+    /// The card made from it, when Done and the card hasn't been deleted. No
+    /// column of its own: the card records its capture (ActivityCard.CaptureId),
+    /// and EF fills this in when it's asked for (Include).
+    /// </summary>
+    public ActivityCard? Card { get; set; }
 
     /// <summary>When Failed: safe to show the user as it is.</summary>
     public string? FailureMessage { get; set; }

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MySqlConnector;
@@ -57,9 +58,9 @@ internal static class TestDatabase
         await using var scope = services.CreateAsyncScope();
         var database = scope.ServiceProvider.GetRequiredService<PlannrDbContext>().Database;
 
-        // Straight from the model for now; once the first migration exists (S2.2), from the migrations.
+        // From the migrations, as real databases are built, so a broken migration fails the tests.
         await database.EnsureDeletedAsync();
-        await database.EnsureCreatedAsync();
+        await database.MigrateAsync();
         return connectionString;
     }
 }

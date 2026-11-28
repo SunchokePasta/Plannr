@@ -9,7 +9,7 @@ public enum CaptureStatus
     /// <summary>Claimed by a worker, which holds a lease on it (<see cref="Capture.ClaimedAt"/>).</summary>
     Processing,
 
-    /// <summary>A card was made (<see cref="Capture.CardId"/>).</summary>
+    /// <summary>A card was made (<see cref="Capture.Card"/>).</summary>
     Done,
 
     /// <summary>No card could be made (<see cref="Capture.FailureMessage"/>, <see cref="Capture.FailureReference"/>).</summary>

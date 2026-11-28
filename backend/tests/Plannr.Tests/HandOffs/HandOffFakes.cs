@@ -30,7 +30,7 @@ public sealed class FakeCaptureRepository : ICaptureRepository
 
     public List<(string WorkerId, TimeSpan Lease, int MaxAttempts)> ClaimCalls { get; } = [];
 
-    public List<(long CaptureId, long CardId)> Completed { get; } = [];
+    public List<long> Completed { get; } = [];
 
     public List<(long CaptureId, string UserMessage, string Reference)> FailedCalls { get; } = [];
 
@@ -71,11 +71,11 @@ public sealed class FakeCaptureRepository : ICaptureRepository
         }
     }
 
-    public Task<bool> CompleteAsync(long captureId, long cardId, CancellationToken cancellationToken = default)
+    public Task<bool> CompleteAsync(long captureId, CancellationToken cancellationToken = default)
     {
         lock (_lock)
         {
-            Completed.Add((captureId, cardId));
+            Completed.Add(captureId);
             return Task.FromResult(true);
         }
     }
@@ -112,11 +112,11 @@ public sealed class FakeCaptureRepository : ICaptureRepository
 
 public sealed class FakeCardRepository : ICardRepository
 {
-    public List<(string UserId, CardDraft Draft)> Added { get; } = [];
+    public List<(long CaptureId, string UserId, CardDraft Draft)> Added { get; } = [];
 
-    public Task<long> AddFromDraftAsync(string userId, CardDraft draft, CancellationToken cancellationToken = default)
+    public Task<long> AddFromDraftAsync(long captureId, string userId, CardDraft draft, CancellationToken cancellationToken = default)
     {
-        Added.Add((userId, draft));
+        Added.Add((captureId, userId, draft));
         return Task.FromResult(100L + Added.Count);
     }
 }
