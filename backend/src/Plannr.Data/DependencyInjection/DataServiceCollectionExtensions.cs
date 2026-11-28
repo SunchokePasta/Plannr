@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Plannr.Data.Options;
+using Plannr.Data.Repositories;
 using Plannr.Services.Options;
 
 namespace Plannr.Data.DependencyInjection;
@@ -17,6 +19,13 @@ public static class DataServiceCollectionExtensions
         // Fixed rather than ServerVersion.AutoDetect, which connects to find out: starting up never needs the database.
         var mySqlVersion = new MySqlServerVersion(Version.Parse(options.MySqlVersion));
         services.AddDbContext<PlannrDbContext>(db => db.UseMySql(options.ConnectionString, mySqlVersion));
+
+        // "Try": a test may have registered a fake clock already.
+        services.TryAddSingleton(TimeProvider.System);
+
+        // Scoped, like the database class they share: one per request.
+        services.AddScoped<ICardRepository, CardRepository>();
+        services.AddScoped<ICaptureRepository, CaptureRepository>();
         return services;
     }
 }

@@ -8,6 +8,7 @@ namespace Plannr.Tests.Data;
 
 /// <summary>S2: the cards, flags and captures tables against real MySQL (plannr_test).</summary>
 [Trait("Category", TestDatabase.Category)]
+[Collection(TestDatabase.Collection)]
 public sealed class CardTableTests : IAsyncLifetime
 {
     private ServiceProvider _services = null!;

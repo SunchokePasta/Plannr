@@ -29,7 +29,7 @@ public sealed class CaptureService(ILinkClassifier classifier, ICaptureRepositor
         // Throws for a link Plannr can't read, before anything is saved. The worker classifies again.
         _ = _classifier.Classify(link);
 
-        var capture = await _captures.AddAsync(userId, link, cancellationToken);
+        var capture = await _captures.AddCaptureAsync(userId, link, cancellationToken);
 
         // Only after the save, so a woken worker finds the row.
         _worker.Nudge();

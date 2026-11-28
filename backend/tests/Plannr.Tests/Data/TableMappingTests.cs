@@ -24,7 +24,7 @@ public sealed class TableMappingTests : IAsyncLifetime
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection([new("Database:ConnectionString", TestDatabase.Unreachable)])
             .Build();
-        _services = new ServiceCollection().AddPlannrData(config).BuildServiceProvider();
+        _services = new ServiceCollection().AddLogging().AddPlannrData(config).BuildServiceProvider();
         _scope = _services.CreateAsyncScope();
         return Task.CompletedTask;
     }

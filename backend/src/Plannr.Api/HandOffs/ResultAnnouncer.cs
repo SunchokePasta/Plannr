@@ -55,12 +55,12 @@ public sealed class ResultAnnouncer(
         var notifications = scope.ServiceProvider.GetRequiredService<INotificationService>();
 
         var announced = 0;
-        foreach (var capture in await captures.FindUnannouncedAsync(_options.AnnouncementBatchSize, cancellationToken))
+        foreach (var capture in await captures.GetUnannouncedCapturesAsync(_options.AnnouncementBatchSize, cancellationToken))
         {
             try
             {
                 await notifications.CaptureFinishedAsync(capture, cancellationToken);
-                await captures.MarkAnnouncedAsync(capture.Id, cancellationToken);
+                await captures.MarkCaptureAnnouncedAsync(capture.Id, cancellationToken);
                 announced++;
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)

@@ -46,7 +46,7 @@ public sealed class FakeCaptureRepository : ICaptureRepository
         }
     }
 
-    public Task<Capture> AddAsync(string userId, Uri sourceUrl, CancellationToken cancellationToken = default)
+    public Task<Capture> AddCaptureAsync(string userId, Uri sourceUrl, CancellationToken cancellationToken = default)
     {
         lock (_lock)
         {
@@ -54,7 +54,7 @@ public sealed class FakeCaptureRepository : ICaptureRepository
         }
     }
 
-    public Task<Capture?> FindAsync(long captureId, CancellationToken cancellationToken = default)
+    public Task<Capture?> GetCaptureAsync(long captureId, CancellationToken cancellationToken = default)
     {
         lock (_lock)
         {
@@ -62,7 +62,7 @@ public sealed class FakeCaptureRepository : ICaptureRepository
         }
     }
 
-    public Task<Capture?> TryClaimNextAsync(string workerId, TimeSpan lease, int maxAttempts, CancellationToken cancellationToken = default)
+    public Task<Capture?> ClaimNextCaptureAsync(string workerId, TimeSpan lease, int maxAttempts, CancellationToken cancellationToken = default)
     {
         lock (_lock)
         {
@@ -71,7 +71,7 @@ public sealed class FakeCaptureRepository : ICaptureRepository
         }
     }
 
-    public Task<bool> CompleteAsync(long captureId, CancellationToken cancellationToken = default)
+    public Task<bool> MarkCaptureDoneAsync(long captureId, CancellationToken cancellationToken = default)
     {
         lock (_lock)
         {
@@ -80,7 +80,7 @@ public sealed class FakeCaptureRepository : ICaptureRepository
         }
     }
 
-    public Task<bool> FailAsync(long captureId, string userMessage, string errorReference, CancellationToken cancellationToken = default)
+    public Task<bool> MarkCaptureFailedAsync(long captureId, string userMessage, string errorReference, CancellationToken cancellationToken = default)
     {
         lock (_lock)
         {
@@ -89,7 +89,7 @@ public sealed class FakeCaptureRepository : ICaptureRepository
         }
     }
 
-    public Task<IReadOnlyList<Capture>> FindUnannouncedAsync(int max, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<Capture>> GetUnannouncedCapturesAsync(int max, CancellationToken cancellationToken = default)
     {
         lock (_lock)
         {
@@ -100,7 +100,7 @@ public sealed class FakeCaptureRepository : ICaptureRepository
         }
     }
 
-    public Task MarkAnnouncedAsync(long captureId, CancellationToken cancellationToken = default)
+    public Task MarkCaptureAnnouncedAsync(long captureId, CancellationToken cancellationToken = default)
     {
         lock (_lock)
         {
@@ -114,11 +114,21 @@ public sealed class FakeCardRepository : ICardRepository
 {
     public List<(long CaptureId, string UserId, CardDraft Draft)> Added { get; } = [];
 
-    public Task<long> AddFromDraftAsync(long captureId, string userId, CardDraft draft, CancellationToken cancellationToken = default)
+    public Task<long> AddCardFromDraftAsync(long captureId, string userId, CardDraft draft, CancellationToken cancellationToken = default)
     {
         Added.Add((captureId, userId, draft));
         return Task.FromResult(100L + Added.Count);
     }
+
+    // The wishlist isn't part of the hand-offs; its tests use the real repository on MySQL.
+    public Task<IReadOnlyList<ActivityCard>> GetUserCardsAsync(string userId, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("The hand-off tests don't read the wishlist.");
+
+    public Task<ActivityCard?> GetUserCardAsync(long cardId, string userId, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("The hand-off tests don't read the wishlist.");
+
+    public Task<bool> DeleteUserCardAsync(long cardId, string userId, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("The hand-off tests don't change the wishlist.");
 }
 
 /// <summary>Records who was told; fails for the capture ids the test lists. Locked, like the repository.</summary>

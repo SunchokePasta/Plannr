@@ -37,7 +37,7 @@ public sealed class HandOffsController(
     public async Task<ActionResult<ClaimedCapture>> ClaimAsync(ClaimRequest request, CancellationToken cancellationToken)
     {
         // The one-step claim is the repository's (H7.1); this passes the settings in and the answer out.
-        var capture = await _captures.TryClaimNextAsync(
+        var capture = await _captures.ClaimNextCaptureAsync(
             request.WorkerId, _options.Lease, _options.MaxAttempts, cancellationToken);
 
         if (capture is null)
@@ -66,7 +66,7 @@ public sealed class HandOffsController(
             return BadRequest();
         }
 
-        var capture = await _captures.FindAsync(captureId, cancellationToken);
+        var capture = await _captures.GetCaptureAsync(captureId, cancellationToken);
         if (capture is null)
         {
             return NotFound();
@@ -80,12 +80,12 @@ public sealed class HandOffsController(
 
         if (result.Card is not null)
         {
-            await _cards.AddFromDraftAsync(captureId, capture.UserId, result.Card, cancellationToken);
-            await _captures.CompleteAsync(captureId, cancellationToken);
+            await _cards.AddCardFromDraftAsync(captureId, capture.UserId, result.Card, cancellationToken);
+            await _captures.MarkCaptureDoneAsync(captureId, cancellationToken);
         }
         else
         {
-            await _captures.FailAsync(captureId, result.Failure!.UserMessage, result.Failure.ErrorReference, cancellationToken);
+            await _captures.MarkCaptureFailedAsync(captureId, result.Failure!.UserMessage, result.Failure.ErrorReference, cancellationToken);
         }
 
         // Tell the user now rather than at the next sweep.

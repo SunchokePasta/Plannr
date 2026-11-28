@@ -12,11 +12,15 @@ namespace Plannr.Tests.Data;
 /// server's Database:ConnectionString (user-secrets here, an environment
 /// variable in CI) with the database name swapped, so these tests never
 /// touch plannr itself. Tests that use it carry
-/// <c>[Trait("Category", TestDatabase.Category)]</c>, which the unit-test run skips.
+/// <c>[Trait("Category", TestDatabase.Category)]</c>, which the unit-test run skips,
+/// and those that write rows are in <c>[Collection(TestDatabase.Collection)]</c>,
+/// so they run one at a time: a claim test empties the Captures table.
 /// </summary>
 internal static class TestDatabase
 {
     public const string Category = "Database";
+
+    public const string Collection = "Database";
 
     public const string Name = "plannr_test";
 
@@ -31,7 +35,7 @@ internal static class TestDatabase
 
     /// <summary>AddPlannrData pointed at plannr_test, the way the server sets itself up.</summary>
     public static async Task<ServiceProvider> ServicesAsync() =>
-        new ServiceCollection().AddPlannrData(Configuration(await ConnectionStringAsync())).BuildServiceProvider();
+        new ServiceCollection().AddLogging().AddPlannrData(Configuration(await ConnectionStringAsync())).BuildServiceProvider();
 
     private static IConfiguration Configuration(string connectionString) =>
         new ConfigurationBuilder()
@@ -54,7 +58,7 @@ internal static class TestDatabase
 
         var connectionString = new MySqlConnectionStringBuilder(configured) { Database = Name }.ConnectionString;
 
-        await using var services = new ServiceCollection().AddPlannrData(Configuration(connectionString)).BuildServiceProvider();
+        await using var services = new ServiceCollection().AddLogging().AddPlannrData(Configuration(connectionString)).BuildServiceProvider();
         await using var scope = services.CreateAsyncScope();
         var database = scope.ServiceProvider.GetRequiredService<PlannrDbContext>().Database;
 
@@ -64,3 +68,6 @@ internal static class TestDatabase
         return connectionString;
     }
 }
+
+[CollectionDefinition(TestDatabase.Collection)]
+public sealed class DatabaseCollection;

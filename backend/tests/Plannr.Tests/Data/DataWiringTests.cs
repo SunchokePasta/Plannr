@@ -5,6 +5,7 @@ using Plannr.Data;
 using Plannr.Data.Configurations;
 using Plannr.Data.DependencyInjection;
 using Plannr.Data.Entities;
+using Plannr.Data.Repositories;
 
 namespace Plannr.Tests.Data;
 
@@ -20,6 +21,7 @@ public sealed class DataWiringTests
 
     private static ServiceProvider Services() =>
         new ServiceCollection()
+            .AddLogging()
             .AddPlannrData(Config(("Database:ConnectionString", TestDatabase.Unreachable)))
             .BuildServiceProvider(Strict);
 
@@ -34,6 +36,17 @@ public sealed class DataWiringTests
 
         Assert.Same(context, first.ServiceProvider.GetRequiredService<PlannrDbContext>());
         Assert.NotSame(context, second.ServiceProvider.GetRequiredService<PlannrDbContext>());
+    }
+
+    [Fact]
+    public async Task TheRepositories_AreRegistered_OnePerScope()
+    {
+        await using var provider = Services();
+        await using var scope = provider.CreateAsyncScope();
+
+        Assert.IsType<CardRepository>(scope.ServiceProvider.GetRequiredService<ICardRepository>());
+        Assert.IsType<CaptureRepository>(scope.ServiceProvider.GetRequiredService<ICaptureRepository>());
+        Assert.Same(scope.ServiceProvider.GetRequiredService<ICardRepository>(), scope.ServiceProvider.GetRequiredService<ICardRepository>());
     }
 
     [Fact]

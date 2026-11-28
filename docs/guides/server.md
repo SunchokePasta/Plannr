@@ -51,7 +51,7 @@ starts reporting whether MySQL can be reached. No Plannr tables yet (S2).
 **On the map:** §2 and §3 (3a Captures, 3b Cards), §12 (3c Users).
 
 **How it was built (13l):**
-- **One link between a capture and its card,** stored on the card (`ActivityCard.CaptureId`, unique). The capture's own `CardId` column is gone (D50): `Capture.Card` is filled by EF from the card's link when asked for (`Include`). So `CompleteAsync` no longer takes a card id, and `AddFromDraftAsync` takes the capture's id.
+- **One link between a capture and its card,** stored on the card (`ActivityCard.CaptureId`, unique). The capture's own `CardId` column is gone (D50): `Capture.Card` is filled by EF from the card's link when asked for (`Include`). So `MarkCaptureDoneAsync` no longer takes a card id, and `AddCardFromDraftAsync` takes the capture's id.
 - The card also stores how it was made: `UsedLlm`, `HasEventData`, `FetchedWith` (your choice), for the trial's figures.
 - **UK times:** `StartsAt` and `EndsAt` are stored as UTC (MySQL has no offset type) and converted back to UK time as they're read (`ActivityCardConfiguration.UtcStoredUkRead`), so every reader gets what the extractor made, and a summer date-only card stays on its day.
 - **Limits:** title and place 200 characters, address 300, links 2,048; the description is `mediumtext` (16 MB), so it's never cut in practice. S3.1 cuts any longer title, place or address to fit.
@@ -60,11 +60,20 @@ starts reporting whether MySQL can be reached. No Plannr tables yet (S2).
 
 ## S3 · The repositories
 
-- **S3.1 `CardRepository`.** Saving a card from a worker's draft, linked to its capture (a second card for the same capture is refused, and the result endpoint treats that as "already done"), plus the wishlist: list, get, edit, delete, always only your own cards.
-- **S3.2 `CaptureRepository`**, everything except the claim: add, find, complete, fail, and the announcer's two methods.
+- **S3.1 `CardRepository`.** Saving a card from a worker's draft, linked to its capture (a capture that already has its card keeps it: a repeat gets the first card's id), plus the wishlist: get a user's cards, get one, delete one, always only that user's. Editing moved to S5.2, where an edit's shape is decided.
+- **S3.2 `CaptureRepository`**, everything except the claim: add, get, mark done, mark failed, and the announcer's two methods.
 - **H7.1 the claim in one atomic step** (hand-offs guide), tested on real MySQL with two claims racing.
 
-**On the map:** §3 steps ②, ⑤, ⑪ and ⑯; §4.
+**On the map:** §3 steps ②, ⑤, ⑪, ⑫-⑬ and ⑯; §4; §7 (the database row).
+
+**How it was built (13m):**
+- **Names that say what they do** (D53): anything that reads starts with Get. `AddCaptureAsync`, `GetCaptureAsync`, `ClaimNextCaptureAsync`, `MarkCaptureDoneAsync`, `MarkCaptureFailedAsync`, `GetUnannouncedCapturesAsync`, `MarkCaptureAnnouncedAsync`; `AddCardFromDraftAsync`, `GetUserCardsAsync`, `GetUserCardAsync`, `DeleteUserCardAsync`. The hand-off code, its fakes and the guides use the new names.
+- **No handwritten SQL anywhere** (D52): everything is EF's LINQ, `ExecuteUpdateAsync` or `ExecuteDeleteAsync`, so the mapping (statuses by name, times in UTC, table names) is always applied for us.
+- **"First one wins" is one conditional update** each time: `MarkCaptureDoneAsync` and `MarkCaptureFailedAsync` change a capture only while it's unfinished; the claim takes a capture only while it's still claimable. MySQL checks and changes the row in one step, so of two attempts one changes it and the other changes nothing.
+- **Issue #41 is fixed:** `AddCardFromDraftAsync` catches only MySQL's duplicate-entry error, forgets the refused card (or the next save in the request would try it again) and returns the card the capture already has. Two copies at once, or a crash between saving the card and marking the capture Done, end with one card. The result endpoint didn't change.
+- **Cutting to fit** (`TextFit`): title, place, address and category are cut at the last word that fits, with "…", never splitting an emoji; a link that doesn't fit is left off (a cut link is broken). The description is never cut.
+- Both repositories are `internal`, scoped, registered in `AddPlannrData`, and take a `TimeProvider`, so the claim tests move the clock to expire leases. Reads use `AsNoTracking`.
+- The database tests that write rows run one at a time (`[Collection(TestDatabase.Collection)]`), since the claim tests empty the Captures table first.
 
 ## S4 · Accounts
 
@@ -77,7 +86,7 @@ starts reporting whether MySQL can be reached. No Plannr tables yet (S2).
 ## S5 · The card endpoints
 
 - **S5.1 the request and response shapes** (`CardContracts`).
-- **S5.2 `CardsController`.** `GET /cards`, and `GET`, `PATCH`, `DELETE /cards/{id}`. Editing a field clears its flag.
+- **S5.2 `CardsController`.** `GET /cards`, and `GET`, `PATCH`, `DELETE /cards/{id}`. Editing a field clears its flag; the repository's edit method is written here (moved from S3.1).
 - **S5.3 the error middleware's new branches:** 404, 403 and 409, with `EntityNotFoundException` and `NotAllowedException`. *Your note: go through each exception's cases in detail when we reach this piece.*
 
 **On the map:** §3 steps ⑮ and ⑯.
@@ -130,8 +139,8 @@ Until then the server's `/health` says Unhealthy. Making a migration after chang
 - [x] **S1.3** the test database and the CI database job
 - [x] **S2.1** cards and their flags
 - [x] **S2.2** the first migration (after H7.2)
-- [ ] **S3.1** `CardRepository`
-- [ ] **S3.2** `CaptureRepository`, all but the claim (H7.1 follows it)
+- [x] **S3.1** `CardRepository`
+- [x] **S3.2** `CaptureRepository`, all but the claim (H7.1 follows it)
 - [ ] **S4.1** sign-up and login
 - [ ] **S4.2** the tokens
 - [ ] **S4.3** logged in by default, and `GET /me`

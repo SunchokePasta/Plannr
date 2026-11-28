@@ -55,7 +55,7 @@ backend/                          .NET 10 solution (Plannr.slnx, global.json, Di
       Options/ DependencyInjection/ ● RetrievalOptions · AddPlannrRetrieval, AddPlannrCapture (the whole pipeline)
     Plannr.Data/                  MySQL; the API only (the Worker goes through the API)
       Entities/                   ● Capture, CaptureStatus, PlannrUser (S1), ActivityCard, CardFieldFlag (S2) · Group, Plan, responses, DeviceToken [M7] · date options, Reminder [T2]
-      Repositories/               ● ICaptureRepository, ICardRepository   ◐ CardRepository, CaptureRepository (TODO S3.1, S3.2, H7.1)   ○ group and plan repositories [M7]
+      Repositories/               ● ICaptureRepository, ICardRepository, CardRepository, CaptureRepository with the claim, TextFit (S3, H7.1)   ○ group and plan repositories [M7]
       PlannrDbContext.cs          ● Identity's tables plus Captures, ActivityCards, CardFieldFlags (S1, S2)
       Configurations/             ● users, cards (UK times, limits), flags, captures (indexes) (S1, S2, H7.2)   ○ groups, plans [M7]
       Migrations/                 ● InitialCreate (S2), made and applied with dotnet ef (backend/dotnet-tools.json)

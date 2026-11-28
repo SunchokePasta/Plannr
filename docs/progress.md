@@ -10,7 +10,7 @@ resume from here if the chat's context runs out. Choices to review:
 is in its final projects (11a-11f), and the hand-off skeleton is in place for
 you to fill in (12a-12c). All pushed to `github.com/SunchokePasta/Plannr`
 (public); CI is green: build → unit tests → integration tests → deploy
-placeholder. 393 unit tests pass (H1-H6.2 and H7.2 are done; H6.3 and H7.1 wait on M3 and M4; M3 is under way, S1-S2 done, see `guides/server.md`), 8 database tests pass against the local MySQL80, plus
+placeholder. 399 unit tests pass (every hand-off TODO but H6.3 is done, and it waits on M4; M3 is under way, S1-S3 done, see `guides/server.md`), 27 database tests pass against the local MySQL80, plus
 the real-Chromium tests. The data pool (M2) hasn't started. The rest of the
 project is laid out as placeholders (`PLANNED` stubs) tracked by `structure.json`.
 
@@ -80,7 +80,8 @@ are the spec's own; submission times are from the module page (10 Nov).
 | 13i | `ad79da3` | M3 begins: `docs/guides/server.md` (groups S1-S6, your part for the local database), `TODO(Sx.y)` markers in M3's placeholders, `GuideChecklistTests` covering both guides; D48, D49 |
 | 13j | `28ffa5b` | S1 done: MySQL through EF Core 9 (Pomelo), `PlannrUser`, `PlannrDbContext`, `AddPlannrData`; `/health` checks the database; database tests on `plannr_test` and a CI job with a MySQL container. MySqlConnector raised to 2.6.2 (issue #42). The 2 database tests pass against your MySQL80 (set-up hiccups: issue T20) |
 | 13k | `447f243` | The local database is set up and both database tests pass here; the guide's set-up steps made clearer (issue T20) |
-| 13l | (this) | S2 and H7.2 done: the cards, flags and captures tables (one link, on the card: D50; UK times; limits; how each card was made), the first migration (applied to your `plannr`), migrations by command and checked by `/health` (D51); 8 database tests pass |
+| 13l | `2d2f7b1` | S2 and H7.2 done: the cards, flags and captures tables (one link, on the card: D50; UK times; limits; how each card was made), the first migration (applied to your `plannr`), migrations by command and checked by `/health` (D51); 8 database tests pass |
+| 13m | (this) | S3 and H7.1 done: `CardRepository` and `CaptureRepository` on MySQL, the claim with EF methods only (D52), clearer method names (D53), issue #41 fixed; 27 database tests pass, including two claims racing and two copies of a result at once |
 
 ## What's left, in order
 

@@ -1,20 +1,32 @@
+using Plannr.Data.Entities;
 using Plannr.Services.DTOs;
 
 namespace Plannr.Data.Repositories;
 
 /// <summary>
-/// ActivityCards and their CardFieldFlags. Only what the result hand-off
-/// needs so far; M3 adds the wishlist (list, get, edit, delete).
+/// ActivityCards and their CardFieldFlags. Everything but saving a worker's
+/// card is for one user, and only ever sees that user's cards: someone else's
+/// card looks like one that doesn't exist. Editing a card comes with its
+/// endpoint (S5.2).
 /// </summary>
 public interface ICardRepository
 {
     /// <summary>
     /// Saves the card a worker made from <paramref name="captureId"/>, with its
-    /// flags. In the EF Core version this shares one SaveChanges with the
-    /// capture's CompleteAsync, so the card and the capture's "Done" are saved
-    /// together or not at all. A capture makes at most one card: the database
-    /// refuses a second (issue #41).
+    /// flags, unless that capture already has one: a capture makes at most one
+    /// card (issue #41), so a repeated result, or two copies at once, get the
+    /// first card's id and change nothing. Too-long text is cut to fit.
     /// </summary>
-    /// <returns>The new card's id.</returns>
-    Task<long> AddFromDraftAsync(long captureId, string userId, CardDraft draft, CancellationToken cancellationToken = default);
+    /// <returns>The capture's card id: new, or the one it already had.</returns>
+    Task<long> AddCardFromDraftAsync(long captureId, string userId, CardDraft draft, CancellationToken cancellationToken = default);
+
+    /// <summary>The user's wishlist: all their cards with their flags, newest first.</summary>
+    Task<IReadOnlyList<ActivityCard>> GetUserCardsAsync(string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>One of the user's cards with its flags, or null if it doesn't exist or isn't theirs.</summary>
+    Task<ActivityCard?> GetUserCardAsync(long cardId, string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Deletes one of the user's cards and its flags (its capture stays, Done).</summary>
+    /// <returns>False if it doesn't exist or isn't theirs.</returns>
+    Task<bool> DeleteUserCardAsync(long cardId, string userId, CancellationToken cancellationToken = default);
 }

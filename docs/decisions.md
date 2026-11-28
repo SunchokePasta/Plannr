@@ -258,3 +258,13 @@ Unit tests should never reach the internet. One did once, by accident (D17: a te
 - **What:** migrations reach a database through `dotnet ef database update` (locally, run as part of the group that adds one; on AWS, a deploy step in T2), never automatically when the server starts. `/health` reports Unhealthy while the database is missing a migration; CI's unit tests fail if a table class changes without a migration, and the database tests build `plannr_test` from the migrations.
 - **Why:** two servers starting at once on AWS would both try to change the tables; changing tables should be deliberate; and the running server can then use an account that can't change table structure.
 - **Undo:** call `Database.MigrateAsync()` at start-up (Development only, if wanted).
+
+## D52 · No handwritten SQL · agreed (28 Nov, your rule)
+- **What:** all database work goes through EF Core and Pomelo's methods (LINQ, `ExecuteUpdateAsync`, `ExecuteDeleteAsync`, generated migrations); no SQL text in the code. The one place that would have used it, the claim (H7.1), uses "look, then take it only if it's still free" instead of `SELECT ... FOR UPDATE SKIP LOCKED`.
+- **Why:** the mapping (statuses stored by name, times stored as UTC, table and column names) is applied by EF every time, instead of repeated by hand in SQL that wouldn't notice a change. The claim's cost, a retry when two workers reach for the same capture at once, only shows with many workers.
+- **Undo:** write the claim with `FromSql` and `FOR UPDATE SKIP LOCKED` in a transaction, as the one documented exception.
+
+## D53 · Repository method names say what they do · agreed (28 Nov, your rule)
+- **What:** reads start with Get, and every name says what it acts on: `AddAsync` became `AddCaptureAsync`, `FindAsync` `GetCaptureAsync`, `TryClaimNextAsync` `ClaimNextCaptureAsync`, `CompleteAsync` `MarkCaptureDoneAsync`, `FailAsync` `MarkCaptureFailedAsync`, `FindUnannouncedAsync` `GetUnannouncedCapturesAsync`, `MarkAnnouncedAsync` `MarkCaptureAnnouncedAsync`, `AddFromDraftAsync` `AddCardFromDraftAsync`; the wishlist's are `GetUserCardsAsync`, `GetUserCardAsync`, `DeleteUserCardAsync`. Older entries here keep the names they were written with.
+- **Why:** a name like `CompleteAsync` read as "get complete captures"; these can't be misread.
+- **Undo:** rename back (the compiler finds every use).

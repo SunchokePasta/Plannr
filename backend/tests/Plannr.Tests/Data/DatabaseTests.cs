@@ -7,6 +7,7 @@ namespace Plannr.Tests.Data;
 
 /// <summary>S1: the database class against real MySQL (plannr_test).</summary>
 [Trait("Category", TestDatabase.Category)]
+[Collection(TestDatabase.Collection)]
 public sealed class DatabaseTests
 {
     [Fact]
