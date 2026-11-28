@@ -84,17 +84,25 @@ starts reporting whether MySQL can be reached. No Plannr tables yet (S2).
 
 ## Your part: the local database
 
-Once, in MySQL Workbench (connected as `root`) or the `mysql` command line:
-```sql
-CREATE DATABASE plannr;
-CREATE USER 'plannr'@'localhost' IDENTIFIED BY 'your-password';
-GRANT ALL PRIVILEGES ON plannr.* TO 'plannr'@'localhost';
-GRANT ALL PRIVILEGES ON plannr_test.* TO 'plannr'@'localhost';
-```
-Then give the server its connection string (never in a committed file, D13), from the repository root:
-```bash
-dotnet user-secrets set "Database:ConnectionString" "Server=localhost;Port=3306;Database=plannr;User=plannr;Password=your-password" --project backend/src/Plannr.Api
-```
+Plannr gets its own MySQL account, `plannr`, which can only reach Plannr's
+two databases. **YOUR_PASSWORD is a new password you make up for that
+account** (letters and digits only), not one you already use; the same one
+goes in both steps below.
+
+1. In MySQL Workbench, logged in as an admin account (normally `root`), in a query tab. Safe to run again: it only creates what's missing, and always sets the password.
+   ```sql
+   CREATE DATABASE IF NOT EXISTS plannr;
+   CREATE USER IF NOT EXISTS 'plannr'@'localhost' IDENTIFIED BY 'YOUR_PASSWORD';
+   ALTER USER 'plannr'@'localhost' IDENTIFIED BY 'YOUR_PASSWORD';
+   GRANT ALL PRIVILEGES ON plannr.* TO 'plannr'@'localhost';
+   GRANT ALL PRIVILEGES ON plannr_test.* TO 'plannr'@'localhost';
+   ```
+2. Give the server its connection string (never in a committed file, D13). From any folder, in PowerShell or Command Prompt (double quotes work in both while the password is letters and digits):
+   ```bash
+   dotnet user-secrets set "Database:ConnectionString" "Server=localhost;Port=3306;Database=plannr;User=plannr;Password=YOUR_PASSWORD" --project C:/Project/Plannr/backend/src/Plannr.Api
+   ```
+   It's saved outside the repository, in `%APPDATA%/Microsoft/UserSecrets/plannr-api-…/secrets.json`; open that in Notepad to correct it by hand.
+
 The tests read the same setting and swap the database name to `plannr_test`, so they never touch `plannr`.
 
 ---
