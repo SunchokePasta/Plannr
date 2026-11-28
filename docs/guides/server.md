@@ -83,6 +83,14 @@ starts reporting whether MySQL can be reached. No Plannr tables yet (S2).
 
 **On the map:** §12, steps ①-⑤.
 
+**How it was built (13n):**
+- **Identity** (`AddIdentityCore`, its EF stores, the sign-in manager) is set up in the server's `AddPlannrAccounts`, with the token settings and the login rules: unique emails as user names, passwords of 8 characters or more with no symbol rules, 5 wrong passwords lock an account for 5 minutes. Login checks with `CheckPasswordSignInAsync(..., lockoutOnFailure: true)`.
+- **The tokens:** a 15-minute JWT holding only the user's id (`sub`), signed with `Jwt:SigningKey` (HS256, checked at start-up: set, base64, 32 bytes or more); a 30-day refresh token of 32 random bytes, stored as its SHA-256 hash in `RefreshTokens` (migration AddRefreshTokens), used once, deleted on logout. The token service owns the clock; the repository only stores and deletes.
+- **Logged in by default:** a fallback policy means any endpoint that doesn't say otherwise needs a valid token. `AuthController`, `/health` and `HandOffsController` (still behind the shared secret) are the only open ones, and a unit test keeps that list from growing by accident.
+- **One error shape:** expected failures (wrong password, taken email, locked out) answer with `ApiErrorResponse` through `ApiErrors.Result`, with no reference since nothing went wrong on the server; so do failed request checks (our own messages only, never a JSON parser's) and the 401 for a missing or bad token.
+- **Your local signing key** was generated and saved straight into the server's user-secrets, never shown. The tests use a fixed test key.
+- Two pitfalls written down for later: an access token can't be cancelled before its 15 minutes are up, and the app must never refresh twice at once (M5).
+
 ## S5 · The card endpoints
 
 - **S5.1 the request and response shapes** (`CardContracts`).
@@ -122,6 +130,12 @@ goes in both steps below.
 
 The tests read the same setting and swap the database name to `plannr_test`, so they never touch `plannr`.
 
+3. **The signing key for login tokens** (S4). Already set on this laptop; on another machine, in PowerShell (it makes 48 random bytes and saves them without showing them):
+   ```powershell
+   $b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); dotnet user-secrets set "Jwt:SigningKey" ([Convert]::ToBase64String($b)) --project C:/Project/Plannr/backend/src/Plannr.Api
+   ```
+   A new key logs everyone out (their tokens were signed with the old one).
+
 **When the tables change** (a new migration in `Plannr.Data/Migrations/`), bring your database up to date, from `backend/`:
 ```bash
 dotnet ef database update --project src/Plannr.Data --startup-project src/Plannr.Api
@@ -141,9 +155,9 @@ Until then the server's `/health` says Unhealthy. Making a migration after chang
 - [x] **S2.2** the first migration (after H7.2)
 - [x] **S3.1** `CardRepository`
 - [x] **S3.2** `CaptureRepository`, all but the claim (H7.1 follows it)
-- [ ] **S4.1** sign-up and login
-- [ ] **S4.2** the tokens
-- [ ] **S4.3** logged in by default, and `GET /me`
+- [x] **S4.1** sign-up and login
+- [x] **S4.2** the tokens
+- [x] **S4.3** logged in by default, and `GET /me`
 - [ ] **S5.1** the card shapes
 - [ ] **S5.2** `CardsController`
 - [ ] **S5.3** the 404, 403 and 409 branches

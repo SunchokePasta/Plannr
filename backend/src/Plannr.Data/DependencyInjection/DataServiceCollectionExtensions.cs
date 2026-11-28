@@ -26,6 +26,7 @@ public static class DataServiceCollectionExtensions
         // Scoped, like the database class they share: one per request.
         services.AddScoped<ICardRepository, CardRepository>();
         services.AddScoped<ICaptureRepository, CaptureRepository>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         return services;
     }
 }

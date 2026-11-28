@@ -268,3 +268,9 @@ Unit tests should never reach the internet. One did once, by accident (D17: a te
 - **What:** reads start with Get, and every name says what it acts on: `AddAsync` became `AddCaptureAsync`, `FindAsync` `GetCaptureAsync`, `TryClaimNextAsync` `ClaimNextCaptureAsync`, `CompleteAsync` `MarkCaptureDoneAsync`, `FailAsync` `MarkCaptureFailedAsync`, `FindUnannouncedAsync` `GetUnannouncedCapturesAsync`, `MarkAnnouncedAsync` `MarkCaptureAnnouncedAsync`, `AddFromDraftAsync` `AddCardFromDraftAsync`; the wishlist's are `GetUserCardsAsync`, `GetUserCardAsync`, `DeleteUserCardAsync`. Older entries here keep the names they were written with.
 - **Why:** a name like `CompleteAsync` read as "get complete captures"; these can't be misread.
 - **Undo:** rename back (the compiler finds every use).
+
+## D54 · Accounts: Identity with JWTs, closed by default · agreed (28 Nov)
+- **What:** Identity's core (no cookies or pages) for users and passwords; passwords of 8+ characters with no symbol rules; 5 wrong passwords lock an account for 5 minutes; 15-minute access tokens and 30-day single-use refresh tokens (D48); every endpoint needs a login unless it's marked `[AllowAnonymous]`. Expected failures, failed request checks and missing-token 401s all answer in the `ApiErrorResponse` shape.
+- **Why:** length is what makes passwords hard to guess, and forced symbols mostly give `Password1!`; lockout stops guessing; a short access token limits the harm of one that leaks, since it can't be cancelled early; closed-by-default means a forgotten attribute can't leave an endpoint open; one error shape means the app reads every failure one way.
+- **Not yet:** email confirmation (needs an email service) and refresh-token reuse detection.
+- **Undo:** the rules are in `AddPlannrAccounts` and `JwtOptions`; removing the fallback policy makes endpoints open unless marked `[Authorize]`.

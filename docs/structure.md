@@ -54,14 +54,14 @@ backend/                          .NET 10 solution (Plannr.slnx, global.json, Di
                                   ○ rate limiter, cache [M4] · TikTok/ [M6] · BioLinkResolver, YouTube/ [T2]
       Options/ DependencyInjection/ ● RetrievalOptions · AddPlannrRetrieval, AddPlannrCapture (the whole pipeline)
     Plannr.Data/                  MySQL; the API only (the Worker goes through the API)
-      Entities/                   ● Capture, CaptureStatus, PlannrUser (S1), ActivityCard, CardFieldFlag (S2) · Group, Plan, responses, DeviceToken [M7] · date options, Reminder [T2]
-      Repositories/               ● ICaptureRepository, ICardRepository, CardRepository, CaptureRepository with the claim, TextFit (S3, H7.1)   ○ group and plan repositories [M7]
+      Entities/                   ● Capture, CaptureStatus, PlannrUser (S1), ActivityCard, CardFieldFlag (S2), RefreshToken (S4)   ○ Group, Plan, responses, DeviceToken [M7] · date options, Reminder [T2]
+      Repositories/               ● cards, captures with the claim, refresh tokens, TextFit (S3, H7.1, S4)   ○ group and plan repositories [M7]
       PlannrDbContext.cs          ● Identity's tables plus Captures, ActivityCards, CardFieldFlags (S1, S2)
-      Configurations/             ● users, cards (UK times, limits), flags, captures (indexes) (S1, S2, H7.2)   ○ groups, plans [M7]
-      Migrations/                 ● InitialCreate (S2), made and applied with dotnet ef (backend/dotnet-tools.json)
+      Configurations/             ● users, cards (UK times, limits), flags, captures (indexes), refresh tokens (S1, S2, H7.2, S4)   ○ groups, plans [M7]
+      Migrations/                 ● InitialCreate (S2), AddRefreshTokens (S4), made and applied with dotnet ef (backend/dotnet-tools.json)
       Options/ DependencyInjection/ ● DatabaseOptions · AddPlannrData (S1)
     Plannr.Api/                   ● exception middleware, /health (MySQL reachable, no missing migration), HandOffOptions   ● CaptureService, WorkerNudger, the claim and result endpoints, ResultAnnouncer (H3, H5), the wiring (H6.2)   ◐ the Program.cs switch-on (TODO H6.3, after M3 and M4)
-                                  ◐ accounts, cards, OpenAPI (TODO S4-S6)   ○ captures endpoint, Hubs/, SignalR notifier [M4] · groups, plans [M7]
+                                  ● accounts: Identity, /auth (register, login, refresh, logout), GET /me, JWTs, logged in by default (S4)   ◐ cards, OpenAPI (TODO S5-S6)   ○ captures endpoint, Hubs/, SignalR notifier [M4] · groups, plans [M7]
     Plannr.Worker/                second program: ● Controllers/WakeController, the job loop, CaptureJobProcessor (H4), the wiring (H6.1)   ○ reminders [T2]
     Plannr.Eval/                  ● extract, models   ○ snapshot, score, DataPool/ [M2]
   tests/

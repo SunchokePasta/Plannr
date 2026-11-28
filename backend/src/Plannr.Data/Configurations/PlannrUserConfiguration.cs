@@ -7,8 +7,6 @@ namespace Plannr.Data.Configurations;
 /// <summary>Plannr's one addition to Identity's users table.</summary>
 internal sealed class PlannrUserConfiguration : IEntityTypeConfiguration<PlannrUser>
 {
-    public const int DisplayNameMaxLength = 50;
-
     public void Configure(EntityTypeBuilder<PlannrUser> user) =>
-        user.Property(u => u.DisplayName).HasMaxLength(DisplayNameMaxLength);
+        user.Property(u => u.DisplayName).HasMaxLength(PlannrUser.DisplayNameMaxLength);
 }

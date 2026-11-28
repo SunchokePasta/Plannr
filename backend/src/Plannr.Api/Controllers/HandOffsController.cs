@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Plannr.Api.Options;
 using Plannr.Data.Entities;
@@ -15,6 +16,8 @@ namespace Plannr.Api.Controllers;
 [ApiController]
 [Route("internal")]
 [RequireSharedSecret]
+// For the worker, not users: the shared secret is its login.
+[AllowAnonymous]
 [ApiExplorerSettings(IgnoreApi = true)]
 public sealed class HandOffsController(
     ICaptureRepository captures,

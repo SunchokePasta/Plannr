@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Plannr.Api.Accounts;
 using Plannr.Api.Middleware;
+using Plannr.Api.Models;
 using Plannr.Data;
 using Plannr.Data.DependencyInjection;
 using Plannr.Services.Diagnostics;
@@ -19,20 +21,32 @@ builder.Host.UseSerilog((_, configuration) => configuration
     .UsePlannrDefaults(Path.Combine(builder.Environment.ContentRootPath, "logs")));
 
 // Enums as names, the same as the worker's Refit client writes them (PlannrJson).
+// A request that fails its checks ([Required], [EmailAddress] ...) answers in
+// the ApiErrorResponse shape too, with the first of our own messages; a
+// malformed body's parser message is never shown.
 builder.Services.AddControllers()
-    .AddJsonOptions(json => PlannrJson.Configure(json.JsonSerializerOptions));
+    .AddJsonOptions(json => PlannrJson.Configure(json.JsonSerializerOptions))
+    .ConfigureApiBehaviorOptions(api => api.InvalidModelStateResponseFactory = context =>
+        ApiErrors.Result(StatusCodes.Status400BadRequest,
+            context.ModelState
+                .Where(entry => !entry.Key.StartsWith('$'))
+                .SelectMany(entry => entry.Value!.Errors)
+                .Where(error => error.Exception is null && error.ErrorMessage.Length > 0)
+                .Select(error => error.ErrorMessage)
+                .FirstOrDefault() ?? "That request wasn't in the right shape."));
 
 // MySQL (M3). A missing Database:ConnectionString stops the server here.
 builder.Services.AddPlannrData(builder.Configuration);
 
-// TODO(S4.3): JWT sign-in, and a fallback policy so every endpoint needs a
-// login unless marked otherwise (sign-up, login, /health, and the hand-off
-// endpoints, which check the shared secret instead).
+// Accounts: sign-up, login and the two tokens. Every endpoint needs a login
+// unless it's marked [AllowAnonymous]; a missing Jwt:SigningKey stops the
+// server here.
+builder.Services.AddPlannrAccounts(builder.Configuration);
 
 // TODO(S6.1): the OpenAPI document the phone app's client is generated from.
 
-// TODO(H6.3): turn the hand-offs on, once M3's repositories (S3) and M4's
-// SignalR notifier are registered above it (the wiring needs both):
+// TODO(H6.3): turn the hand-offs on, once M4's SignalR notifier is
+// registered above it (the wiring needs it):
 //   builder.Services.AddPlannrApiHandOffs(builder.Configuration);
 
 // What the AWS load balancer polls. Unhealthy (503) when MySQL can't be
@@ -52,7 +66,12 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 // four ASP.NET lines PlannrLogging suppresses.
 app.UseSerilogRequestLogging();
 
-app.MapHealthChecks("/health");
+// Who's asking (the access token), then whether they may.
+app.UseAuthentication();
+app.UseAuthorization();
+
+// The load balancer has no login.
+app.MapHealthChecks("/health").AllowAnonymous();
 app.MapControllers();
 
 app.Run();

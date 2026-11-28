@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Plannr.Data;
-using Plannr.Data.Configurations;
 using Plannr.Data.DependencyInjection;
 using Plannr.Data.Entities;
 using Plannr.Data.Repositories;
@@ -59,7 +58,7 @@ public sealed class DataWiringTests
 
         Assert.NotNull(users);
         Assert.Equal("AspNetUsers", users.GetTableName());
-        Assert.Equal(PlannrUserConfiguration.DisplayNameMaxLength, users.FindProperty(nameof(PlannrUser.DisplayName))?.GetMaxLength());
+        Assert.Equal(PlannrUser.DisplayNameMaxLength, users.FindProperty(nameof(PlannrUser.DisplayName))?.GetMaxLength());
     }
 
     [Fact]
