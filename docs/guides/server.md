@@ -1,0 +1,111 @@
+# Building the server and database (M3)
+
+Milestone 3 gives the server (`Plannr.Api`) a real MySQL database and user
+accounts. When it's done, you can sign up, log in and list, view, edit or
+delete your own cards. The hand-offs (`guides/hand-offs.md`) already talk
+to the database through interfaces (`ICaptureRepository`, `ICardRepository`);
+M3 builds what's behind them.
+
+It's built in six groups, **S1-S6** ("S" for server), each explained and
+signed off before it's written, then built with its tests. The placeholder
+files carry `TODO(Sx.y)` markers saying which piece fills them. The last two
+hand-off pieces keep their names and are built here, because they need the
+real database: **H7.2** inside S2 and **H7.1** inside S3.
+
+**The order matters:** the tables need the database class, the repositories
+need the tables, the accounts need the users table, the card endpoints need
+both, and the API description describes the finished endpoints.
+
+**The database (D38):** your local MySQL80 for development and tests, with a
+`plannr` database and a `plannr` user that can only reach Plannr's databases.
+In CI, a MySQL container on GitHub's machine. Docker on the laptop is for
+later. Setting it up: [Your part](#your-part-the-local-database).
+
+---
+
+## S1 · Connecting to MySQL
+
+The server learns where the database is and how to talk to it, and `/health`
+starts reporting whether MySQL can be reached. No Plannr tables yet (S2).
+
+- **S1.1 the packages and the database class.** Pomelo 9 (MySQL for EF Core 9, D33) and Identity's EF Core 9 package in Plannr.Data. `PlannrUser` (Identity's user plus a display name) and `PlannrDbContext`, built on Identity's `IdentityDbContext<PlannrUser>`, which already declares Identity's tables.
+- **S1.2 registering it.** `DatabaseOptions` (`Database:ConnectionString`, `Database:MySqlVersion`) and `AddPlannrData`, called from the server's `Program.cs`. `/health` checks the database too.
+- **S1.3 a database for tests.** Tests labelled `Category=Database` run against `plannr_test`, never `plannr`. Locally they read the server's connection string from user-secrets; in CI, a MySQL container. The unit-test run skips them.
+
+**On the map:** §2 (the "3 · Database" box and the Data library), §7 (the database row), §10 (the database tests stage).
+
+## S2 · The tables
+
+- **S2.1 cards and their flags.** `ActivityCard` and `CardFieldFlag`, and how they map to tables. Each card records the capture it came from, with a unique index: one capture can only ever make one card (the planned fix for issue #41).
+- **H7.2 the Captures table** (hand-offs guide): its mapping and the indexes the claim and the announcer search by.
+- **S2.2 the first migration.** A generated script (`dotnet ef migrations add InitialCreate`) that creates every table.
+
+**On the map:** §2 and §3 (3a Captures, 3b Cards), §12 (3c Users).
+
+## S3 · The repositories
+
+- **S3.1 `CardRepository`.** Saving a card from a worker's draft, linked to its capture (a second card for the same capture is refused, and the result endpoint treats that as "already done"), plus the wishlist: list, get, edit, delete, always only your own cards.
+- **S3.2 `CaptureRepository`**, everything except the claim: add, find, complete, fail, and the announcer's two methods.
+- **H7.1 the claim in one atomic step** (hand-offs guide), tested on real MySQL with two claims racing.
+
+**On the map:** §3 steps ②, ⑤, ⑪ and ⑯; §4.
+
+## S4 · Accounts
+
+- **S4.1 sign-up and login.** `AuthController` on Identity: password rules, unique emails.
+- **S4.2 the tokens.** `JwtOptions` and `JwtTokenService`: a short-lived access token, and a refresh token kept in its own table (`RefreshTokens`, D48): stored only as a hash, one per device, swapped for a new one each time it's used, deleted on logout.
+- **S4.3 logged in by default.** Every endpoint needs an access token except sign-up, login, `/health` and the hand-off endpoints (which use the shared secret). `GET /me` says who you are.
+
+**On the map:** §12, steps ①-⑤.
+
+## S5 · The card endpoints
+
+- **S5.1 the request and response shapes** (`CardContracts`).
+- **S5.2 `CardsController`.** `GET /cards`, and `GET`, `PATCH`, `DELETE /cards/{id}`. Editing a field clears its flag.
+- **S5.3 the error middleware's new branches:** 404, 403 and 409, with `EntityNotFoundException` and `NotAllowedException`. *Your note: go through each exception's cases in detail when we reach this piece.*
+
+**On the map:** §3 steps ⑮ and ⑯.
+
+## S6 · The API description (OpenAPI)
+
+- **S6.1** the server publishes a machine-readable list of its endpoints, their request and response shapes and how to log in, and a copy is saved in the repository. M5 generates the phone app's client from that copy. *Your note: explain why and how the generated client stops the app and the server drifting apart.*
+
+**On the map:** not on it yet; added when this is built.
+
+---
+
+## Your part: the local database
+
+Once, in MySQL Workbench (connected as `root`) or the `mysql` command line:
+```sql
+CREATE DATABASE plannr;
+CREATE USER 'plannr'@'localhost' IDENTIFIED BY 'your-password';
+GRANT ALL PRIVILEGES ON plannr.* TO 'plannr'@'localhost';
+GRANT ALL PRIVILEGES ON plannr_test.* TO 'plannr'@'localhost';
+```
+Then give the server its connection string (never in a committed file, D13), from the repository root:
+```bash
+dotnet user-secrets set "Database:ConnectionString" "Server=localhost;Port=3306;Database=plannr;User=plannr;Password=your-password" --project backend/src/Plannr.Api
+```
+The tests read the same setting and swap the database name to `plannr_test`, so they never touch `plannr`.
+
+---
+
+## Checklist
+
+`GuideChecklistTests` keeps this list and the `TODO(Sx.y)` markers in the code in step.
+
+- [ ] **S1.1** the packages, `PlannrUser` and `PlannrDbContext`
+- [ ] **S1.2** `DatabaseOptions`, `AddPlannrData` and the database health check
+- [ ] **S1.3** the test database and the CI database job
+- [ ] **S2.1** cards and their flags
+- [ ] **S2.2** the first migration (after H7.2)
+- [ ] **S3.1** `CardRepository`
+- [ ] **S3.2** `CaptureRepository`, all but the claim (H7.1 follows it)
+- [ ] **S4.1** sign-up and login
+- [ ] **S4.2** the tokens
+- [ ] **S4.3** logged in by default, and `GET /me`
+- [ ] **S5.1** the card shapes
+- [ ] **S5.2** `CardsController`
+- [ ] **S5.3** the 404, 403 and 409 branches
+- [ ] **S6.1** the API description

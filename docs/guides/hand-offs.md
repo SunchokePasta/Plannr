@@ -77,9 +77,9 @@ message one program sends is one the other can read.
    ```bash
    dotnet test backend/tests/Plannr.Tests --filter "FullyQualifiedName~WakeSignalTests"
    ```
-6. Green: tick it in the checklist at the bottom (`- [x]`). `HandOffGuideTests` checks the two agree: a TODO still in the code must be unticked here, and a ticked one must be gone from the code.
+6. Green: tick it in the checklist at the bottom (`- [x]`). `GuideChecklistTests` checks the two agree: a TODO still in the code must be unticked here, and a ticked one must be gone from the code.
 
-**The order matters:** each step uses the ones before it (the job loop sleeps on the doorbell, the endpoints check the secret), so go H1, H2, ... H6. H7 comes with the database in M3.
+**The order matters:** each step uses the ones before it (the job loop sleeps on the doorbell, the endpoints check the secret), so go H1, H2, ... H6. H7 comes with the database in M3, inside S2 and S3 of [`server.md`](server.md).
 
 The skeleton keeps what each constructor is given in a field (`_captures`,
 `_options` ...): use those. (A constructor parameter nobody reads is a
@@ -239,7 +239,7 @@ dotnet user-secrets set "HandOffs:Secret" "<the value>" --project backend/src/Pl
 
 ## Checklist
 
-`HandOffGuideTests` keeps this in step with the code.
+`GuideChecklistTests` keeps this in step with the code.
 
 - [x] **H1.1** the channel field
 - [x] **H1.2** `Nudge`

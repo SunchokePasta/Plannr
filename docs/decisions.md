@@ -176,6 +176,7 @@ Groq's model list (22 Oct) has no model labelled for images. Qwen 3.8 was tested
 Checked 22 Oct: Docker isn't installed, WSL isn't installed, and the firmware reports hardware virtualisation **disabled**, which Docker Desktop needs. `MySQL80` is installed and running (Applr's).
 - **Recommendation:** develop against the local MySQL80 (a separate `plannr` database); in CI, database tests use a MySQL **service container** (GitHub's runners have Docker). Docker locally becomes optional; Docker images are built by CI in T2.
 - If you want Docker anyway: enable virtualisation in the BIOS, then install WSL 2 and Docker Desktop (see the walkthrough in chat / progress.md).
+- **28 Nov:** going ahead with the recommendation for M3: a `plannr` database and user on MySQL80 (`docs/guides/server.md`), and a MySQL container in CI. Docker on the laptop is your call for later.
 
 ## D39 · Branches: decided in principle, not yet in use · agreed
 Feature branches with pull requests once branch protection is on (you set it in GitHub's settings). Until then, and as you chose on 22 Oct, work continues on `main`. Opening PRs from here also needs the GitHub CLI (`gh`), which isn't installed.
@@ -237,3 +238,13 @@ Unit tests should never reach the internet. One did once, by accident (D17: a te
 - **Why:** one filter instead of two near-identical copies; the worker is laid out like the API and Applr (controllers); refused wake calls are now logged on the worker too.
 - **Cost:** Services gains a framework reference to ASP.NET Core, so everything that uses it (Scraping, Data, Eval) carries ASP.NET too. Harmless with the .NET SDK, but Services is no longer web-free. Knock-ons, both fixed: Services' three `Microsoft.Extensions.*` packages had to go, because the framework provides them (issue #39), and Eval declares its `Program` internal (issue #40). The worker also loads the controller framework (a little memory and start-up time).
 - **Undo:** move the two filter files back into the API with `HandOffOptions`, give the worker its own check, drop the framework reference and restore the three packages.
+
+## D48 · Refresh tokens in their own table · agreed (28 Nov)
+- **What:** a `RefreshTokens` table (S4.2), not in the original plan. Each row is one device's refresh token, stored only as a hash (like a password), with an expiry. Using one swaps it for a new one; logging out deletes it.
+- **Why:** a stolen refresh token works at most once, and one device can be logged out without the others. The alternative, Identity's built-in login endpoints (`MapIdentityApi`), issues tokens that aren't JWTs, which §12 and the M3 plan call for.
+- **Undo:** drop the table and keep refresh tokens in Identity's token store (one per user, so one device at a time).
+
+## D49 · M3 built in groups S1-S6, tests written with each group · agreed (28 Nov)
+- **What:** M3 follows the hand-offs' explain, sign off, build routine (`docs/guides/server.md`), but its skeleton (13i) is only the guide, its checklist and `TODO(Sx.y)` markers in the placeholders: each group's tests are written when that group is built, not all up front. `PlannrUser` moved from S2 into S1.1 (the database class needs it). H7.1 and H7.2 keep their names and are built inside S3 and S2. `AddPlannrData` stays in Plannr.Data rather than `Program.cs` (you asked): the tests call it too, it grows with S3 and S4, and it lets the repositories be `internal`.
+- **Why:** writing every test first would fix every class and method shape before you've seen its group explained.
+- **Undo:** write the remaining groups' tests up front, skipped, as the hand-offs did.

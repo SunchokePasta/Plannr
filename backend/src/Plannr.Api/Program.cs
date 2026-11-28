@@ -19,6 +19,12 @@ builder.Host.UseSerilog((_, configuration) => configuration
 builder.Services.AddControllers()
     .AddJsonOptions(json => PlannrJson.Configure(json.JsonSerializerOptions));
 
+// TODO(S4.3): JWT sign-in, and a fallback policy so every endpoint needs a
+// login unless marked otherwise (sign-up, login, /health, and the hand-off
+// endpoints, which check the shared secret instead).
+
+// TODO(S6.1): the OpenAPI document the phone app's client is generated from.
+
 // TODO(H6.3): turn the hand-offs on, once M3's AddPlannrData and M4's
 // SignalR notifier are registered above it (the wiring needs both):
 //   builder.Services.AddPlannrApiHandOffs(builder.Configuration);

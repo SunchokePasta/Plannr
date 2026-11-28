@@ -10,7 +10,7 @@ resume from here if the chat's context runs out. Choices to review:
 is in its final projects (11a-11f), and the hand-off skeleton is in place for
 you to fill in (12a-12c). All pushed to `github.com/SunchokePasta/Plannr`
 (public); CI is green: build → unit tests → integration tests → deploy
-placeholder. 374 unit tests pass (H1-H6.2 are done; H6.3 and H7 wait on M3 and M4), plus
+placeholder. 376 unit tests pass (H1-H6.2 are done; H6.3 and H7 wait on M3 and M4; M3 is under way, see `guides/server.md`), plus
 the real-Chromium tests. The data pool (M2) hasn't started. The rest of the
 project is laid out as placeholders (`PLANNED` stubs) tracked by `structure.json`.
 
@@ -76,7 +76,8 @@ are the spec's own; submission times are from the module page (10 Nov).
 | 13e | `cf3f324` | H4.2-H4.5 done: the job loop (slots, the loop, a round of claims, one job). Its filter survives HTTP timeouts, unlike the guide's, with a test proving it; its 10 tests stable over 8 runs |
 | 13f | `5a80523` | H4.6-H4.7 done: the job's error boundary and handing back with retries; the worker's side of both hand-offs is complete. The unit run is now 24-32 s (issue T19, open) |
 | 13g | `7c02fbc` | H5 done: the result endpoint (safe to repeat) and the announcer; the announcer's filters survive timeouts. The duplicate-card race left open (issue #41) |
-| 13h | (this) | H6.1-H6.2 done: both programs' hand-off wiring, checked in strict mode; a missing secret stops either program starting. H6.3 (the API's `Program.cs` line) waits for M3 and M4 |
+| 13h | `98c6e1e` | H6.1-H6.2 done: both programs' hand-off wiring, checked in strict mode; a missing secret stops either program starting. H6.3 (the API's `Program.cs` line) waits for M3 and M4 |
+| 13i | (this) | M3 begins: `docs/guides/server.md` (groups S1-S6, your part for the local database), `TODO(Sx.y)` markers in M3's placeholders, `GuideChecklistTests` covering both guides; D48, D49 |
 
 ## What's left, in order
 
