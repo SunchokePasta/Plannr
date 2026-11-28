@@ -41,6 +41,47 @@ internal sealed class CardRepository(PlannrDbContext db, TimeProvider time) : IC
             .Include(c => c.Flags)
             .SingleOrDefaultAsync(c => c.Id == cardId && c.UserId == userId, cancellationToken);
 
+    public async Task<ActivityCard?> UpdateUserCardAsync(long cardId, string userId, CardEdit edit, CancellationToken cancellationToken = default)
+    {
+        var card = await _db.Cards.Include(c => c.Flags).SingleOrDefaultAsync(c => c.Id == cardId && c.UserId == userId, cancellationToken);
+        if (card is null)
+        {
+            return null;
+        }
+
+        // Which flags go: the fields the user ticked, plus every field whose value changes below.
+        var checkedFields = new HashSet<CardField>(edit.CheckedFields);
+
+        void Change<T>(CardField field, T current, T updated, Action<T> set)
+        {
+            if (!EqualityComparer<T>.Default.Equals(current, updated))
+            {
+                set(updated);
+                checkedFields.Add(field);
+            }
+        }
+
+        Change(CardField.Title, card.Title, edit.Title, v => card.Title = v);
+        Change(CardField.Description, card.Description, edit.Description, v => card.Description = v);
+        Change(CardField.StartsAt, (card.StartsAt, card.StartTimeKnown), (edit.StartsAt, edit.StartTimeKnown),
+            v => (card.StartsAt, card.StartTimeKnown) = v);
+        Change(CardField.EndsAt, (card.EndsAt, card.EndTimeKnown), (edit.EndsAt, edit.EndTimeKnown),
+            v => (card.EndsAt, card.EndTimeKnown) = v);
+        Change(CardField.LocationName, card.LocationName, edit.LocationName, v => card.LocationName = v);
+        Change(CardField.Address, card.Address, edit.Address, v => card.Address = v);
+
+        // One flag covers the whole price.
+        Change(CardField.Price, (card.PriceMinPence, card.PriceMaxPence, card.Currency), (edit.PriceMinPence, edit.PriceMaxPence, edit.Currency),
+            v => (card.PriceMinPence, card.PriceMaxPence, card.Currency) = v);
+        Change(CardField.Category, card.Category, edit.Category, v => card.Category = v);
+
+        // Taken out of the card's list, EF deletes them: a flag can't exist without its card.
+        card.Flags.RemoveAll(f => checkedFields.Contains(f.Field));
+        card.UpdatedAt = _time.GetUtcNow();
+        await _db.SaveChangesAsync(cancellationToken);
+        return card;
+    }
+
     public async Task<bool> DeleteUserCardAsync(long cardId, string userId, CancellationToken cancellationToken = default) =>
         await _db.Cards.Where(c => c.Id == cardId && c.UserId == userId).ExecuteDeleteAsync(cancellationToken) == 1;
 

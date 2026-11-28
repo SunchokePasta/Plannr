@@ -9,9 +9,9 @@ namespace Plannr.Data.Configurations;
 internal sealed class ActivityCardConfiguration : IEntityTypeConfiguration<ActivityCard>
 {
     // Longer text is cut to fit before saving (S3.1): MySQL refuses it otherwise.
-    public const int TitleMaxLength = 200;
-    public const int LocationNameMaxLength = 200;
-    public const int AddressMaxLength = 300;
+    public const int TitleMaxLength = ActivityCard.TitleMaxLength;
+    public const int LocationNameMaxLength = ActivityCard.LocationNameMaxLength;
+    public const int AddressMaxLength = ActivityCard.AddressMaxLength;
     public const int UrlMaxLength = 2048;
     public const int CategoryMaxLength = 30;
     public const int EnumMaxLength = 20;

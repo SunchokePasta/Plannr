@@ -127,6 +127,9 @@ public sealed class FakeCardRepository : ICardRepository
     public Task<ActivityCard?> GetUserCardAsync(long cardId, string userId, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException("The hand-off tests don't read the wishlist.");
 
+    public Task<ActivityCard?> UpdateUserCardAsync(long cardId, string userId, CardEdit edit, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("The hand-off tests don't change the wishlist.");
+
     public Task<bool> DeleteUserCardAsync(long cardId, string userId, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException("The hand-off tests don't change the wishlist.");
 }

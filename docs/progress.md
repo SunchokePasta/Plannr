@@ -10,7 +10,7 @@ resume from here if the chat's context runs out. Choices to review:
 is in its final projects (11a-11f), and the hand-off skeleton is in place for
 you to fill in (12a-12c). All pushed to `github.com/SunchokePasta/Plannr`
 (public); CI is green: build → unit tests → integration tests → deploy
-placeholder. 407 unit tests pass (every hand-off TODO but H6.3 is done, and it waits on M4; M3 is under way, S1-S4 done, see `guides/server.md`), 41 database tests pass against the local MySQL80, plus
+placeholder. 415 unit tests pass (every hand-off TODO but H6.3 is done, and it waits on M4; M3 is under way, S1-S5 done, see `guides/server.md`), 52 database tests pass against the local MySQL80, plus
 the real-Chromium tests. The data pool (M2) hasn't started. The rest of the
 project is laid out as placeholders (`PLANNED` stubs) tracked by `structure.json`.
 
@@ -82,7 +82,8 @@ are the spec's own; submission times are from the module page (10 Nov).
 | 13k | `447f243` | The local database is set up and both database tests pass here; the guide's set-up steps made clearer (issue T20) |
 | 13l | `2d2f7b1` | S2 and H7.2 done: the cards, flags and captures tables (one link, on the card: D50; UK times; limits; how each card was made), the first migration (applied to your `plannr`), migrations by command and checked by `/health` (D51); 8 database tests pass |
 | 13m | `7e7dab0` | S3 and H7.1 done: `CardRepository` and `CaptureRepository` on MySQL, the claim with EF methods only (D52), clearer method names (D53), issue #41 fixed; 27 database tests pass, including two claims racing and two copies of a result at once |
-| 13n | (this) | S4 done: accounts on Identity, sign-up/login/refresh/logout, `GET /me`, JWT access tokens and single-use refresh tokens (migration AddRefreshTokens, applied), every endpoint closed unless marked open (D54); your local signing key set; 41 database tests pass |
+| 13n | `9dcde6a` | S4 done: accounts on Identity, sign-up/login/refresh/logout, `GET /me`, JWT access tokens and single-use refresh tokens (migration AddRefreshTokens, applied), every endpoint closed unless marked open (D54); your local signing key set; 41 database tests pass |
+| 13o | (this) | S5 done: the card endpoints (wishlist, get, whole-screen edit with ticked flags, repeatable delete; D56), 404/403/409 from the error middleware; M7's sharing design noted (D55); 52 database tests pass |
 
 ## What's left, in order
 
@@ -97,9 +98,9 @@ architecture map it builds, is in `plan/plan.html`.
 | **M2** | T1 wk6-7 | Data pool tooling in Eval: `snapshot` (save pages, which expire), a labels file, `score` (G3 per link type; LLM failures and browser fallbacks reported separately) | P3, P4, G3 |
 | **M3** | T1 wk6-7 | API skeleton: EF Core + MySQL (docker-compose), Identity + JWT, `ActivityCard` + flags, `/cards`, OpenAPI document; middleware 404/403/409 arms | Everything after |
 | **M4** | T1 wk6-8 | Capture loop: `POST /captures` → Captures table → the two hand-offs (nudge and sweep, D37) → **Plannr.Worker** → card → SignalR; rate limiting and caching (D10); Worker error boundary. Skeleton with TODOs first (`docs/guides/hand-offs.md`) | The share → card flow |
-| **M5** | T1 wk7-8 | Mobile shell: Expo dev build (EAS), login (tokens in secure storage; never two refreshes at once, S4), generated API client, wishlist, card view/edit, **share intent** on your phone | The flow on Android |
+| **M5** | T1 wk7-8 | Mobile shell: Expo dev build (EAS), login (tokens in secure storage; never two refreshes at once, S4), card edits (a date-only start is sent as midnight UK time, S5), generated API client, wishlist, card view/edit, **share intent** on your phone | The flow on Android |
 | **M6** | T1 wk8-9 | TikTok (oEmbed, then location tag via Playwright); screenshots end to end from the app | TikTok + screenshot Musts |
-| **M7** | T1 wk8-9 | Groups, invites (deep link), plans, yes/no responses, confirm, push notifications | Group-planning Musts |
+| **M7** | T1 wk8-9 | Groups, invites (deep link), plans, yes/no responses, confirm, push notifications. A plan points at its card; members see it read-only; deleting a card in an open plan is a 409 (D55) | Group-planning Musts |
 | **M8** | T1 wk10 | Test pass, G3 on the 70-link held-out set, MVP | P5, G3 (11 Dec) |
 | **T2** | T2 wk1-3 | Should features: link in bio, YouTube, date ranges, auto date selection, reminders, calendar, search; **AWS deploy** (fills the CI deploy job) | Trial (P6) |
 

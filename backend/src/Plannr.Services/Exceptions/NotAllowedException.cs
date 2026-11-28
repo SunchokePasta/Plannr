@@ -1,4 +1,16 @@
-// PLANNED (M3): Allowed to see it but not to do that (e.g. confirm someone else's plan): 403.
-// Connects to: backend/src/Plannr.Api/Middleware/ExceptionHandlingMiddleware.cs
-// TODO(S5.3): the exception and its 403 branch in the middleware.
-// Tracked in docs/structure.json; remove this header and the entry when it's built.
+namespace Plannr.Services.Exceptions;
+
+/// <summary>
+/// The caller can see the thing but may not do this to it, e.g. confirming a
+/// plan they didn't organise (M7). The error middleware answers 403 with
+/// <see cref="UserMessage"/>. Nothing throws it in M3: a card has one owner,
+/// who can do everything to it.
+/// </summary>
+/// <param name="userMessage">Safe to show, and specific: "Only the organiser can confirm this plan."</param>
+/// <param name="detail">For the log: who tried what, on which.</param>
+public sealed class NotAllowedException(string userMessage, string detail)
+    : Exception(detail)
+{
+    /// <summary>Safe to show a user, as-is.</summary>
+    public string UserMessage { get; } = userMessage;
+}

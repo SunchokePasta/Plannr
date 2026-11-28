@@ -179,6 +179,39 @@ public sealed class ExceptionHandlingMiddlewareTests : IDisposable
         Assert.Contains(records, r => r.Level == LogLevel.Warning && r.Message.Contains("already started"));
     }
 
+    [Fact]
+    public async Task ACardThatIsntThere_Gives404_WithoutSayingWhichCard()
+    {
+        var context = NewContext();
+
+        await Run(context, _ => throw new EntityNotFoundException("card", "card 57 for user user-7"));
+
+        var body = ReadBody(context);
+        Assert.Equal(StatusCodes.Status404NotFound, context.Response.StatusCode);
+        Assert.Equal("We couldn't find that card.", body.Message);
+        Assert.DoesNotContain("57", ReadRawBody(context));
+        Assert.Equal(LogLevel.Warning, _logger.Collector.LatestRecord.Level);
+        Assert.Contains("card 57", _logger.Collector.LatestRecord.Exception!.Message);
+    }
+
+    [Fact]
+    public async Task SomethingNotAllowed_Gives403_WithItsOwnMessage()
+    {
+        var context = NewContext();
+
+        await Run(context, _ => throw new NotAllowedException("Only the organiser can confirm this plan.", "user-7 tried to confirm plan 3"));
+
+        Assert.Equal(StatusCodes.Status403Forbidden, context.Response.StatusCode);
+        Assert.Equal("Only the organiser can confirm this plan.", ReadBody(context).Message);
+        Assert.DoesNotContain("user-7", ReadRawBody(context));
+        Assert.Equal(LogLevel.Warning, _logger.Collector.LatestRecord.Level);
+    }
+
+    [Fact]
+    public void AFailedSaveThatIsntADuplicate_StaysA500() =>
+        Assert.Equal(StatusCodes.Status500InternalServerError,
+            ExceptionHandlingMiddleware.Describe(new Microsoft.EntityFrameworkCore.DbUpdateException("some other failure")).Status);
+
     private Task Run(HttpContext context, RequestDelegate next) =>
         new ExceptionHandlingMiddleware(next, _logger).InvokeAsync(context);
 

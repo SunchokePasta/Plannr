@@ -10,6 +10,11 @@ namespace Plannr.Data.Entities;
 /// </summary>
 public sealed class ActivityCard
 {
+    // Column limits: the mapping's, a draft's cut-to-fit, and an edit's checks.
+    public const int TitleMaxLength = 200;
+    public const int LocationNameMaxLength = 200;
+    public const int AddressMaxLength = 300;
+
     public long Id { get; set; }
 
     /// <summary>The owner. Only they ever see or change it.</summary>

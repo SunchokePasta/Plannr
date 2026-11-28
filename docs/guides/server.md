@@ -94,10 +94,25 @@ starts reporting whether MySQL can be reached. No Plannr tables yet (S2).
 ## S5 · The card endpoints
 
 - **S5.1 the request and response shapes** (`CardContracts`).
-- **S5.2 `CardsController`.** `GET /cards`, and `GET`, `PATCH`, `DELETE /cards/{id}`. Editing a field clears its flag; the repository's edit method is written here (moved from S3.1).
-- **S5.3 the error middleware's new branches:** 404, 403 and 409, with `EntityNotFoundException` and `NotAllowedException`. *Your note: go through each exception's cases in detail when we reach this piece.*
+- **S5.2 `CardsController`.** `GET /cards`, and `GET`, `PUT`, `DELETE /cards/{id}`. Editing (the whole edit screen, `PUT`) clears a changed field's flag, and a field ticked as checked loses its flag without changing; the repository's edit method is written here (moved from S3.1).
+- **S5.3 the error middleware's new branches:** 404, 403 and 409, with `EntityNotFoundException` and `NotAllowedException` (each case below, as you asked).
 
-**On the map:** §3 steps ⑮ and ⑯.
+**On the map:** §3 steps ⑮ and ⑯; §2 box 2b; §12 ④.
+
+**How it was built (13o):**
+- **Shapes:** `CardResponse` (times in UK time, flags as field and reason; how the card was made, confidence scores and the capture stay on the server) and `UpdateCardRequest`. Editing is a `PUT` of the whole edit screen rather than a `PATCH` of changes, so "leave it" and "clear it" can't be confused (D56). Blank text counts as cleared, and text is trimmed.
+- **Checks on an edit** answer 400 with our own message: limits (an edit is refused, not cut, so the user knows), prices not negative, a three-letter currency, and, through `IValidatableObject`, end not before start, highest price not below lowest, and a known category.
+- **Flags:** `UpdateUserCardAsync` clears a field's flag when its value changes or it's in `CheckedFields`; one flag covers the whole price. Taking a flag out of the card's list is enough: EF deletes it.
+- **Deleting is safe to repeat:** a card that's already gone, or was never yours, still answers 204.
+- **The rule for errors:** the controller answers directly when it decides (S4's wrong password); code below it throws, and the middleware answers and logs a warning with a reference.
+
+| Status | Exception | Means | M3 cases | Later | Message |
+|---|---|---|---|---|---|
+| 404 | `EntityNotFoundException` | doesn't exist, or isn't yours (never says which) | a card id that doesn't exist, was deleted or is someone else's | M4: a capture; M7: a group you're not in, its plans, an invite code | "We couldn't find that card." |
+| 403 | `NotAllowedException` | you can see it but can't do that | none: a card has one owner | M7: confirming or cancelling a plan you didn't organise, removing someone from a group you don't own | specific: "Only the organiser can confirm this plan." |
+| 409 | MySQL's "duplicate entry" | two requests made one unique thing at once | two sign-ups with one email at the same instant | M7: joining a group twice at once; deleting a card in an open plan (D55) | "That already exists." |
+
+  Someone else's card is a 404, not a 403: a 403 would confirm it exists. Any failed save that isn't a duplicate stays a 500. Each exception keeps the `CaptureException` pattern: `UserMessage` is shown, `Message` (with ids) is only logged.
 
 ## S6 · The API description (OpenAPI)
 
@@ -158,7 +173,7 @@ Until then the server's `/health` says Unhealthy. Making a migration after chang
 - [x] **S4.1** sign-up and login
 - [x] **S4.2** the tokens
 - [x] **S4.3** logged in by default, and `GET /me`
-- [ ] **S5.1** the card shapes
-- [ ] **S5.2** `CardsController`
-- [ ] **S5.3** the 404, 403 and 409 branches
+- [x] **S5.1** the card shapes
+- [x] **S5.2** `CardsController`
+- [x] **S5.3** the 404, 403 and 409 branches
 - [ ] **S6.1** the API description

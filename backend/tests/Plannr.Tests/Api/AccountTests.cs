@@ -11,30 +11,15 @@ using Plannr.Api.Options;
 using Plannr.Api.Services;
 using Plannr.Data.Entities;
 using Plannr.Data.Repositories;
-using Plannr.Services.Diagnostics;
 using Plannr.Tests.Data;
 using Plannr.Tests.Diagnostics;
 
 namespace Plannr.Tests.Api;
 
-/// <summary>One real server for the whole class, on plannr_test. Program.cs configures ErrorReference, hence the collection.</summary>
-public sealed class AccountServer : IAsyncLifetime
-{
-    public PlannrApiFactory Factory { get; private set; } = null!;
-
-    public async Task InitializeAsync() => Factory = new PlannrApiFactory(await TestDatabase.ConnectionStringAsync());
-
-    public async Task DisposeAsync()
-    {
-        await Factory.DisposeAsync();
-        ErrorReference.Reset();
-    }
-}
-
 /// <summary>S4: sign-up, login, the tokens and logged-in-by-default, through the real server and MySQL.</summary>
 [Trait("Category", TestDatabase.Category)]
 [Collection(ErrorReferenceCollection.Name)]
-public sealed class AccountTests(AccountServer server) : IClassFixture<AccountServer>
+public sealed class AccountTests(ApiServer server) : IClassFixture<ApiServer>
 {
     private const string Password = "correct horse battery";
 
@@ -106,6 +91,23 @@ public sealed class AccountTests(AccountServer server) : IClassFixture<AccountSe
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("Enter your email address.", (await ReadAsync<ApiErrorResponse>(response)).Message);
+    }
+
+    [Fact]
+    public async Task TwoSignUpsWithOneEmailAtOnce_MakeOneAccount()
+    {
+        // A few rounds, so the two really do overlap at least once. Whether the
+        // second is caught by Identity's check or by MySQL's unique index, it's a 409.
+        for (var round = 0; round < 3; round++)
+        {
+            var email = NewEmail();
+
+            var responses = await Task.WhenAll(
+                Task.Run(() => PostAsync("register", new { email, password = Password, displayName = "Sam" })),
+                Task.Run(() => PostAsync("register", new { email, password = Password, displayName = "Sam" })));
+
+            Assert.Equal(new[] { HttpStatusCode.OK, HttpStatusCode.Conflict }, responses.Select(r => r.StatusCode).Order());
+        }
     }
 
     [Fact]

@@ -1,5 +1,7 @@
 using System.Data.Common;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using MySqlConnector;
 using Plannr.Api.Models;
 using Plannr.Services.Diagnostics;
 using Plannr.Services.Exceptions;
@@ -134,9 +136,21 @@ public sealed class ExceptionHandlingMiddleware(
                 (badRequest.StatusCode,
                     "The request could not be understood."),
 
+            // A card (later a group, plan or invite) that doesn't exist or
+            // isn't the caller's: never says which.
+            EntityNotFoundException notFound =>
+                (StatusCodes.Status404NotFound, notFound.UserMessage),
+            // Can see it, may not do that to it (M7: confirming a plan you
+            // didn't organise).
+            NotAllowedException notAllowed =>
+                (StatusCodes.Status403Forbidden, notAllowed.UserMessage),
+            // Two requests made the same unique thing at once (two sign-ups
+            // with one email): MySQL's unique index refused the second. Any
+            // other failed save is unexpected, and stays a 500 below.
+            DbUpdateException { InnerException: MySqlException { ErrorCode: MySqlErrorCode.DuplicateKeyEntry } } =>
+                (StatusCodes.Status409Conflict, "That already exists."),
             // Covers MySqlException: server down, bad credentials,
-            // connection pool exhausted, dropped mid-query. (EF's
-            // DbUpdateException -> 409 arrives with EF in Milestone 3.)
+            // connection pool exhausted, dropped mid-query.
             DbException =>
                 (StatusCodes.Status503ServiceUnavailable,
                     "The database is not reachable right now."),

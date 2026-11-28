@@ -274,3 +274,18 @@ Unit tests should never reach the internet. One did once, by accident (D17: a te
 - **Why:** length is what makes passwords hard to guess, and forced symbols mostly give `Password1!`; lockout stops guessing; a short access token limits the harm of one that leaks, since it can't be cancelled early; closed-by-default means a forgotten attribute can't leave an endpoint open; one error shape means the app reads every failure one way.
 - **Not yet:** email confirmation (needs an email service) and refresh-token reuse detection.
 - **Undo:** the rules are in `AddPlannrAccounts` and `JwtOptions`; removing the fallback policy makes endpoints open unless marked `[Authorize]`.
+
+## D55 · Sending a card to a group is a plan that points at it · agreed in principle, for M7 (28 Nov)
+- **What:** a card always has one owner. Sending it to a group creates a **plan** (Plans: card, group, organiser, respond-by date, status, confirmed date) that points at the card; nothing is copied or handed over. One card sent to two groups is two plans.
+- **Who sees what:** members see the card read-only *through the plan* (the plans endpoints check they're in the group and return the card's details inside the plan). It never appears in their wishlist: `/cards` stays "your own cards only" (S5). A member has no way to edit someone else's card; `/cards/{id}` gives them a 404.
+- **Owner edits** after sending show up for members straight away, since the plan points at the card rather than a copy.
+- **Deleting a card that's in an open plan** is refused with a 409 ("This card is in a plan; cancel the plan first") rather than leaving the plan pointing at nothing. Added to S5's delete when M7 builds plans.
+- **M7's 403 cases:** confirming or cancelling a plan you didn't organise, removing someone from a group you don't own. (Not "editing a shared card": members never get an edit route.)
+- **Maybe later:** "save a copy" for a member who wants the card in their own wishlist.
+- **Undo:** copy the card into the plan when it's sent (members would then not see later corrections).
+
+## D56 · Card endpoints: whole-screen edits, ticked flags, repeatable deletes · agreed (28 Nov)
+- **What:** editing a card is a `PUT` of every editable field (not a `PATCH` of changes); a flag clears when its field changes or the user ticks it as checked (`CheckedFields`); deleting a card that's already gone still answers 204; not-found and not-allowed are typed exceptions the middleware answers (404, 403), and MySQL's duplicate entry is a 409.
+- **Why:** with only-the-changes, a missing field and a cleared one look the same in JSON; a flagged value that's actually right needs a way to be cleared without retyping it; a retried delete after a dropped connection shouldn't show an error for something that worked; one place turns "below the controller" outcomes into answers.
+- **Cost:** two phones editing one card at once: the last save wins.
+- **Undo:** a `PATCH` with a "fields to clear" list; drop `CheckedFields`; make a missing card's delete a 404.
