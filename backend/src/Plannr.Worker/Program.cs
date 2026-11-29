@@ -24,6 +24,9 @@ internal static class Program
         builder.Host.UseSerilog((_, configuration) => configuration
             .UsePlannrDefaults(Path.Combine(builder.Environment.ContentRootPath, "logs")));
 
+        // TODO(C2.1): the worker's secrets in its user-secrets: Worker:Secret (the same value as the
+        // server's HandOffs:Secret) and Groq:ApiKey (docs/guides/capture-loop.md, "Your part").
+
         // The extraction pipeline (pages, Chromium, Groq), then the hand-offs:
         // the job loop, the client for the API's /internal endpoints, the signal.
         builder.Services.AddPlannrCapture(builder.Configuration);

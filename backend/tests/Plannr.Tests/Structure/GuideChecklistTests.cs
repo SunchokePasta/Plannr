@@ -14,7 +14,13 @@ public sealed partial class GuideChecklistTests
     {
         { "docs/guides/hand-offs.md", "H" },
         { "docs/guides/server.md", "S" },
+        { "docs/guides/capture-loop.md", "C" },
     };
+
+    /// <summary>Where TODO markers can be: the code, its tests, and the Docker files.</summary>
+    private static readonly string[] Searched = [Path.Combine("backend", "src"), Path.Combine("backend", "tests"), "infra"];
+
+    private static readonly string[] SearchedExtensions = [".cs", ".yml", ".yaml", ".dockerfile"];
 
     private static readonly Lazy<string> Root = new(() =>
     {
@@ -28,11 +34,14 @@ public sealed partial class GuideChecklistTests
         return directory.FullName;
     });
 
-    /// <summary>Every TODO(Xn.n) id in backend/src with this guide's letter, with the file it's in.</summary>
+    /// <summary>Every TODO(Xn.n) id with this guide's letter, with the file it's in.</summary>
     private static Dictionary<string, string> TodosInCode(string letter)
     {
         var found = new Dictionary<string, string>();
-        foreach (var file in Directory.EnumerateFiles(Path.Combine(Root.Value, "backend", "src"), "*.cs", SearchOption.AllDirectories))
+        var files = Searched
+            .SelectMany(folder => Directory.EnumerateFiles(Path.Combine(Root.Value, folder), "*", SearchOption.AllDirectories))
+            .Where(file => SearchedExtensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase));
+        foreach (var file in files)
         {
             if (file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
                 || file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))

@@ -10,7 +10,7 @@ resume from here if the chat's context runs out. Choices to review:
 is in its final projects (11a-11f), and the hand-off skeleton is in place for
 you to fill in (12a-12c). All pushed to `github.com/SunchokePasta/Plannr`
 (public); CI is green: build → unit tests → integration tests → deploy
-placeholder. 421 unit tests pass (every hand-off TODO but H6.3 is done, and it waits on M4; M3 is done, S1-S6, see `guides/server.md`), 52 database tests pass against the local MySQL80, plus
+placeholder. 423 unit tests pass (M3 is done, S1-S6; M4 is under way, see `guides/capture-loop.md`; H6.3 is built in its C2), 52 database tests pass against the local MySQL80, plus
 the real-Chromium tests. The data pool (M2) hasn't started. The rest of the
 project is laid out as placeholders (`PLANNED` stubs) tracked by `structure.json`.
 
@@ -85,7 +85,8 @@ are the spec's own; submission times are from the module page (10 Nov).
 | 13n | `9dcde6a` | S4 done: accounts on Identity, sign-up/login/refresh/logout, `GET /me`, JWT access tokens and single-use refresh tokens (migration AddRefreshTokens, applied), every endpoint closed unless marked open (D54); your local signing key set; 41 database tests pass |
 | 13o | `f0b6aaa` | S5 done: the card endpoints (wishlist, get, whole-screen edit with ticked flags, repeatable delete; D56), 404/403/409 from the error middleware; M7's sharing design noted (D55); 52 database tests pass |
 | 13p | `581650d` | S6 done, so M3 is complete: the API description (OpenAPI 3.1) with the Bearer login, every answer declared, a saved copy in `docs/api/plannr-api.json` checked by a unit test, and Scalar's try-it page on the laptop (D57) |
-| 13q | (this) | Docker moves to just before M5 (M4's last group, C6); what it will change is listed in D38 and noted at each place it touches |
+| 13q | `312d575` | Docker moves to just before M5 (M4's last group, C6); what it will change is listed in D38 and noted at each place it touches |
+| 13r | (this) | M4 begins: `docs/guides/capture-loop.md` (groups C1-C6, your part), `TODO(Cx.y)` markers including the end-to-end test's placeholder, the checklist test covering the new guide, `backend/tests` and `infra/`; D58 |
 
 ## What's left, in order
 

@@ -3,4 +3,5 @@
 //   interface; fix when scraping moves to its own project.
 // Connects to: backend/src/Plannr.Scraping/Retrieval/PublicAddressGuard.cs,
 //   backend/src/Plannr.Scraping/Retrieval/PlaywrightPageFetcher.cs
+// TODO(C4.3): DNS behind an interface, used by PublicAddressGuard and PlaywrightPageFetcher.
 // Tracked in docs/structure.json; remove this header and the entry when it's built.
