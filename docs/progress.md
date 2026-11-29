@@ -84,7 +84,8 @@ are the spec's own; submission times are from the module page (10 Nov).
 | 13m | `7e7dab0` | S3 and H7.1 done: `CardRepository` and `CaptureRepository` on MySQL, the claim with EF methods only (D52), clearer method names (D53), issue #41 fixed; 27 database tests pass, including two claims racing and two copies of a result at once |
 | 13n | `9dcde6a` | S4 done: accounts on Identity, sign-up/login/refresh/logout, `GET /me`, JWT access tokens and single-use refresh tokens (migration AddRefreshTokens, applied), every endpoint closed unless marked open (D54); your local signing key set; 41 database tests pass |
 | 13o | `f0b6aaa` | S5 done: the card endpoints (wishlist, get, whole-screen edit with ticked flags, repeatable delete; D56), 404/403/409 from the error middleware; M7's sharing design noted (D55); 52 database tests pass |
-| 13p | (this) | S6 done, so M3 is complete: the API description (OpenAPI 3.1) with the Bearer login, every answer declared, a saved copy in `docs/api/plannr-api.json` checked by a unit test, and Scalar's try-it page on the laptop (D57) |
+| 13p | `581650d` | S6 done, so M3 is complete: the API description (OpenAPI 3.1) with the Bearer login, every answer declared, a saved copy in `docs/api/plannr-api.json` checked by a unit test, and Scalar's try-it page on the laptop (D57) |
+| 13q | (this) | Docker moves to just before M5 (M4's last group, C6); what it will change is listed in D38 and noted at each place it touches |
 
 ## What's left, in order
 
@@ -119,7 +120,7 @@ architecture map it builds, is in `plan/plan.html`.
 - **Branch protection:** the ruleset in `architecture.md` §9 (pull request + passing CI; your Merge click is the approval), planned for Term 2 week 2. I commit locally and never push: you push (your rule, 28 Nov).
 - **Data pool:** the rules in D44 (what counts as correct, concessions, where saved pages live, CSV, split by type, the second checker), then the links themselves (M2 below).
 - **Phone app** (D45): an Expo account, your Android version, and whether you can install an APK. **Network block for unit tests in CI** (D46): now or later.
-- **Docker** (D38): later, your call; MySQL80 for now.
+- **Docker** (D38): you set it up just before M5 (virtualisation on in the BIOS, WSL 2, Docker Desktop); then M4's last group (C6) adds the images and compose file. D38 lists what changes.
 - **Review** `decisions.md` (entries marked `review` or `question`) and the open questions in `structure.json`.
 - **Applr (separate repo):** its `appsettings.Development.json` is tracked by git and holds a key as an uncommitted change. Untrack it (`git rm --cached`, plus a `.gitignore` rule) before your next Applr commit.
 

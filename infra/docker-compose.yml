@@ -1,4 +1,4 @@
-# PLANNED (M3): Local MySQL (M3), then the API and Worker containers (M4). Optional while there's no
-#   Docker on the laptop (D38).
+# PLANNED (M4): MySQL, the API and the Worker as containers: M4's last group (C6), just before M5,
+#   once Docker is on the laptop (D38 lists what changes).
 # Connects to: infra/docker/api.Dockerfile, infra/docker/worker.Dockerfile
 # Tracked in docs/structure.json; remove this header and the entry when it's built.

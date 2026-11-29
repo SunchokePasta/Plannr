@@ -91,9 +91,9 @@
     {"path": "mobile/src/calendar/addToCalendar.ts", "kind": "stub", "milestone": "T2", "purpose": "Should: add a confirmed plan to the phone's calendar (expo-calendar)."},
     {"path": "mobile/src/components/ActivityCardView.tsx", "kind": "stub", "milestone": "M5", "purpose": "One card: title, date, place, price, with flagged fields highlighted for correction."},
     {"path": "infra", "kind": "folder", "milestone": "M3", "purpose": "Local containers and AWS notes."},
-    {"path": "infra/docker-compose.yml", "kind": "stub", "milestone": "M3", "purpose": "Local MySQL (M3), then the API and Worker containers (M4). Optional while there's no Docker on the laptop (D38).", "connects": ["infra/docker/api.Dockerfile", "infra/docker/worker.Dockerfile"]},
-    {"path": "infra/docker/api.Dockerfile", "kind": "stub", "milestone": "M4", "purpose": "Plannr.Api image (ASP.NET runtime)."},
-    {"path": "infra/docker/worker.Dockerfile", "kind": "stub", "milestone": "M4", "purpose": "Plannr.Worker image, based on Microsoft's Playwright .NET image (Chromium included)."},
+    {"path": "infra/docker-compose.yml", "kind": "stub", "milestone": "M4", "purpose": "MySQL, the API and the Worker as containers: M4's last group (C6), just before M5, once Docker is on the laptop (D38 lists what changes).", "connects": ["infra/docker/api.Dockerfile", "infra/docker/worker.Dockerfile"]},
+    {"path": "infra/docker/api.Dockerfile", "kind": "stub", "milestone": "M4", "purpose": "Plannr.Api image (ASP.NET runtime, with time-zone data and ICU: D38). C6, before M5."},
+    {"path": "infra/docker/worker.Dockerfile", "kind": "stub", "milestone": "M4", "purpose": "Plannr.Worker image, based on Microsoft's Playwright .NET image (Chromium included). C6, before M5."},
     {"path": "infra/aws/README.md", "kind": "stub", "milestone": "T2", "purpose": "ECS Fargate (API small, Worker ~2 GB), RDS MySQL, ALB with HTTPS and WebSockets, secrets in SSM, region eu-west-2 London (D35); the ci.yml deploy job fills in from here.", "connects": [".github/workflows/ci.yml"]},
     {"path": "data-pool", "kind": "folder", "milestone": "M2", "purpose": "The labelled extraction data pool (P3): 100 links, 30 development + 70 held-out."},
     {"path": "data-pool/README.md", "kind": "stub", "milestone": "M2", "purpose": "How the pool is laid out and labelled.", "question": "This repo is public: commit the labels and keep page snapshots out (gitignored), or keep the whole pool in a private repo?"}

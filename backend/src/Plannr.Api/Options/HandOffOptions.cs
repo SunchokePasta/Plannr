@@ -18,6 +18,7 @@ public sealed class HandOffOptions : AppOptionsBase, IHasSharedSecret
     public string Secret { get; set; } = string.Empty;
 
     /// <summary>Where the worker listens for its wake call.</summary>
+    // Docker (before M5, D38): the worker's service name instead, e.g. http://worker:8080, from an environment variable.
     public string WorkerUrl { get; set; } = "http://localhost:5044";
 
     /// <summary>

@@ -172,11 +172,20 @@ Groq's model list (22 Oct) has no model labelled for images. Qwen 3.8 was tested
 
 **I now recommend (b)** (I first suggested (a)): nothing new to secure (an internal endpoint on a public API needs its own authentication), it survives either program restarting, and it keeps working with more than one API instance, because each instance tells its own connected phones. The cost is up to ~2 s of delay on top of the extraction itself, and one small query every 2 s.
 
-## D38 · No Docker on this laptop (yet) · question
+## D38 · No Docker on this laptop (yet) · agreed: MySQL80 now, Docker just before M5
 Checked 22 Oct: Docker isn't installed, WSL isn't installed, and the firmware reports hardware virtualisation **disabled**, which Docker Desktop needs. `MySQL80` is installed and running (Applr's).
 - **Recommendation:** develop against the local MySQL80 (a separate `plannr` database); in CI, database tests use a MySQL **service container** (GitHub's runners have Docker). Docker locally becomes optional; Docker images are built by CI in T2.
 - If you want Docker anyway: enable virtualisation in the BIOS, then install WSL 2 and Docker Desktop (see the walkthrough in chat / progress.md).
 - **28 Nov:** going ahead with the recommendation for M3: a `plannr` database and user on MySQL80 (`docs/guides/server.md`), and a MySQL container in CI. Docker on the laptop is your call for later. So the database tests live in Plannr.Tests (`Category=Database`, S1.3), and the separate Testcontainers project planned for M3 (`Plannr.Api.IntegrationTests`) is dropped.
+- **29 Nov, your plan:** you set Docker up just before M5 (virtualisation on, WSL 2, Docker Desktop), and M4's last group, C6, adds the two images and the compose file. What changes then, each also noted where it applies:
+  1. **Settings come from environment variables, not user-secrets** (those only exist on the laptop): `Database:ConnectionString`, `Jwt:SigningKey`, `HandOffs:Secret`, `Worker:Secret`, `Groq:ApiKey`, from a git-ignored `.env` file that compose reads (D13).
+  2. **Addresses:** the database is `mysql`, not `localhost`; the server and worker find each other by service name (`HandOffs:WorkerUrl`, `Worker:ApiUrl`), and listen on 8080 inside their containers, not 5043 and 5044.
+  3. **Migrations (D51)** need a step of their own in compose, a one-off "update the database" run before the server starts; `/health` stays the check.
+  4. **The database tests** can start their own MySQL container (Testcontainers) when no connection string is set; only `TestDatabase` changes (S1.3). CI keeps its MySQL service.
+  5. **The try-it page and the API description** only run in Development, and containers default to Production, so compose sets `ASPNETCORE_ENVIRONMENT=Development` for local use.
+  6. **Logs** are written to each program's `logs` folder, which disappears with its container: mount it as a volume, or log to the console as well.
+  7. **The base images** must include time-zone data (`Europe/London`, for UK times: S2) and ICU; the smallest ("chiseled", Alpine) images don't. The worker's image is Microsoft's Playwright one, with Chromium.
+  8. MySQL80 can stay for everyday development; compose's MySQL is a second option.
 
 ## D39 · Branches: decided in principle, not yet in use · agreed
 Feature branches with pull requests once branch protection is on (you set it in GitHub's settings). Until then, and as you chose on 22 Oct, work continues on `main`. Opening PRs from here also needs the GitHub CLI (`gh`), which isn't installed.
