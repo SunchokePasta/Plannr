@@ -15,7 +15,7 @@ public static class HandOffServiceCollectionExtensions
     /// The API's side of both hand-offs. Needs the repositories
     /// (AddPlannrData, M3) and an INotificationService (M4) registered too.
     /// </summary>
-    public static IServiceCollection AddPlannrApiHandOffs(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddPlannrApiHandOffServices(this IServiceCollection services, IConfiguration configuration)
     {
         // A missing or short secret stops the API starting.
         var options = configuration.GetValidated<HandOffOptions>(HandOffOptions.SectionName);

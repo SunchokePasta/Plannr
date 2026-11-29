@@ -46,7 +46,7 @@ notifications for a closed app (Expo, M7).
 
 ## C2 · Switching the hand-offs on
 
-- **H6.3** (hand-offs guide): the server's `Program.cs` calls `AddPlannrApiHandOffs`, so the announcer, the worker nudger and `CaptureService` start running.
+- **H6.3** (hand-offs guide): the server's `Program.cs` calls `AddPlannrApiHandOffServices`, so the announcer, the worker nudger and `CaptureService` start running.
 - **C2.1 the secrets:** the shared hand-off secret in both programs (the same value), and your Groq key in the worker's user-secrets.
 
 **On the map:** §4.

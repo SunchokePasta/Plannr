@@ -193,7 +193,7 @@ configured with.
 - **Hosted service** (`AddHostedService<T>`): the host starts it with the program and stops it at shutdown.
 
 - **H6.1** the worker (`AddPlannrWorkerHandOffs`; the worker's `Program.cs` already calls it). Register `WorkerOptions` as `IHasSharedSecret` too, for the filter on `WakeController`.
-- **H6.2** the API (`AddPlannrApiHandOffs`). It needs the repositories (M3) and a notifier (M4) to run for real; its test registers fakes for both. Register `HandOffOptions` as `IHasSharedSecret` too, for the filter on `HandOffsController`.
+- **H6.2** the API (`AddPlannrApiHandOffServices`). It needs the repositories (M3) and a notifier (M4) to run for real; its test registers fakes for both. Register `HandOffOptions` as `IHasSharedSecret` too, for the filter on `HandOffsController`.
 - **H6.3** the one line in the API's `Program.cs`, once M3 and M4 exist.
 
 **Docker (before M5, D38):** the two programs find each other by service name, not `localhost` (`HandOffs:WorkerUrl` such as `http://worker:8080`, `Worker:ApiUrl` such as `http://api:8080`), and both secrets come from environment variables.
@@ -218,7 +218,7 @@ dotnet user-secrets set "HandOffs:Secret" "<the value>" --project backend/src/Pl
 - The clock is `TryAddSingleton(TimeProvider.System)`: "Try" adds it only if nothing has yet, so a test can register a fake clock first. The link classifier is added the same way, as the extraction set-up in Services also registers it.
 - `WorkerNudger` is a singleton, not scoped: its nudge runs in the background and can outlive the request that started it, so it mustn't belong to that request's scope (the cost is in "Known limits": `PooledConnectionLifetime`). `CaptureService` is scoped, because it uses the scoped repository; the job processor is transient, made inside each job's scope.
 - The tests build both set-ups in strict mode (`ValidateOnBuild`, `ValidateScopes`), which fails on a missing registration or a singleton holding a scoped service. The API's test uses stand-ins for the repositories and the notifier until M3 and M4.
-- H6.3 waits: calling `AddPlannrApiHandOffs` from the API's `Program.cs` now would stop it starting, because nothing registers the repositories (M3) or the notifier (M4) yet.
+- H6.3 waits: calling `AddPlannrApiHandOffServices` from the API's `Program.cs` now would stop it starting, because nothing registers the repositories (M3) or the notifier (M4) yet.
 
 ## H7 · The MySQL claim (with M3)
 

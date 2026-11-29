@@ -46,7 +46,7 @@ public sealed class HandOffWiringTests
         services.AddScoped<ICaptureRepository, FakeCaptureRepository>();
         services.AddScoped<ICardRepository, FakeCardRepository>();
         services.AddScoped<INotificationService, FakeNotificationService>();
-        services.AddPlannrApiHandOffs(config);
+        services.AddPlannrApiHandOffServices(config);
 
         await using var provider = services.BuildServiceProvider(Strict);
 
@@ -64,5 +64,5 @@ public sealed class HandOffWiringTests
     [Fact]
     public void WithoutASecret_TheApiDoesntStart() =>
         Assert.Contains("HandOffs:Secret", Assert.Throws<InvalidOperationException>(() =>
-            new ServiceCollection().AddPlannrApiHandOffs(Config())).Message);
+            new ServiceCollection().AddPlannrApiHandOffServices(Config())).Message);
 }

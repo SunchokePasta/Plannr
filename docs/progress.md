@@ -87,7 +87,8 @@ are the spec's own; submission times are from the module page (10 Nov).
 | 13p | `581650d` | S6 done, so M3 is complete: the API description (OpenAPI 3.1) with the Bearer login, every answer declared, a saved copy in `docs/api/plannr-api.json` checked by a unit test, and Scalar's try-it page on the laptop (D57) |
 | 13q | `312d575` | Docker moves to just before M5 (M4's last group, C6); what it will change is listed in D38 and noted at each place it touches |
 | 13r | `c15d2ac` | M4 begins: `docs/guides/capture-loop.md` (groups C1-C6, your part), `TODO(Cx.y)` markers including the end-to-end test's placeholder, the checklist test covering the new guide, `backend/tests` and `infra/`; D58 |
-| 13s | (this) | C1 done: live updates. `UpdatesHub` at /hubs/updates (login via the token in the address), `SignalRNotificationService`, `CaptureFinishedMessage` in the API description; tested over a real WebSocket |
+| 13s | `8964c26` | C1 done: live updates. `UpdatesHub` at /hubs/updates (login via the token in the address), `SignalRNotificationService`, `CaptureFinishedMessage` in the API description; tested over a real WebSocket |
+| 13t | (this) | `AddPlannrApiHandOffs` renamed `AddPlannrApiHandOffServices` (your choice) |
 
 ## What's left, in order
 

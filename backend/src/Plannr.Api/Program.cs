@@ -64,7 +64,7 @@ builder.Services.AddOpenApi(openApi =>
 
 // TODO(H6.3): turn the hand-offs on, once M4's SignalR notifier is
 // registered above it (the wiring needs it):
-//   builder.Services.AddPlannrApiHandOffs(builder.Configuration);
+//   builder.Services.AddPlannrApiHandOffServices(builder.Configuration);
 
 // What the AWS load balancer polls. Unhealthy (503) when MySQL can't be
 // reached, or is missing a migration (dotnet ef database update hasn't run),
