@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.Tokens;
+using Plannr.Api.Hubs;
 using Plannr.Api.Models;
 using Plannr.Api.Options;
 using Plannr.Api.Services;
@@ -63,9 +64,22 @@ public static class AccountServiceCollectionExtensions
                     ClockSkew = TimeSpan.FromSeconds(30),
                 };
 
-                // A missing or bad token answers in the same shape as every other failure.
                 jwt.Events = new JwtBearerEvents
                 {
+                    // A live connection can't send the usual header, so SignalR's client puts the
+                    // token in the address; it's only read there for the hub. (The request log
+                    // records paths only, so the token never reaches it.)
+                    OnMessageReceived = context =>
+                    {
+                        if (context.Request.Path.StartsWithSegments(UpdatesHub.Path)
+                            && context.Request.Query["access_token"] is { Count: > 0 } token)
+                        {
+                            context.Token = token;
+                        }
+
+                        return Task.CompletedTask;
+                    },
+                    // A missing or bad token answers in the same shape as every other failure.
                     OnChallenge = async context =>
                     {
                         context.HandleResponse();

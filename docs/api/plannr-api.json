@@ -584,6 +584,55 @@
           }
         }
       },
+      "CaptureFinishedMessage": {
+        "required": [
+          "captureId",
+          "status",
+          "cardId",
+          "failureMessage",
+          "failureReference"
+        ],
+        "type": "object",
+        "properties": {
+          "captureId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "status": {
+            "enum": [
+              "waiting",
+              "processing",
+              "done",
+              "failed"
+            ]
+          },
+          "cardId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "failureMessage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "failureReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CardField": {
         "enum": [
           "title",

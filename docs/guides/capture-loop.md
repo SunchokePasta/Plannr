@@ -30,6 +30,20 @@ notifications for a closed app (Expo, M7).
 
 **On the map:** §3 steps ⑬ and ⑭; §2 box 2e.
 
+**How it was built (13s):**
+- **A typed hub:** `UpdatesHub : Hub<IUpdatesClient>`, so sending is `CaptureFinished(message)`, a call the compiler checks. The app only listens; the hub has no methods of its own. It needs the login like every endpoint.
+- **The token in the address:** a WebSocket can't carry the `Authorization` header, so S4's JWT set-up also reads `?access_token=` (only for `/hubs/...`). The request log records paths only, so the token never reaches it.
+- **Addressed to a user:** `SubUserIdProvider` tells SignalR the user is the token's `sub`, so `Clients.User(id)` reaches every phone they're logged in on.
+- **`SignalRNotificationService`** sends `CaptureFinishedMessage` (capture id, status, card id, or the failure's message and reference). A closed app hears nothing, which isn't an error: the card is in the wishlist next time.
+- **SignalR's own JSON settings** get `PlannrJson`, so `status` is `"done"`, as the API writes it.
+- **The message is in the API description** (`LiveMessagesTransformer`), so the app's type for it is generated and drift-checked like the rest. The saved copy was updated (S6's check failed until it was, as designed).
+- **Tests** connect through a real WebSocket to the server in memory, with the token in the address as the app will: your app hears your capture, a failed one carries its message and reference, someone else's app hears nothing, and no login means no connection.
+
+**Known limits:**
+- **A connection outlives its token:** the login is checked when it opens. The app reconnects with a fresh token and closes the connection on logout (M5 notes).
+- **A closed app isn't told:** push notifications come in M7.
+- **Two copies of the server** (T2): a message from one copy can't reach a phone connected to the other. The fix is a shared relay, added with one line where SignalR is set up (`.AddStackExchangeRedis(...)`, with Redis on AWS); nothing else changes, since everything sends through the hub's context. One copy needs none.
+
 ## C2 · Switching the hand-offs on
 
 - **H6.3** (hand-offs guide): the server's `Program.cs` calls `AddPlannrApiHandOffs`, so the announcer, the worker nudger and `CaptureService` start running.
@@ -80,8 +94,8 @@ dotnet user-secrets set "Groq:ApiKey" "YOUR_GROQ_KEY" --project C:/Project/Plann
 
 `GuideChecklistTests` keeps this list and the `TODO(Cx.y)` markers (in `backend/` and `infra/`) in step. H6.3 is ticked in the hand-offs guide.
 
-- [ ] **C1.1** `UpdatesHub`
-- [ ] **C1.2** `SignalRNotificationService`
+- [x] **C1.1** `UpdatesHub`
+- [x] **C1.2** `SignalRNotificationService`
 - [ ] **C2.1** the secrets (after H6.3)
 - [ ] **C3.1** the capture shapes
 - [ ] **C3.2** `CapturesController`

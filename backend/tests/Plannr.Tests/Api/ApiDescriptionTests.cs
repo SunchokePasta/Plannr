@@ -104,6 +104,14 @@ public sealed class ApiDescriptionTests(ApiDescriptionServer server) : IClassFix
     }
 
     [Fact]
+    public void TheLiveMessage_IsDescribed_SoTheAppGetsItsTypeToo()
+    {
+        var message = server.Document["components"]!["schemas"]!["CaptureFinishedMessage"]!["properties"]!.AsObject().Select(p => p.Key);
+
+        Assert.Equal(new[] { "captureId", "cardId", "failureMessage", "failureReference", "status" }, message.Order());
+    }
+
+    [Fact]
     public async Task TheTryItPage_IsServedOnTheLaptop() =>
         Assert.Equal(HttpStatusCode.OK, (await server.Factory.CreateClient().GetAsync("/scalar/v1")).StatusCode);
 }

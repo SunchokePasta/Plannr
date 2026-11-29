@@ -57,8 +57,6 @@
     {"path": "backend/src/Plannr.Api/Controllers/GroupsController.cs", "kind": "stub", "milestone": "M7", "purpose": "Create, list, join by invite code, remove members."},
     {"path": "backend/src/Plannr.Api/Controllers/PlansController.cs", "kind": "stub", "milestone": "M7", "purpose": "Create a plan, respond yes/no, confirm a date.", "connects": ["backend/src/Plannr.Api/Services/PlanService.cs"]},
     {"path": "backend/src/Plannr.Api/Controllers/RemindersController.cs", "kind": "stub", "milestone": "T2", "purpose": "Should: POST /cards/{id}/reminders."},
-    {"path": "backend/src/Plannr.Api/Hubs/UpdatesHub.cs", "kind": "stub", "milestone": "M4", "purpose": "SignalR at /hubs/updates: CaptureCompleted, PlanCreated, ResponseAdded, PlanConfirmed."},
-    {"path": "backend/src/Plannr.Api/Notifications/SignalRNotificationService.cs", "kind": "stub", "milestone": "M4", "purpose": "INotificationService in the API: a hub message if the user's app is open, else an Expo push. The ResultAnnouncer calls it (D37).", "connects": ["backend/src/Plannr.Api/Hubs/UpdatesHub.cs", "backend/src/Plannr.Services/Services/ExpoPushClient.cs", "backend/src/Plannr.Api/HandOffs/ResultAnnouncer.cs"]},
     {"path": "backend/src/Plannr.Api/Contracts/CaptureContracts.cs", "kind": "stub", "milestone": "M4", "purpose": "Request/response shapes for /captures."},
     {"path": "backend/src/Plannr.Api/Contracts/GroupContracts.cs", "kind": "stub", "milestone": "M7", "purpose": "Request/response shapes for /groups."},
     {"path": "backend/src/Plannr.Api/Contracts/PlanContracts.cs", "kind": "stub", "milestone": "M7", "purpose": "Request/response shapes for /plans."},

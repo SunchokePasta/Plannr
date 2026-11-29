@@ -1,4 +1,24 @@
-// PLANNED (M4): SignalR at /hubs/updates: CaptureCompleted, PlanCreated, ResponseAdded, PlanConfirmed.
-// TODO(C1.1): the hub, needing the login (the token can come in the address, for live connections),
-//  with messages addressed to a user (the token's "sub").
-// Tracked in docs/structure.json; remove this header and the entry when it's built.
+using Microsoft.AspNetCore.SignalR;
+using Plannr.Api.Contracts;
+
+namespace Plannr.Api.Hubs;
+
+/// <summary>
+/// The messages the server can send to an open app, written as an interface
+/// so sending one is a call the compiler checks rather than a name in quotes.
+/// M7 adds the plan messages (a new plan, an answer, a confirmed date).
+/// </summary>
+public interface IUpdatesClient
+{
+    Task CaptureFinished(CaptureFinishedMessage message);
+}
+
+/// <summary>
+/// The live connection an open app keeps (§3 ⑭). It needs the login, like
+/// every endpoint; the app only listens, so it has no methods of its own.
+/// Messages are addressed to a user, so every phone they're logged in on hears.
+/// </summary>
+public sealed class UpdatesHub : Hub<IUpdatesClient>
+{
+    public const string Path = "/hubs/updates";
+}

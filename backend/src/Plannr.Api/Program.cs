@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Plannr.Api.Accounts;
+using Plannr.Api.Hubs;
 using Plannr.Api.Middleware;
 using Plannr.Api.Models;
 using Plannr.Api.OpenApi;
@@ -47,6 +48,9 @@ builder.Services.AddPlannrData(builder.Configuration);
 // server here.
 builder.Services.AddPlannrAccounts(builder.Configuration);
 
+// The live connection an open app keeps, and the notifier the announcer uses (C1).
+builder.Services.AddPlannrLiveUpdates();
+
 // The API description (S6): what the phone app's client is generated from,
 // saved in docs/api/plannr-api.json. Its generator reads the minimal-API JSON
 // settings rather than the controllers', so enums are names there too.
@@ -55,6 +59,7 @@ builder.Services.AddOpenApi(openApi =>
 {
     openApi.AddDocumentTransformer<LoginTransformer>();
     openApi.AddOperationTransformer<LoginTransformer>();
+    openApi.AddDocumentTransformer<LiveMessagesTransformer>();
 });
 
 // TODO(H6.3): turn the hand-offs on, once M4's SignalR notifier is
@@ -93,6 +98,7 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference().AllowAnonymous();
 }
 app.MapControllers();
+app.MapHub<UpdatesHub>(UpdatesHub.Path);
 
 app.Run();
 
