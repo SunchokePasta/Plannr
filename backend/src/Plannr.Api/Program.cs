@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Plannr.Api.Accounts;
+using Plannr.Api.HandOffs;
 using Plannr.Api.Hubs;
 using Plannr.Api.Middleware;
 using Plannr.Api.Models;
@@ -62,9 +63,10 @@ builder.Services.AddOpenApi(openApi =>
     openApi.AddDocumentTransformer<LiveMessagesTransformer>();
 });
 
-// TODO(H6.3): turn the hand-offs on, once M4's SignalR notifier is
-// registered above it (the wiring needs it):
-//   builder.Services.AddPlannrApiHandOffServices(builder.Configuration);
+// The hand-offs (D37): the announcer, the worker nudger and the capture
+// service. Needs the repositories, the accounts and the notifier above it; a
+// missing HandOffs:Secret stops the server here.
+builder.Services.AddPlannrApiHandOffServices(builder.Configuration);
 
 // What the AWS load balancer polls. Unhealthy (503) when MySQL can't be
 // reached, or is missing a migration (dotnet ef database update hasn't run),

@@ -10,7 +10,7 @@ resume from here if the chat's context runs out. Choices to review:
 is in its final projects (11a-11f), and the hand-off skeleton is in place for
 you to fill in (12a-12c). All pushed to `github.com/SunchokePasta/Plannr`
 (public); CI is green: build → unit tests → integration tests → deploy
-placeholder. 424 unit tests pass (M3 is done, S1-S6; M4 is under way, C1 done, see `guides/capture-loop.md`; H6.3 is built in its C2), 56 database tests pass against the local MySQL80, plus
+placeholder. 427 unit tests pass (M3 is done, S1-S6; every hand-off TODO is done; M4 is under way, C1-C2 done, see `guides/capture-loop.md`), 56 database tests pass against the local MySQL80, plus
 the real-Chromium tests. The data pool (M2) hasn't started. The rest of the
 project is laid out as placeholders (`PLANNED` stubs) tracked by `structure.json`.
 
@@ -88,7 +88,8 @@ are the spec's own; submission times are from the module page (10 Nov).
 | 13q | `312d575` | Docker moves to just before M5 (M4's last group, C6); what it will change is listed in D38 and noted at each place it touches |
 | 13r | `c15d2ac` | M4 begins: `docs/guides/capture-loop.md` (groups C1-C6, your part), `TODO(Cx.y)` markers including the end-to-end test's placeholder, the checklist test covering the new guide, `backend/tests` and `infra/`; D58 |
 | 13s | `8964c26` | C1 done: live updates. `UpdatesHub` at /hubs/updates (login via the token in the address), `SignalRNotificationService`, `CaptureFinishedMessage` in the API description; tested over a real WebSocket |
-| 13t | (this) | `AddPlannrApiHandOffs` renamed `AddPlannrApiHandOffServices` (your choice) |
+| 13t | `f722607` | `AddPlannrApiHandOffs` renamed `AddPlannrApiHandOffServices` (your choice) |
+| 13u | (this) | C2 done: the hand-offs switched on (H6.3), the shared secret in both programs, test servers leave the announcer out; checked live: both programs ran with your secrets and the worker's claim was accepted |
 
 ## What's left, in order
 

@@ -51,6 +51,13 @@ notifications for a closed app (Expo, M7).
 
 **On the map:** §4.
 
+**How it was built (13u):**
+- **H6.3:** the server's `Program.cs` calls `AddPlannrApiHandOffServices` (renamed from `...HandOffs` at your request, 13t) after the repositories, the accounts and C1's notifier. A missing `HandOffs:Secret` stops the server starting.
+- **The shared secret** was made by a one-off Python command (32 random bytes from `secrets`), saved straight into both programs' user-secrets and cleared, never shown or kept anywhere else; a check confirmed both copies match. You set the worker's Groq key.
+- **Test servers leave the announcer's loop out** (`PlannrApiFactory`, unless a test asks for it), since it starts by itself with the server and would log failed rounds with no database, or mark captures as told that another test is checking. Its work is tested directly in the hand-off tests; C5 runs it for real. The factory also supplies a test hand-off secret.
+- **Tests:** the real server starts with the hand-offs on (in Development .NET checks every registration at start-up), the notifier is C1's and the nudger the real one; test servers don't run the announcer; no secret, no server.
+- **A real check with your secrets:** both programs started on the laptop; the server's `/health` answered 200, the worker's claim was accepted (204, nothing waiting), and a wake call without the secret was refused (401).
+
 ## C3 · Accepting shared links
 
 - **C3.1 the shapes** (`CaptureContracts`): the link in, a capture's status out.
@@ -96,7 +103,7 @@ dotnet user-secrets set "Groq:ApiKey" "YOUR_GROQ_KEY" --project C:/Project/Plann
 
 - [x] **C1.1** `UpdatesHub`
 - [x] **C1.2** `SignalRNotificationService`
-- [ ] **C2.1** the secrets (after H6.3)
+- [x] **C2.1** the secrets (after H6.3)
 - [ ] **C3.1** the capture shapes
 - [ ] **C3.2** `CapturesController`
 - [ ] **C4.1** `HostRateLimiter`

@@ -220,6 +220,8 @@ dotnet user-secrets set "HandOffs:Secret" "<the value>" --project backend/src/Pl
 - The tests build both set-ups in strict mode (`ValidateOnBuild`, `ValidateScopes`), which fails on a missing registration or a singleton holding a scoped service. The API's test uses stand-ins for the repositories and the notifier until M3 and M4.
 - H6.3 waits: calling `AddPlannrApiHandOffServices` from the API's `Program.cs` now would stop it starting, because nothing registers the repositories (M3) or the notifier (M4) yet.
 
+**How it was built (13u, H6.3, in M4's C2):** the server's `Program.cs` calls `AddPlannrApiHandOffServices` after the repositories, the accounts and C1's notifier, so the announcer, the nudger and `CaptureService` run, and the `/internal` endpoints work. Every hand-off TODO is now done.
+
 ## H7 · The MySQL claim (with M3)
 
 - **H7.1 the claim, in one atomic step.** Two workers asking at the same moment must never get the same capture. Built in 13m (server guide, S3) with EF methods only, no SQL (D52): **look, then take it only if it's still free.**
@@ -262,6 +264,6 @@ dotnet user-secrets set "HandOffs:Secret" "<the value>" --project backend/src/Pl
 - [x] **H5.3** one round of announcements
 - [x] **H6.1** the worker's wiring
 - [x] **H6.2** the API's wiring
-- [ ] **H6.3** the API's `Program.cs` line (after M3 and M4)
+- [x] **H6.3** the API's `Program.cs` line (after M3 and M4)
 - [x] **H7.1** the MySQL claim (with M3)
 - [x] **H7.2** the indexes (with M3)
