@@ -81,7 +81,7 @@
     {"path": "mobile/app/card/[id]/edit.tsx", "kind": "stub", "milestone": "M5", "purpose": "Edit a card; saving a field clears its flag."},
     {"path": "mobile/app/join/[code].tsx", "kind": "stub", "milestone": "M7", "purpose": "Deep link plannr://join/{code}: join a group from an invite."},
     {"path": "mobile/src/api/client.ts", "kind": "stub", "milestone": "M5", "purpose": "Typed API client plus TanStack Query hooks.", "connects": ["mobile/src/api/schema.d.ts", "mobile/src/api/ApiError.ts", "mobile/src/auth/session.ts"]},
-    {"path": "mobile/src/api/schema.d.ts", "kind": "generated", "milestone": "M5", "purpose": "openapi-typescript output from the API's OpenAPI document, so C# and app types never drift."},
+    {"path": "mobile/src/api/schema.d.ts", "kind": "generated", "milestone": "M5", "purpose": "openapi-typescript output from the saved API description, docs/api/plannr-api.json (S6), so C# and app types never drift."},
     {"path": "mobile/src/api/ApiError.ts", "kind": "stub", "milestone": "M5", "purpose": "The app's one error type: reads ApiErrorResponse {message, reference, status}; shows the message and reference.", "connects": ["backend/src/Plannr.Api/Models/ApiErrorResponse.cs"]},
     {"path": "mobile/src/diagnostics/errorReference.ts", "kind": "stub", "milestone": "M5", "purpose": "References minted on the phone (program code 04); TypeScript copy of the code table.", "connects": ["backend/src/Plannr.Services/Diagnostics/ErrorReference.cs"]},
     {"path": "mobile/src/auth/session.ts", "kind": "stub", "milestone": "M5", "purpose": "JWT kept in expo-secure-store; refresh on 401."},

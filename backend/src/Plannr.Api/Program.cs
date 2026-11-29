@@ -1,11 +1,14 @@
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Plannr.Api.Accounts;
 using Plannr.Api.Middleware;
 using Plannr.Api.Models;
+using Plannr.Api.OpenApi;
 using Plannr.Data;
 using Plannr.Data.DependencyInjection;
 using Plannr.Services.Diagnostics;
 using Plannr.Services.DTOs;
+using Scalar.AspNetCore;
 using Serilog;
 
 // First, before anything can fail: every reference this process mints
@@ -20,11 +23,12 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Host.UseSerilog((_, configuration) => configuration
     .UsePlannrDefaults(Path.Combine(builder.Environment.ContentRootPath, "logs")));
 
-// Enums as names, the same as the worker's Refit client writes them (PlannrJson).
+// Every answer is JSON. Enums as names, the same as the worker's Refit client
+// writes them (PlannrJson).
 // A request that fails its checks ([Required], [EmailAddress] ...) answers in
 // the ApiErrorResponse shape too, with the first of our own messages; a
 // malformed body's parser message is never shown.
-builder.Services.AddControllers()
+builder.Services.AddControllers(mvc => mvc.Filters.Add(new ProducesAttribute("application/json")))
     .AddJsonOptions(json => PlannrJson.Configure(json.JsonSerializerOptions))
     .ConfigureApiBehaviorOptions(api => api.InvalidModelStateResponseFactory = context =>
         ApiErrors.Result(StatusCodes.Status400BadRequest,
@@ -43,7 +47,15 @@ builder.Services.AddPlannrData(builder.Configuration);
 // server here.
 builder.Services.AddPlannrAccounts(builder.Configuration);
 
-// TODO(S6.1): the OpenAPI document the phone app's client is generated from.
+// The API description (S6): what the phone app's client is generated from,
+// saved in docs/api/plannr-api.json. Its generator reads the minimal-API JSON
+// settings rather than the controllers', so enums are names there too.
+builder.Services.ConfigureHttpJsonOptions(json => PlannrJson.Configure(json.SerializerOptions));
+builder.Services.AddOpenApi(openApi =>
+{
+    openApi.AddDocumentTransformer<LoginTransformer>();
+    openApi.AddOperationTransformer<LoginTransformer>();
+});
 
 // TODO(H6.3): turn the hand-offs on, once M4's SignalR notifier is
 // registered above it (the wiring needs it):
@@ -72,6 +84,14 @@ app.UseAuthorization();
 
 // The load balancer has no login.
 app.MapHealthChecks("/health").AllowAnonymous();
+
+// On the laptop only: the description at /openapi/v1.json, and a page at
+// /scalar to try the API from a browser.
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi().AllowAnonymous();
+    app.MapScalarApiReference().AllowAnonymous();
+}
 app.MapControllers();
 
 app.Run();

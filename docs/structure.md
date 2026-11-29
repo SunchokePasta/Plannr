@@ -61,7 +61,7 @@ backend/                          .NET 10 solution (Plannr.slnx, global.json, Di
       Migrations/                 ● InitialCreate (S2), AddRefreshTokens (S4), made and applied with dotnet ef (backend/dotnet-tools.json)
       Options/ DependencyInjection/ ● DatabaseOptions · AddPlannrData (S1)
     Plannr.Api/                   ● exception middleware, /health (MySQL reachable, no missing migration), HandOffOptions   ● CaptureService, WorkerNudger, the claim and result endpoints, ResultAnnouncer (H3, H5), the wiring (H6.2)   ◐ the Program.cs switch-on (TODO H6.3, after M3 and M4)
-                                  ● accounts: Identity, /auth (register, login, refresh, logout), GET /me, JWTs, logged in by default (S4)   ● cards: wishlist, get, edit (PUT), delete; 404/403/409 answers (S5)   ◐ OpenAPI (TODO S6)   ○ captures endpoint, Hubs/, SignalR notifier [M4] · groups, plans [M7]
+                                  ● accounts: Identity, /auth (register, login, refresh, logout), GET /me, JWTs, logged in by default (S4)   ● cards: wishlist, get, edit (PUT), delete; 404/403/409 answers (S5)   ● the API description (OpenAPI) and, on the laptop, Scalar's try-it page (S6)   ○ captures endpoint, Hubs/, SignalR notifier [M4] · groups, plans [M7]
     Plannr.Worker/                second program: ● Controllers/WakeController, the job loop, CaptureJobProcessor (H4), the wiring (H6.1)   ○ reminders [T2]
     Plannr.Eval/                  ● extract, models   ○ snapshot, score, DataPool/ [M2]
   tests/
@@ -76,6 +76,7 @@ mobile/                           Expo app (React Native, TypeScript), Android f
 infra/                            ○ docker-compose.yml [M3] · docker/api, worker Dockerfiles [M4] · aws/README.md [T2]
 data-pool/                        ○ README.md [M2]: the labelled data pool (where snapshots live is an open question)
 docs/                             ● progress.md, decisions.md, structure.md (this), structure.json
+  api/plannr-api.json             ● the saved API description the app's client is generated from (S6), checked by a unit test
   architecture-page.html          ● the published architecture page (kept in step with architecture.md by hand)
   plan/                           ● gantt.py draws the Gantt chart (svg, png, pdf) and the plan page from one table
   testing/                        ● card-creation-testing.md: how card creation has been tested; capture.py retakes its screenshots

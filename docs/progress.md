@@ -10,7 +10,7 @@ resume from here if the chat's context runs out. Choices to review:
 is in its final projects (11a-11f), and the hand-off skeleton is in place for
 you to fill in (12a-12c). All pushed to `github.com/SunchokePasta/Plannr`
 (public); CI is green: build → unit tests → integration tests → deploy
-placeholder. 415 unit tests pass (every hand-off TODO but H6.3 is done, and it waits on M4; M3 is under way, S1-S5 done, see `guides/server.md`), 52 database tests pass against the local MySQL80, plus
+placeholder. 421 unit tests pass (every hand-off TODO but H6.3 is done, and it waits on M4; M3 is done, S1-S6, see `guides/server.md`), 52 database tests pass against the local MySQL80, plus
 the real-Chromium tests. The data pool (M2) hasn't started. The rest of the
 project is laid out as placeholders (`PLANNED` stubs) tracked by `structure.json`.
 
@@ -83,7 +83,8 @@ are the spec's own; submission times are from the module page (10 Nov).
 | 13l | `2d2f7b1` | S2 and H7.2 done: the cards, flags and captures tables (one link, on the card: D50; UK times; limits; how each card was made), the first migration (applied to your `plannr`), migrations by command and checked by `/health` (D51); 8 database tests pass |
 | 13m | `7e7dab0` | S3 and H7.1 done: `CardRepository` and `CaptureRepository` on MySQL, the claim with EF methods only (D52), clearer method names (D53), issue #41 fixed; 27 database tests pass, including two claims racing and two copies of a result at once |
 | 13n | `9dcde6a` | S4 done: accounts on Identity, sign-up/login/refresh/logout, `GET /me`, JWT access tokens and single-use refresh tokens (migration AddRefreshTokens, applied), every endpoint closed unless marked open (D54); your local signing key set; 41 database tests pass |
-| 13o | (this) | S5 done: the card endpoints (wishlist, get, whole-screen edit with ticked flags, repeatable delete; D56), 404/403/409 from the error middleware; M7's sharing design noted (D55); 52 database tests pass |
+| 13o | `f0b6aaa` | S5 done: the card endpoints (wishlist, get, whole-screen edit with ticked flags, repeatable delete; D56), 404/403/409 from the error middleware; M7's sharing design noted (D55); 52 database tests pass |
+| 13p | (this) | S6 done, so M3 is complete: the API description (OpenAPI 3.1) with the Bearer login, every answer declared, a saved copy in `docs/api/plannr-api.json` checked by a unit test, and Scalar's try-it page on the laptop (D57) |
 
 ## What's left, in order
 

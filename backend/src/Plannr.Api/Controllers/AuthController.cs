@@ -20,6 +20,9 @@ public sealed class AuthController(UserManager<PlannrUser> users, SignInManager<
 
     /// <summary>Makes the account and logs you straight in.</summary>
     [HttpPost("register")]
+    [ProducesResponseType<TokenResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<TokenResponse>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken)
     {
         var user = new PlannrUser { UserName = request.Email, Email = request.Email, DisplayName = request.DisplayName.Trim() };
@@ -35,6 +38,10 @@ public sealed class AuthController(UserManager<PlannrUser> users, SignInManager<
     }
 
     [HttpPost("login")]
+    [ProducesResponseType<TokenResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<TokenResponse>> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
     {
         // An unknown email and a wrong password get the same answer, so login can't tell anyone who has an account.
@@ -55,6 +62,9 @@ public sealed class AuthController(UserManager<PlannrUser> users, SignInManager<
 
     /// <summary>Swaps a refresh token (used once) for a new pair.</summary>
     [HttpPost("refresh")]
+    [ProducesResponseType<TokenResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<TokenResponse>> RefreshAsync(RefreshRequest request, CancellationToken cancellationToken) =>
         await _tokens.RefreshTokensAsync(request.RefreshToken, cancellationToken) is { } fresh
             ? fresh
@@ -62,6 +72,8 @@ public sealed class AuthController(UserManager<PlannrUser> users, SignInManager<
 
     /// <summary>Logs this device out: its refresh token stops working. Works with an expired access token too.</summary>
     [HttpPost("logout")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> LogoutAsync(RefreshRequest request, CancellationToken cancellationToken)
     {
         await _tokens.RevokeRefreshTokenAsync(request.RefreshToken, cancellationToken);

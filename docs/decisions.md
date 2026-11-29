@@ -289,3 +289,8 @@ Unit tests should never reach the internet. One did once, by accident (D17: a te
 - **Why:** with only-the-changes, a missing field and a cleared one look the same in JSON; a flagged value that's actually right needs a way to be cleared without retyping it; a retried delete after a dropped connection shouldn't show an error for something that worked; one place turns "below the controller" outcomes into answers.
 - **Cost:** two phones editing one card at once: the last save wins.
 - **Undo:** a `PATCH` with a "fields to clear" list; drop `CheckedFields`; make a missing card's delete a 404.
+
+## D57 · The API description: .NET's OpenAPI, a checked saved copy, Scalar on the laptop · agreed (29 Nov)
+- **What:** the server's own OpenAPI support writes the description; `LoginTransformer` adds the Bearer login and which endpoints need it; every answer is declared and JSON-only. A copy is saved in `docs/api/plannr-api.json` and a unit test fails when it's out of date (rewritten with `PLANNR_UPDATE_API_DESCRIPTION=1`). The description and Scalar's try-it page are served in Development only.
+- **Why:** the app's client is generated from the copy (M5), so the chain server code, then document, then app types is generated or checked at every link, and drift fails a build instead of reaching the phone. A test rather than build-time generation, because building the document starts the server, which won't start without a database address and a signing key. Scalar lets you use the API from a browser before the app exists.
+- **Undo:** remove `AddOpenApi`, the transformer and the test; drop Scalar's package and its two lines.

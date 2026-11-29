@@ -303,6 +303,14 @@ program to secure and one set of rules for changing a capture. Inside the
 server, the endpoints go through the Data library's repositories, one per
 table, rather than writing queries of their own.
 
+**How the phone app knows the server's endpoints:** the server describes
+every endpoint the app may call (what it takes, what it answers, which
+need a login) in an OpenAPI document, saved as `docs/api/plannr-api.json`.
+The app's request code is generated from that copy (M5), and a unit test
+fails if the copy no longer matches the server, so the two can't drift
+apart without the build noticing. The worker doesn't need it: it shares the
+server's C# message classes directly (S6, D57).
+
 ## §6 · Which part may use which
 
 Arrows point at the code being used. `ArchitectureTests` fails the build
@@ -480,7 +488,9 @@ flowchart LR
 
 Each stage runs only if the one before passed; the browser and database
 tests run side by side. They run on a fresh Ubuntu 24.04 machine each time,
-and the database tests get a MySQL that's thrown away afterwards.
+and the database tests get a MySQL that's thrown away afterwards. The unit
+tests include the API description check: an endpoint that changed without
+its saved description (§5) fails them.
 
 ## §11 · Measuring how accurate extraction is
 

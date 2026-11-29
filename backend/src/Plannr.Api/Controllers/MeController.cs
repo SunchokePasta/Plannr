@@ -15,6 +15,7 @@ public sealed class MeController(UserManager<PlannrUser> users) : ControllerBase
     private readonly UserManager<PlannrUser> _users = users;
 
     [HttpGet]
+    [ProducesResponseType<MeResponse>(StatusCodes.Status200OK)]
     public async Task<ActionResult<MeResponse>> GetMeAsync()
     {
         // A valid token for an account that's since been deleted.

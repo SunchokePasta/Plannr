@@ -1,5 +1,7 @@
 # Building the server and database (M3)
 
+**Done (13i-13p):** S1-S6, with H7.1 and H7.2. What's left of M3's area is H6.3 (turning the hand-offs on), which waits for M4's notifier.
+
 Milestone 3 gives the server (`Plannr.Api`) a real MySQL database and user
 accounts. When it's done, you can sign up, log in and list, view, edit or
 delete your own cards. The hand-offs (`guides/hand-offs.md`) already talk
@@ -116,9 +118,19 @@ starts reporting whether MySQL can be reached. No Plannr tables yet (S2).
 
 ## S6 · The API description (OpenAPI)
 
-- **S6.1** the server publishes a machine-readable list of its endpoints, their request and response shapes and how to log in, and a copy is saved in the repository. M5 generates the phone app's client from that copy. *Your note: explain why and how the generated client stops the app and the server drifting apart.*
+- **S6.1** the server publishes a machine-readable list of its endpoints, their request and response shapes and how to log in, and a copy is saved in the repository (`docs/api/plannr-api.json`). M5 generates the phone app's client from that copy.
 
-**On the map:** not on it yet; added when this is built.
+**Why it stops drift** (your note): every link in the chain is generated or checked. The document is made *from* the server's code; a unit test fails if the saved copy no longer matches it; and in M5 the app's TypeScript types are made from the copy, so a renamed field turns every app line still using the old name into a compile error, instead of a blank on the phone.
+
+**On the map:** §5 (what joins the server to the app) and §10 (the check in the unit tests).
+
+**How it was built (13p):**
+- .NET's own OpenAPI support (`AddOpenApi`, OpenAPI 3.1) writes the document from the controllers. One class, `LoginTransformer`, adds what .NET can't see: once for the whole document it defines the Bearer login and drops this machine's address; once per endpoint it marks every endpoint that isn't `[AllowAnonymous]` as needing the login, with its 401 (in the `ApiErrorResponse` shape).
+- Each endpoint declares its answers (`[ProducesResponseType]`): register can be 409, login 401 or 429, a card 404, an edit 400 or 404. Every answer is JSON only.
+- Enums are written as the server sends them, camelCase (`"price"`): the document's generator reads the minimal-API JSON settings, so `PlannrJson` is applied there too.
+- The hand-off endpoints stay out (`[ApiExplorerSettings(IgnoreApi = true)]`): the worker shares the C# message classes and has its contract tests.
+- The saved copy is checked by a unit test rather than written at build time: building the document starts the server, which needs a database address and a signing key that CI's build job doesn't have; the test supplies both. To update it after changing an endpoint, see "Your part" below.
+- On the laptop only (Development): the document at `/openapi/v1.json` and Scalar's page at `/scalar/v1` (Scalar 2.21.0, the newest release over two weeks old).
 
 ---
 
@@ -151,6 +163,17 @@ The tests read the same setting and swap the database name to `plannr_test`, so 
    ```
    A new key logs everyone out (their tokens were signed with the old one).
 
+**Trying the API in your browser:** start the server, from the repository root:
+```bash
+dotnet run --project backend/src/Plannr.Api
+```
+then open http://localhost:5043/scalar/v1. Sign up under `/api/v1/auth/register`, copy the `accessToken` from the answer into the page's Bearer box, and the card endpoints work as you. (There are no cards until the worker makes some, from M4.)
+
+**After changing an endpoint,** rewrite the saved description (from any folder, in PowerShell) and commit it with the change:
+```powershell
+$env:PLANNR_UPDATE_API_DESCRIPTION = "1"; dotnet test C:/Project/Plannr/backend --filter TheSavedApiDescription_MatchesTheServer; Remove-Item Env:PLANNR_UPDATE_API_DESCRIPTION
+```
+
 **When the tables change** (a new migration in `Plannr.Data/Migrations/`), bring your database up to date, from `backend/`:
 ```bash
 dotnet ef database update --project src/Plannr.Data --startup-project src/Plannr.Api
@@ -176,4 +199,4 @@ Until then the server's `/health` says Unhealthy. Making a migration after chang
 - [x] **S5.1** the card shapes
 - [x] **S5.2** `CardsController`
 - [x] **S5.3** the 404, 403 and 409 branches
-- [ ] **S6.1** the API description
+- [x] **S6.1** the API description

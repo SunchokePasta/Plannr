@@ -315,6 +315,7 @@ flowchart TB
 </script></div>
 <p><strong>Why scraping is its own library:</strong> the browser code is large (about 130 MB with its driver) and the server never opens a web page. Kept in a library that <strong>only the worker and Eval use</strong>, the server stays small and quick to deploy, and <strong>can't</strong> run browser code even by mistake, so a crashed browser can never take the server down.</p>
 <p><strong>Why the database is its own library, used only by the server:</strong> the worker can't open a database connection even by mistake, so there's one program to secure and one set of rules for changing a capture. Inside the server, the endpoints go through the Data library's repositories, one per table, rather than writing queries of their own.</p>
+<p><strong>How the phone app knows the server's endpoints:</strong> the server describes every endpoint the app may call (what it takes, what it answers, which need a login) in an OpenAPI document, saved as <code>docs/api/plannr-api.json</code>. The app's request code is generated from that copy (M5), and a unit test fails if the copy no longer matches the server, so the two can't drift apart without the build noticing. The worker doesn't need it: it shares the server's C# message classes directly (S6, D57).</p>
 </section>
 <section id="s6"><h2><span class="sec">§6</span> Which part may use which</h2>
 <p>Arrows point at the code being used. <code>ArchitectureTests</code> fails the build on any other arrow, and on network calls in the Services library anywhere but its <code>APIs/</code> folder (D41, D42).</p>
@@ -440,7 +441,7 @@ flowchart LR
   integ -->|"if both pass, on main only"| deploy["Deploy step<br/>a placeholder"]
   dbt --> deploy
 </script></div>
-<p>Each stage runs only if the one before passed; the browser and database tests run side by side. They run on a fresh Ubuntu 24.04 machine each time, and the database tests get a MySQL that's thrown away afterwards.</p>
+<p>Each stage runs only if the one before passed; the browser and database tests run side by side. They run on a fresh Ubuntu 24.04 machine each time, and the database tests get a MySQL that's thrown away afterwards. The unit tests include the API description check: an endpoint that changed without its saved description (§5) fails them.</p>
 </section>
 <section id="s11"><h2><span class="sec">§11</span> Measuring how accurate extraction is</h2>
 <div class="diagram"><script type="text/plain" class="diagram-src">

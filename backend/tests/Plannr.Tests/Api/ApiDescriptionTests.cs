@@ -1,0 +1,109 @@
+using System.Net;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Plannr.Services.Diagnostics;
+using Plannr.Tests.Diagnostics;
+
+namespace Plannr.Tests.Api;
+
+/// <summary>The real server, started once, and the API description it serves (no database needed).</summary>
+public sealed class ApiDescriptionServer : IAsyncLifetime
+{
+    public PlannrApiFactory Factory { get; } = new();
+
+    public JsonNode Document { get; private set; } = null!;
+
+    public async Task InitializeAsync() =>
+        Document = JsonNode.Parse(await Factory.CreateClient().GetStringAsync("/openapi/v1.json"))!;
+
+    public async Task DisposeAsync()
+    {
+        await Factory.DisposeAsync();
+        ErrorReference.Reset();
+    }
+}
+
+/// <summary>
+/// S6: the API description the phone app's client is generated from. The
+/// first test is the drift check: the copy saved in the repository must match
+/// what the server describes now.
+/// </summary>
+[Collection(ErrorReferenceCollection.Name)]
+public sealed class ApiDescriptionTests(ApiDescriptionServer server) : IClassFixture<ApiDescriptionServer>
+{
+    private const string SavedPath = "docs/api/plannr-api.json";
+
+    /// <summary>Set to 1 to rewrite the saved copy from the server instead of comparing (docs/guides/server.md, S6).</summary>
+    private const string UpdateSwitch = "PLANNR_UPDATE_API_DESCRIPTION";
+
+    private JsonNode Paths => server.Document["paths"]!;
+
+    private static string SavedFile()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!Directory.Exists(Path.Combine(directory.FullName, "docs", "guides")))
+        {
+            directory = directory.Parent ?? throw new InvalidOperationException($"docs/ not found above {AppContext.BaseDirectory}.");
+        }
+
+        return Path.Combine(directory.FullName, SavedPath.Replace('/', Path.DirectorySeparatorChar));
+    }
+
+    [Fact]
+    public void TheSavedApiDescription_MatchesTheServer()
+    {
+        var file = SavedFile();
+        if (Environment.GetEnvironmentVariable(UpdateSwitch) == "1")
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, server.Document.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n");
+            return;
+        }
+
+        Assert.True(File.Exists(file) && JsonNode.DeepEquals(JsonNode.Parse(File.ReadAllText(file)), server.Document),
+            $"The API changed, so {SavedPath} is out of date. Update it with {UpdateSwitch}=1 (docs/guides/server.md, S6), and commit it with the change.");
+    }
+
+    [Fact]
+    public void ItDescribesTheAppsEndpoints_AndNoneOfTheHandOffs()
+    {
+        var paths = Paths.AsObject().Select(p => p.Key).ToList();
+
+        Assert.Equal(
+            new[] { "/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/refresh", "/api/v1/auth/register", "/api/v1/cards", "/api/v1/cards/{cardId}", "/api/v1/me" },
+            paths.Order());
+        Assert.DoesNotContain(paths, p => p.StartsWith("/internal", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void CardsAndMe_NeedTheLogin_AndSignUpDoesnt()
+    {
+        Assert.NotNull(Paths["/api/v1/cards"]!["get"]!["security"]);
+        Assert.NotNull(Paths["/api/v1/me"]!["get"]!["security"]);
+        Assert.NotNull(Paths["/api/v1/cards"]!["get"]!["responses"]!["401"]);
+        Assert.Null(Paths["/api/v1/auth/register"]!["post"]!["security"]);
+        Assert.Equal("bearer", (string?)server.Document["components"]!["securitySchemes"]!["Bearer"]!["scheme"]);
+    }
+
+    [Fact]
+    public void Enums_AreNames_AsTheServerSendsThem()
+    {
+        var cardField = server.Document["components"]!["schemas"]!["CardField"]!["enum"]!.AsArray().Select(v => (string?)v).ToList();
+
+        // camelCase, as PlannrJson writes them: "price", not "Price" or 5.
+        Assert.Contains("price", cardField);
+        Assert.Contains("title", cardField);
+    }
+
+    [Fact]
+    public void GettingACard_DocumentsItsNotFound()
+    {
+        var notFound = Paths["/api/v1/cards/{cardId}"]!["get"]!["responses"]!["404"]!["content"]!["application/json"]!["schema"]!;
+
+        Assert.EndsWith("ApiErrorResponse", (string?)notFound["$ref"]);
+    }
+
+    [Fact]
+    public async Task TheTryItPage_IsServedOnTheLaptop() =>
+        Assert.Equal(HttpStatusCode.OK, (await server.Factory.CreateClient().GetAsync("/scalar/v1")).StatusCode);
+}
