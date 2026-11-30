@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using Plannr.Scraping.Retrieval;
 
 namespace Plannr.Tests.Retrieval;
@@ -39,11 +40,40 @@ public sealed class PublicAddressGuardTests
     [Fact]
     public async Task ConnectAsync_RefusesLoopbackBeforeConnecting()
     {
-        using var handler = new SocketsHttpHandler { ConnectCallback = PublicAddressGuard.ConnectAsync, UseProxy = false };
+        using var handler = new SocketsHttpHandler { ConnectCallback = new PublicAddressGuard(new DnsHostResolver()).ConnectAsync, UseProxy = false };
         using var client = new HttpClient(handler);
 
         // Port 1 would refuse the connection anyway; the guard must stop it first.
         var exception = await Assert.ThrowsAsync<HttpRequestException>(() => client.GetAsync("http://127.0.0.1:1/"));
+
+        Assert.IsType<BlockedAddressException>(exception.InnerException);
+    }
+
+    /// <summary>DNS answers the test chooses, with no network (C4.3).</summary>
+    private sealed class StandInResolver(params string[] addresses) : IHostResolver
+    {
+        public Task<IPAddress[]> GetHostAddressesAsync(string host, CancellationToken cancellationToken = default) =>
+            addresses.Length == 0
+                ? throw new SocketException((int)SocketError.HostNotFound)
+                : Task.FromResult(addresses.Select(IPAddress.Parse).ToArray());
+    }
+
+    [Theory]
+    [InlineData(false, "10.0.0.5")]
+    [InlineData(false, "93.184.216.34", "192.168.1.20")]
+    [InlineData(true, "93.184.216.34")]
+    [InlineData(true)]
+    public async Task TheBrowsersCheck_FollowsWhatTheNamePointsTo(bool allowed, params string[] addresses) =>
+        Assert.Equal(allowed, await new PublicAddressGuard(new StandInResolver(addresses)).IsPublicHostAsync(new Uri("https://site.test/"), CancellationToken.None));
+
+    [Fact]
+    public async Task ANameThatPointsSomewherePrivate_IsRefusedBeforeConnecting()
+    {
+        var guard = new PublicAddressGuard(new StandInResolver("10.0.0.5"));
+        using var handler = new SocketsHttpHandler { ConnectCallback = guard.ConnectAsync, UseProxy = false };
+        using var client = new HttpClient(handler);
+
+        var exception = await Assert.ThrowsAsync<HttpRequestException>(() => client.GetAsync("http://looks-innocent.test/"));
 
         Assert.IsType<BlockedAddressException>(exception.InnerException);
     }

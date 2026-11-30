@@ -49,6 +49,8 @@ public sealed class FixturePipelineTests
             new FixtureFetcher(),
             new HtmlContentParser(retrievalOptions, NullLogger<HtmlContentParser>.Instance),
             retrievalOptions,
+            new HostRateLimiter(retrievalOptions),
+            new PageFetchCache(retrievalOptions, _time),
             NullLogger<WebPageRetriever>.Instance,
             browserFetcher: null);
 

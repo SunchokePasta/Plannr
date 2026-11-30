@@ -42,9 +42,10 @@ The pipeline has two entry points, link and image, instead of an `ImageRetriever
 
 ## D9 · Place/LocalBusiness JSON-LD kept for location · agreed
 
-## D10 · Rate limiting and caching deferred to the Worker · review
+## D10 · Rate limiting and caching deferred to the Worker · done (C4, 30 Nov)
 - **Spec says:** "Requests will be rate-limited and cached".
 - **Why deferred:** they protect sites from repeated fetches across many users; Eval fetches each link once and the data pool saves snapshots. **Must be done in Milestone 4**, especially for TikTok.
+- **Done in C4 (13x):** a per-site pace (3 at once, then 10 a minute, waiting rather than failing) and a 15-minute page cache, in the scraping library, so the worker and Eval both get them (`docs/guides/capture-loop.md`).
 
 ## D11 · Instagram as a subclass of `UnsupportedLinkException` · agreed
 
@@ -193,7 +194,7 @@ Feature branches with pull requests once branch protection is on (you set it in 
 ## D40 · Every outside connection behind an interface · agreed
 Your rule, as in Applr: anything that reaches outside the program (web pages, Chromium, Groq, DNS, MySQL, the job queue, push, TikTok, YouTube, the clock) is used through an interface, registered in `Program.cs` through dependency injection, so tests swap in a fake through the same DI.
 - **Already true** for page fetching, Chromium, Groq and the clock (see `docs/architecture.md` §7).
-- **One gap in built code:** `PublicAddressGuard` and `PlaywrightPageFetcher` call `Dns` directly. Planned `IHostResolver` (M4, with the scraping split).
+- **The gap in built code is closed (C4.3):** `PublicAddressGuard` and `PlaywrightPageFetcher` used to call `Dns` directly; both now go through `IHostResolver`.
 - **Planned Refit interfaces** added to `structure.json`: `IExpoPushApi` (M7), `ITikTokOEmbedApi` (M6), `IYouTubeDataApi` (T2).
 
 ## D41 · Six projects: Services, Scraping, Data, Api, Worker, Eval · agreed (24 Oct)

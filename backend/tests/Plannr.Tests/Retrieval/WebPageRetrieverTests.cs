@@ -58,8 +58,38 @@ public sealed class WebPageRetrieverTests : IDisposable
         new(http,
             new HtmlContentParser(new RetrievalOptions(), NullLogger<HtmlContentParser>.Instance),
             new RetrievalOptions(),
+            new HostRateLimiter(new RetrievalOptions()),
+            new PageFetchCache(new RetrievalOptions(), TimeProvider.System),
             _logger,
             browser);
+
+    [Fact]
+    public async Task APageReadRecently_ComesFromTheCache_WithoutVisitingTheSite()
+    {
+        var fetcher = FakeFetcher.Returning(EventPage, FetchMethod.Http);
+        var retriever = Retriever(fetcher, browser: null);
+
+        var first = await retriever.RetrieveAsync(Shared);
+        var again = await retriever.RetrieveAsync(Shared);
+
+        Assert.Same(first, again);
+        Assert.Equal(1, fetcher.Calls);
+    }
+
+    [Fact]
+    public async Task APageThatFailed_IsntKept_SoItsTriedAgain()
+    {
+        var attempts = 0;
+        var fetcher = new FakeFetcher(() => attempts++ == 0
+            ? throw new ContentUnavailableException("The site was down.")
+            : new FetchedPage(Final, 200, EventPage, FetchMethod.Http));
+        var retriever = Retriever(fetcher, browser: null);
+
+        await Assert.ThrowsAsync<ContentUnavailableException>(() => retriever.RetrieveAsync(Shared));
+        await retriever.RetrieveAsync(Shared);
+
+        Assert.Equal(2, fetcher.Calls);
+    }
 
     [Fact]
     public async Task ARichPage_ParsesTheFinalUrlAndLogsOneSummaryLine()

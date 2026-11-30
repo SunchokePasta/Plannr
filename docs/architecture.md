@@ -360,7 +360,7 @@ flowchart LR
 | The server, from the worker | `IPlannrInternalApi` | the server's internal endpoints | hands out prepared jobs, records results |
 | The worker, from the server | `IWorkerWakeApi` | the worker's wake endpoint | records the nudge |
 | The clock | `TimeProvider` | the real clock | a clock the test moves |
-| Address lookups (DNS) | `IHostResolver`, still to be added: the safety guard calls DNS directly | the real DNS | prepared addresses |
+| Address lookups (DNS) | `IHostResolver` (C4) | the real DNS | prepared addresses |
 | The database | one interface per table (`ICaptureRepository`, ...) | MySQL | records what was asked |
 | Telling the phone | `INotificationService` | live updates hub + Expo push | records what was sent |
 | Expo push | `IExpoPushApi` | Expo over HTTPS | records what was sent |

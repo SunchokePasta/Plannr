@@ -38,8 +38,8 @@ public sealed class PlaywrightPageFetcher : IBrowserPageFetcher, IAsyncDisposabl
     private IPlaywright? _playwright;
     private IBrowser? _browser;
 
-    public PlaywrightPageFetcher(RetrievalOptions options, ILogger<PlaywrightPageFetcher> logger)
-        : this(options, logger, IsPublicHostAsync)
+    public PlaywrightPageFetcher(RetrievalOptions options, ILogger<PlaywrightPageFetcher> logger, PublicAddressGuard guard)
+        : this(options, logger, guard.IsPublicHostAsync)
     {
     }
 
@@ -163,21 +163,6 @@ public sealed class PlaywrightPageFetcher : IBrowserPageFetcher, IAsyncDisposabl
         }
 
         await route.ContinueAsync();
-    }
-
-    private static async ValueTask<bool> IsPublicHostAsync(Uri target, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var addresses = await Dns.GetHostAddressesAsync(target.DnsSafeHost, cancellationToken);
-            return addresses.Length > 0 && addresses.All(PublicAddressGuard.IsPublic);
-        }
-        catch (System.Net.Sockets.SocketException)
-        {
-            // Doesn't resolve: let the browser fail it with its own
-            // net::ERR_NAME_NOT_RESOLVED, which is the clearer message.
-            return true;
-        }
     }
 
     private async Task<IBrowser> GetBrowserAsync(CancellationToken cancellationToken)

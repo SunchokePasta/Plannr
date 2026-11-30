@@ -58,8 +58,25 @@ public sealed class RetrievalOptions : AppOptionsBase
     /// </summary>
     public int BrowserSettleSeconds { get; set; } = 5;
 
+    /// <summary>The polite pace (D10): a site's steady rate, once its burst is used.</summary>
+    public int PerSiteFetchesPerMinute { get; set; } = 10;
+
+    /// <summary>How many fetches of one site can go at once before the pace applies.</summary>
+    public int PerSiteBurst { get; set; } = 3;
+
+    /// <summary>How long a page read is kept, so the same link isn't fetched again.</summary>
+    public int CacheMinutes { get; set; } = 15;
+
+    /// <summary>The most pages kept at once; the oldest go first.</summary>
+    public int CacheMaxPages { get; set; } = 500;
+
     public override void Validate()
     {
+        CheckRange(nameof(PerSiteFetchesPerMinute), PerSiteFetchesPerMinute, 1, 600);
+        CheckRange(nameof(PerSiteBurst), PerSiteBurst, 1, 100);
+        CheckRange(nameof(CacheMinutes), CacheMinutes, 0, 1440);
+        CheckRange(nameof(CacheMaxPages), CacheMaxPages, 1, 100_000);
+
         if (string.IsNullOrWhiteSpace(UserAgent))
         {
             throw new InvalidOperationException($"{SectionName}:{nameof(UserAgent)} must be set.");
@@ -112,6 +129,14 @@ public sealed class RetrievalOptions : AppOptionsBase
             throw new InvalidOperationException(
                 $"{SectionName}:{nameof(BrowserSettleSeconds)} must be between 0 and " +
                 $"{nameof(BrowserTimeoutSeconds)} ({BrowserTimeoutSeconds}), not {BrowserSettleSeconds}.");
+        }
+    }
+
+    private static void CheckRange(string name, int value, int min, int max)
+    {
+        if (value < min || value > max)
+        {
+            throw new InvalidOperationException($"{SectionName}:{name} must be between {min} and {max}, not {value}.");
         }
     }
 }

@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Plannr.Scraping.Options;
 using Plannr.Scraping.Retrieval;
 using Plannr.Services.Interfaces;
@@ -18,15 +19,24 @@ public static class RetrievalServiceCollectionExtensions
         services.AddSingleton(options);
         services.AddSingleton<HtmlContentParser>();
 
+        // DNS behind an interface (D40), and the guard that uses it.
+        services.AddSingleton<IHostResolver, DnsHostResolver>();
+        services.AddSingleton<PublicAddressGuard>();
+
+        // Kind to websites (D10): one pace per site and one cache, for the whole program.
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<HostRateLimiter>();
+        services.AddSingleton<PageFetchCache>();
+
         services
             .AddHttpClient<IPageFetcher, HttpPageFetcher>(client =>
             {
                 client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
                 client.DefaultRequestHeaders.UserAgent.ParseAdd(options.UserAgent);
             })
-            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            .ConfigurePrimaryHttpMessageHandler(provider => new SocketsHttpHandler
             {
-                ConnectCallback = PublicAddressGuard.ConnectAsync,
+                ConnectCallback = provider.GetRequiredService<PublicAddressGuard>().ConnectAsync,
 
                 // A proxy would make the guard check the proxy's address
                 // instead of the site's. Plannr never needs one.

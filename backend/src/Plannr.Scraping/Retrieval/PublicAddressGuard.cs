@@ -16,14 +16,19 @@ namespace Plannr.Scraping.Retrieval;
 /// address when looked at and a private one a moment later (DNS
 /// rebinding); checking the address we then connect to leaves no gap. It
 /// also covers every redirect hop, since each hop is a new connection.
+///
+/// It looks names up through <see cref="IHostResolver"/> (D40), so tests can
+/// say "this name points to 10.0.0.5" without real DNS.
 /// </summary>
-public static class PublicAddressGuard
+public sealed class PublicAddressGuard(IHostResolver resolver)
 {
+    private readonly IHostResolver _resolver = resolver;
+
     /// <summary>SocketsHttpHandler.ConnectCallback: resolve, refuse anything private, connect to what was checked.</summary>
-    public static async ValueTask<Stream> ConnectAsync(SocketsHttpConnectionContext context, CancellationToken cancellationToken)
+    public async ValueTask<Stream> ConnectAsync(SocketsHttpConnectionContext context, CancellationToken cancellationToken)
     {
         var endPoint = context.DnsEndPoint;
-        var addresses = await Dns.GetHostAddressesAsync(endPoint.Host, cancellationToken);
+        var addresses = await _resolver.GetHostAddressesAsync(endPoint.Host, cancellationToken);
 
         // If any address is private, refuse the host outright rather than
         // picking a public one: a name with both is not an honest website.
@@ -44,6 +49,24 @@ public static class PublicAddressGuard
         {
             socket.Dispose();
             throw;
+        }
+    }
+
+    /// <summary>
+    /// For the browser, which checks each request before it's made: true when
+    /// every address the name points to is public. A name that doesn't resolve
+    /// is let through, for the browser to fail with its own clearer message.
+    /// </summary>
+    public async ValueTask<bool> IsPublicHostAsync(Uri target, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var addresses = await _resolver.GetHostAddressesAsync(target.DnsSafeHost, cancellationToken);
+            return addresses.Length > 0 && addresses.All(IsPublic);
+        }
+        catch (SocketException)
+        {
+            return true;
         }
     }
 

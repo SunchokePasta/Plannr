@@ -108,7 +108,7 @@ public sealed class PlaywrightPageFetcherTests : IAsyncLifetime
     {
         // The public constructor uses the PublicAddressGuard check, and
         // 127.0.0.1 is exactly what it exists to refuse.
-        await using var fetcher = new PlaywrightPageFetcher(new RetrievalOptions(), NullLogger<PlaywrightPageFetcher>.Instance);
+        await using var fetcher = new PlaywrightPageFetcher(new RetrievalOptions(), NullLogger<PlaywrightPageFetcher>.Instance, new PublicAddressGuard(new DnsHostResolver()));
 
         await Assert.ThrowsAsync<ContentUnavailableException>(() => fetcher.FetchAsync(new Uri(_baseUrl, "/js")));
     }

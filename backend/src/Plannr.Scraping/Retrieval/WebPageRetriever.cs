@@ -17,11 +17,17 @@ namespace Plannr.Scraping.Retrieval;
 /// already, and are logged once, with a reference, by whoever runs the
 /// pipeline (Worker or Eval). A browser failure *is* caught, because it
 /// changes the outcome: the HTTP result is still a usable, if thin, page.
+///
+/// Kind to websites (D10): a page read in the last few minutes comes from
+/// <see cref="PageFetchCache"/>, and every visit, plain or in the browser,
+/// first waits its site's turn (<see cref="HostRateLimiter"/>).
 /// </summary>
 public sealed class WebPageRetriever(
     IPageFetcher httpFetcher,
     HtmlContentParser parser,
     RetrievalOptions options,
+    HostRateLimiter limiter,
+    PageFetchCache cache,
     ILogger<WebPageRetriever> logger,
     IBrowserPageFetcher? browserFetcher = null) : IContentRetriever
 {
@@ -29,8 +35,15 @@ public sealed class WebPageRetriever(
 
     public async Task<RetrievedContent> RetrieveAsync(Uri url, CancellationToken cancellationToken = default)
     {
+        if (cache.TryGetPage(url, out var kept))
+        {
+            logger.LogInformation("Used the copy of {Url} read in the last {Minutes} minutes; the site wasn't visited.", url, options.CacheMinutes);
+            return kept;
+        }
+
         var stopwatch = Stopwatch.StartNew();
 
+        await limiter.WaitForTurnAsync(url, cancellationToken);
         var page = await httpFetcher.FetchAsync(url, cancellationToken);
         var content = Read(page);
 
@@ -40,6 +53,8 @@ public sealed class WebPageRetriever(
                 "{Url} looks JavaScript-rendered (no JSON-LD, {BodyChars} chars of text); loading it in the browser.",
                 page.FinalUrl, content.BodyText?.Length ?? 0);
 
+            // The browser's visit is a visit too.
+            await limiter.WaitForTurnAsync(url, cancellationToken);
             (page, content) = await TryBrowserAsync(url, page, content, cancellationToken);
         }
 
@@ -55,6 +70,7 @@ public sealed class WebPageRetriever(
             content.StructuredData?.Length ?? 0,
             content.BodyText?.Length ?? 0);
 
+        cache.KeepPage(url, content);
         return content;
     }
 

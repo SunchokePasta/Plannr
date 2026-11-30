@@ -1,7 +1,22 @@
-// PLANNED (M4): DNS lookups behind an interface (D40). Today PublicAddressGuard and
-//   PlaywrightPageFetcher call Dns directly, the one outside connection in built code without an
-//   interface; fix when scraping moves to its own project.
-// Connects to: backend/src/Plannr.Scraping/Retrieval/PublicAddressGuard.cs,
-//   backend/src/Plannr.Scraping/Retrieval/PlaywrightPageFetcher.cs
-// TODO(C4.3): DNS behind an interface, used by PublicAddressGuard and PlaywrightPageFetcher.
-// Tracked in docs/structure.json; remove this header and the entry when it's built.
+using System.Net;
+
+namespace Plannr.Scraping.Retrieval;
+
+/// <summary>
+/// Looks up which addresses a website's name points to (DNS): an outside
+/// connection, so behind an interface like every other (D40). The address
+/// guard and the browser fetcher use it; tests swap in a stand-in, so the
+/// guard's refusals are checked exactly and offline.
+/// </summary>
+public interface IHostResolver
+{
+    /// <exception cref="System.Net.Sockets.SocketException">The name doesn't resolve.</exception>
+    Task<IPAddress[]> GetHostAddressesAsync(string host, CancellationToken cancellationToken = default);
+}
+
+/// <summary>The real one: .NET's own DNS lookup.</summary>
+public sealed class DnsHostResolver : IHostResolver
+{
+    public Task<IPAddress[]> GetHostAddressesAsync(string host, CancellationToken cancellationToken = default) =>
+        Dns.GetHostAddressesAsync(host, cancellationToken);
+}

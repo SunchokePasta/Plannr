@@ -51,7 +51,7 @@ backend/                          .NET 10 solution (Plannr.slnx, global.json, Di
       Planning/                   ○ DateSelector [T2]
     Plannr.Scraping/              page fetching; the Worker and Eval only, never the API
       Retrieval/                  ● HTTP + Playwright fetching, SSRF guard, HTML parser
-                                  ○ rate limiter, cache [M4] · TikTok/ [M6] · BioLinkResolver, YouTube/ [T2]
+                                  ● the per-site pace, the page cache, DNS behind IHostResolver (C4)   ○ TikTok/ [M6] · BioLinkResolver, YouTube/ [T2]
       Options/ DependencyInjection/ ● RetrievalOptions · AddPlannrRetrieval, AddPlannrCapture (the whole pipeline)
     Plannr.Data/                  MySQL; the API only (the Worker goes through the API)
       Entities/                   ● Capture, CaptureStatus, PlannrUser (S1), ActivityCard, CardFieldFlag (S2), RefreshToken (S4)   ○ Group, Plan, responses, DeviceToken [M7] · date options, Reminder [T2]

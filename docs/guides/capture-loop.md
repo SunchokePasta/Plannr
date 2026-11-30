@@ -86,6 +86,15 @@ notifications for a closed app (Expo, M7).
 
 **On the map:** §3 steps ⑦ and ⑧; §7.
 
+**How it was built (13x):**
+- **The pace** (`HostRateLimiter`): .NET's `PartitionedRateLimiter`, a token bucket per site (its host, with `www.` dropped). 3 at once, then 10 a minute; an empty bucket makes the fetch wait its turn, never fail; a job that's cancelled stops waiting. `WebPageRetriever` waits before the plain download and again before the browser fallback, since each is a visit.
+- **The cache** (`PageFetchCache`): pages read successfully in the last 15 minutes, by link, in a `ConcurrentDictionary` (jobs run side by side); at most 500, the oldest going first; failures aren't kept. A cached page skips both the wait and the download. The clock is a `TimeProvider`, so its tests move time.
+- **DNS behind an interface** (`IHostResolver`, `DnsHostResolver`), closing D40's last gap: `PublicAddressGuard` is now an ordinary class given the resolver (its checks are unchanged), and the browser's per-request check moved into it (`IsPublicHostAsync`). The HTTP set-up asks dependency injection for the guard.
+- **Settings** (`Retrieval`): `PerSiteFetchesPerMinute` 10, `PerSiteBurst` 3, `CacheMinutes` 15, `CacheMaxPages` 500. All one per program; Eval gets the same polite pace.
+- **Tests:** the pace on short real timings (a site's 4th fetch waits, another site doesn't, cancelling stops a wait, `www.` shares a bucket); the cache on a test clock (kept 15 minutes, then gone; the oldest dropped over the limit); the retriever (a recent page isn't fetched again; a failure is); DNS through a stand-in (a private address, or a mix, refused; a public one allowed). The 5 real-browser tests still pass.
+
+**Known limits:** each worker copy has its own buckets and cache, so two copies could each fetch a site at the full pace (T2's "two copies" notes); two jobs for the same new link at the same moment both fetch it, since neither has finished to fill the cache.
+
 ## C5 · The whole loop, end to end
 
 - **C5.1** a test that runs the server and the worker together in memory (a stand-in web page and AI), shares a link and sees the card arrive over the hub; and a short guide to running both programs on your laptop, sharing a real link through Scalar and watching the card appear.
@@ -119,9 +128,9 @@ dotnet user-secrets set "Groq:ApiKey" "YOUR_GROQ_KEY" --project C:/Project/Plann
 - [x] **C2.1** the secrets (after H6.3)
 - [x] **C3.1** the capture shapes
 - [x] **C3.2** `CapturesController`
-- [ ] **C4.1** `HostRateLimiter`
-- [ ] **C4.2** `PageFetchCache`
-- [ ] **C4.3** `IHostResolver`
+- [x] **C4.1** `HostRateLimiter`
+- [x] **C4.2** `PageFetchCache`
+- [x] **C4.3** `IHostResolver`
 - [ ] **C5.1** the end-to-end test and running both programs
 - [ ] **C6.1** the two images
 - [ ] **C6.2** the compose file
