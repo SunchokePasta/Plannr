@@ -86,7 +86,6 @@
     {"path": "infra", "kind": "folder", "milestone": "M3", "purpose": "Local containers and AWS notes."},
     {"path": "infra/docker-compose.yml", "kind": "stub", "milestone": "M4", "purpose": "MySQL, the API and the Worker as containers: M4's last group (C6), just before M5, once Docker is on the laptop (D38 lists what changes).", "connects": ["infra/docker/api.Dockerfile", "infra/docker/worker.Dockerfile"]},
     {"path": "infra/docker/api.Dockerfile", "kind": "stub", "milestone": "M4", "purpose": "Plannr.Api image (ASP.NET runtime, with time-zone data and ICU: D38). C6, before M5."},
-    {"path": "backend/tests/Plannr.Tests/Loop/CaptureLoopTests.cs", "kind": "stub", "milestone": "M4", "purpose": "The whole loop in memory: the server and the worker together, a stand-in page and AI; share a link, see the card arrive over the hub."},
     {"path": "infra/docker/worker.Dockerfile", "kind": "stub", "milestone": "M4", "purpose": "Plannr.Worker image, based on Microsoft's Playwright .NET image (Chromium included). C6, before M5."},
     {"path": "infra/aws/README.md", "kind": "stub", "milestone": "T2", "purpose": "ECS Fargate (API small, Worker ~2 GB), RDS MySQL, ALB with HTTPS and WebSockets, secrets in SSM, region eu-west-2 London (D35); the ci.yml deploy job fills in from here.", "connects": [".github/workflows/ci.yml"]},
     {"path": "data-pool", "kind": "folder", "milestone": "M2", "purpose": "The labelled extraction data pool (P3): 100 links, 30 development + 70 held-out."},

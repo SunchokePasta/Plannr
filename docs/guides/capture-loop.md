@@ -101,6 +101,12 @@ notifications for a closed app (Expo, M7).
 
 **On the map:** §3, all of it; §4.
 
+**How it was built (13y):**
+- **`CaptureLoopTests`** run the real server and the real worker in memory (`PlannrApiFactory` with its announcer on, and `WebApplicationFactory<JobLoop>`: any public class of the worker's project finds its `Program`). Every web request one makes to the other goes through the other's real pipeline, shared-secret check and JSON, without a network. Only the web page (`IPageFetcher`) and the AI (`ILlmExtractor`) are stand-ins; the extraction pipeline between them is real.
+- **The happy path:** sign up, open the live connection, share a link (202), and within 30 seconds the `CaptureFinished` message arrives `done` with its card id; the card has the page's title, its start in UK time and its place; no placeholder is left. **The unhappy path:** a page that can't be opened ends `failed`, with its message and reference, and the failed placeholder is listed.
+- **It runs alone, last** (`DisableParallelization`), and starts with no captures: the worker claims any waiting capture in `plannr_test`. It's a database test, so CI runs it in the database job on every push.
+- **The first run caught a real trap** (issue #47): the redirect between the two programs used .NET's general client defaults, which Refit's clients replace with their own handler, so the requests went out to whatever listened on `localhost:5043`: your running server, which refused the test secret. The redirect is now added last of all (`PostConfigureAll`), so the test never touches anything outside it.
+
 ## C6 · Docker (just before M5)
 
 - **C6.1 the two images** (`infra/docker/api.Dockerfile`, `worker.Dockerfile`).
@@ -109,6 +115,22 @@ notifications for a closed app (Expo, M7).
 **On the map:** §2; §5.
 
 ---
+
+## Seeing the whole loop on your laptop
+
+1. Two terminals, from `C:\Project\Plannr`, one for each program:
+   ```powershell
+   dotnet run --project backend/src/Plannr.Api
+   ```
+   ```powershell
+   dotnet run --project backend/src/Plannr.Worker
+   ```
+2. Open http://localhost:5043/scalar/v1. Sign up (`POST /api/v1/auth/register`), copy the `accessToken` from the answer (without its quotes) into the Authentication box's Bearer field.
+3. `POST /api/v1/captures` with a real event link in `sharedText`: 202 and a waiting capture.
+4. A few seconds later, `GET /api/v1/cards` lists the card the worker made from the real page, with the real Groq; until then `GET /api/v1/captures` shows it waiting or processing.
+5. The worker's log (`backend/src/Plannr.Worker/logs/`) shows each step: the claim, the fetch (or "used the copy" for a link shared again within 15 minutes), the AI, the hand-back.
+
+Scalar can't show the live message (the app will, in M5); the card appearing is the proof. The test runs write to the same log folders, so ignore lines from while tests were running.
 
 ## Your part
 
@@ -131,6 +153,6 @@ dotnet user-secrets set "Groq:ApiKey" "YOUR_GROQ_KEY" --project C:/Project/Plann
 - [x] **C4.1** `HostRateLimiter`
 - [x] **C4.2** `PageFetchCache`
 - [x] **C4.3** `IHostResolver`
-- [ ] **C5.1** the end-to-end test and running both programs
+- [x] **C5.1** the end-to-end test and running both programs
 - [ ] **C6.1** the two images
 - [ ] **C6.2** the compose file

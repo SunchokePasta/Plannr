@@ -65,7 +65,7 @@ backend/                          .NET 10 solution (Plannr.slnx, global.json, Di
     Plannr.Worker/                second program: ● Controllers/WakeController, the job loop, CaptureJobProcessor (H4), the wiring (H6.1)   ○ reminders [T2]
     Plannr.Eval/                  ● extract, models   ○ snapshot, score, DataPool/ [M2]
   tests/
-    Plannr.Tests/                 ● unit + browser integration tests, database tests (plannr_test), fixture pages, structure check, architecture tests
+    Plannr.Tests/                 ● unit + browser integration tests, database tests (plannr_test), the whole-loop test (both programs in memory, C5), fixture pages, structure check, architecture tests
 
 mobile/                           Expo app (React Native, TypeScript), Android first
   app/                            ○ login, (tabs)/wishlist [M5] · (tabs)/groups, plans, join/[code] [M7] · card/[id]/ [M5]
