@@ -48,8 +48,9 @@ builder.Services.AddControllers(mvc => mvc.Filters.Add(new ProducesAttribute("ap
 // MySQL (M3). A missing Database:ConnectionString stops the server here.
 builder.Services.AddPlannrData(builder.Configuration);
 
-// Plans (R4): scoped, like the repositories it uses.
+// Plans (R4) and the group changes members hear about (R5): scoped, like the repositories they use.
 builder.Services.AddScoped<PlanService>();
+builder.Services.AddScoped<GroupService>();
 
 // Accounts: sign-up, login and the two tokens. Every endpoint needs a login
 // unless it's marked [AllowAnonymous]; a missing Jwt:SigningKey stops the

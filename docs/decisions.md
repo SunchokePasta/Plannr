@@ -405,3 +405,14 @@ Unit tests should never reach the internet. One did once, by accident (D17: a te
 - **Why:** answers given for one date mean nothing for another; nobody is put on the spot about a no (the spec's social section); a double tap mustn't make two plans; an old confirmed plan mustn't block deleting its card forever; a plan nobody in the group can confirm is better cancelled.
 - **Undo:** a "move the date" endpoint that clears the answers; drop the one-open-plan check; make the card link `Cascade` (plans vanish with their card even when open) or keep finished plans by copying the card's title into them.
 
+## D67 · Live plan and group messages: who hears what · agreed (30 Nov)
+- **What:**
+  - **Members hear about answers when "going" changes** (your change): a yes, or a yes taken back, reaches the other members as `PlanGoingChanged`; a first no sends them nothing, so a no stays the organiser's to see (the spec's social section). The organiser hears every answer (`PlanAnswered`).
+  - **One `PlanStatusChanged`** with the status, rather than separate confirmed and cancelled messages (the spec listed `PlanConfirmed`); **one `GroupMembersChanged`** with what changed (joined, left, removed, owner changed).
+  - **The person who made the change isn't told;** someone removed is.
+  - **Sent after the change is saved, to a list of users** built from the database at that moment (`Clients.Users`), not SignalR's own groups, which would need every connection added and removed as people join and leave.
+  - **A message that can't be sent never fails the request:** it's logged with a reference.
+  - **The services decide who hears; the notifier only delivers,** so R6 adds the push in one place.
+- **Why:** a member's going list can only change by a yes being added or taken back, so telling them exactly that shows nothing they couldn't see by opening the plan; a saved change reported as "something went wrong" would make people repeat it.
+- **Undo:** stop sending `PlanGoingChanged` (organiser-only answers); split the status message in two.
+

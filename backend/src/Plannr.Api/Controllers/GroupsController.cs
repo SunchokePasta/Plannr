@@ -16,9 +16,12 @@ namespace Plannr.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/v1/groups")]
-public sealed class GroupsController(IGroupRepository groups) : ControllerBase
+public sealed class GroupsController(IGroupRepository groups, GroupService groupChanges) : ControllerBase
 {
     private readonly IGroupRepository _groups = groups;
+
+    // Joining, leaving and removing, which the other members are told about (R5).
+    private readonly GroupService _groupChanges = groupChanges;
 
     /// <summary>Makes a group with a new invite code; you're its owner.</summary>
     [HttpPost]
@@ -62,9 +65,7 @@ public sealed class GroupsController(IGroupRepository groups) : ControllerBase
     public async Task<GroupResponse> JoinGroupAsync(JoinGroupRequest request, CancellationToken cancellationToken)
     {
         var userId = User.GetUserId();
-        var group = await _groups.JoinGroupByCodeAsync(request.InviteCode, userId, cancellationToken)
-            ?? throw new EntityNotFoundException("invite code", $"invite code tried by user {userId}");
-        return GroupResponse.From(group, userId);
+        return GroupResponse.From(await _groupChanges.JoinGroupAsync(request.InviteCode, userId, cancellationToken), userId);
     }
 
     /// <summary>
@@ -78,14 +79,8 @@ public sealed class GroupsController(IGroupRepository groups) : ControllerBase
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> RemoveGroupMemberAsync(long groupId, string userId, CancellationToken cancellationToken)
     {
-        var removal = await _groups.RemoveGroupMemberAsync(groupId, userId, User.GetUserId(), cancellationToken);
-        return removal switch
-        {
-            MemberRemoval.NotInGroup => throw GroupNotFound(groupId),
-            MemberRemoval.NotOwner => throw new NotAllowedException(
-                "Only the group's owner can remove people.", $"user {User.GetUserId()} tried to remove {userId} from group {groupId}"),
-            _ => NoContent(),
-        };
+        await _groupChanges.RemoveGroupMemberAsync(groupId, userId, User.GetUserId(), cancellationToken);
+        return NoContent();
     }
 
     /// <summary>A new invite code (owner only); the old one stops working at once.</summary>

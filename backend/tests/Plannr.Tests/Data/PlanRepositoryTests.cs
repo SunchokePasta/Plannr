@@ -62,7 +62,7 @@ public sealed class PlanRepositoryTests : IAsyncLifetime
         for (var i = 0; i < memberCount; i++)
         {
             members[i] = await NewUserAsync($"Member {i}");
-            await WithAsync<IGroupRepository, Group?>(groups => groups.JoinGroupByCodeAsync(group.InviteCode, members[i]));
+            await WithAsync<IGroupRepository, GroupJoin?>(groups => groups.JoinGroupByCodeAsync(group.InviteCode, members[i]));
         }
 
         return (organiser, cardId, group, members);
@@ -162,11 +162,37 @@ public sealed class PlanRepositoryTests : IAsyncLifetime
         var (organiser, cardId, group, members) = await NewGroupWithCardAsync();
         var planId = await SendAsync(organiser, cardId, group.Id);
 
-        await WithPlansAsync(plans => plans.SaveAnswerAsync(planId, members[0], PlanAnswer.Yes));
-        var changed = await WithPlansAsync(plans => plans.SaveAnswerAsync(planId, members[0], PlanAnswer.No));
+        await WithPlansAsync(async plans => (await plans.SaveAnswerAsync(planId, members[0], PlanAnswer.Yes)).Change);
+        var changed = await WithPlansAsync(async plans => (await plans.SaveAnswerAsync(planId, members[0], PlanAnswer.No)).Change);
 
         Assert.Equal(PlanChange.Done, changed);
         Assert.Equal([(members[0], PlanAnswer.No)], (await GetPlanAsync(planId, organiser))!.Responses.Select(r => (r.UserId, r.Answer)));
+    }
+
+    [Fact]
+    public async Task AnAnswer_SaysWhatItReplaced_AndTheSameAnswerAgainIsNoChange()
+    {
+        var (organiser, cardId, group, members) = await NewGroupWithCardAsync();
+        var planId = await SendAsync(organiser, cardId, group.Id);
+
+        var first = await WithPlansAsync(plans => plans.SaveAnswerAsync(planId, members[0], PlanAnswer.Yes));
+        var same = await WithPlansAsync(plans => plans.SaveAnswerAsync(planId, members[0], PlanAnswer.Yes));
+        var changed = await WithPlansAsync(plans => plans.SaveAnswerAsync(planId, members[0], PlanAnswer.No));
+
+        Assert.Equal(new PlanAnswerResult(PlanChange.Done, null), first);
+        Assert.Equal(new PlanAnswerResult(PlanChange.NoChange, PlanAnswer.Yes), same);
+        Assert.Equal(new PlanAnswerResult(PlanChange.Done, PlanAnswer.Yes), changed);
+    }
+
+    [Fact]
+    public async Task AnOrganiserLeaving_ListsThePlansItCancelled()
+    {
+        var (organiser, cardId, group, _) = await NewGroupWithCardAsync();
+        var planId = await SendAsync(organiser, cardId, group.Id);
+
+        var result = await WithAsync<IGroupRepository, MemberRemovalResult>(groups => groups.RemoveGroupMemberAsync(group.Id, organiser, organiser));
+
+        Assert.Equal([new CancelledPlan(planId, "Thrift Market", Saturday, true)], result.CancelledPlans);
     }
 
     [Fact]
@@ -175,9 +201,9 @@ public sealed class PlanRepositoryTests : IAsyncLifetime
         var (organiser, cardId, group, _) = await NewGroupWithCardAsync();
         var planId = await SendAsync(organiser, cardId, group.Id);
 
-        var own = await WithPlansAsync(plans => plans.SaveAnswerAsync(planId, organiser, PlanAnswer.Yes));
+        var own = await WithPlansAsync(async plans => (await plans.SaveAnswerAsync(planId, organiser, PlanAnswer.Yes)).Change);
         var stranger = await NewUserAsync();
-        var outsider = await WithPlansAsync(plans => plans.SaveAnswerAsync(planId, stranger, PlanAnswer.Yes));
+        var outsider = await WithPlansAsync(async plans => (await plans.SaveAnswerAsync(planId, stranger, PlanAnswer.Yes)).Change);
 
         Assert.Equal((PlanChange.IsOrganiser, PlanChange.NotFound), (own, outsider));
     }
@@ -191,9 +217,9 @@ public sealed class PlanRepositoryTests : IAsyncLifetime
         var byMember = await WithPlansAsync(plans => plans.SetPlanStatusAsync(planId, members[0], PlanStatus.Confirmed));
         var byOrganiser = await WithPlansAsync(plans => plans.SetPlanStatusAsync(planId, organiser, PlanStatus.Confirmed));
         var again = await WithPlansAsync(plans => plans.SetPlanStatusAsync(planId, organiser, PlanStatus.Confirmed));
-        var late = await WithPlansAsync(plans => plans.SaveAnswerAsync(planId, members[0], PlanAnswer.Yes));
+        var late = await WithPlansAsync(async plans => (await plans.SaveAnswerAsync(planId, members[0], PlanAnswer.Yes)).Change);
 
-        Assert.Equal((PlanChange.NotOrganiser, PlanChange.Done, PlanChange.Done, PlanChange.AlreadyConfirmed), (byMember, byOrganiser, again, late));
+        Assert.Equal((PlanChange.NotOrganiser, PlanChange.Done, PlanChange.NoChange, PlanChange.AlreadyConfirmed), (byMember, byOrganiser, again, late));
         Assert.Equal(PlanStatus.Confirmed, await GetStatusAsync(planId));
     }
 
@@ -221,7 +247,7 @@ public sealed class PlanRepositoryTests : IAsyncLifetime
             var (organiser, cardId, group, members) = await NewGroupWithCardAsync(memberCount: 1);
             var planId = await SendAsync(organiser, cardId, group.Id);
 
-            var answer = WithPlansAsync(plans => plans.SaveAnswerAsync(planId, members[0], PlanAnswer.Yes));
+            var answer = WithPlansAsync(async plans => (await plans.SaveAnswerAsync(planId, members[0], PlanAnswer.Yes)).Change);
             var confirm = WithPlansAsync(plans => plans.SetPlanStatusAsync(planId, organiser, PlanStatus.Confirmed));
             await Task.WhenAll(answer, confirm);
 
@@ -250,7 +276,7 @@ public sealed class PlanRepositoryTests : IAsyncLifetime
     {
         var (organiser, cardId, group, members) = await NewGroupWithCardAsync();
         var planId = await SendAsync(organiser, cardId, group.Id);
-        await WithPlansAsync(plans => plans.SaveAnswerAsync(planId, members[0], PlanAnswer.Yes));
+        await WithPlansAsync(async plans => (await plans.SaveAnswerAsync(planId, members[0], PlanAnswer.Yes)).Change);
         await WithPlansAsync(plans => plans.SetPlanStatusAsync(planId, organiser, PlanStatus.Cancelled));
 
         var deleted = await WithAsync<ICardRepository, bool>(cards => cards.DeleteUserCardAsync(cardId, organiser));
@@ -269,9 +295,9 @@ public sealed class PlanRepositoryTests : IAsyncLifetime
         var yourPlan = await SendAsync(organiser, cardId, group.Id);
         var theirCard = await NewCardAsync(members[1]);
         var theirPlan = await SendAsync(members[1], theirCard, group.Id);
-        await WithPlansAsync(plans => plans.SaveAnswerAsync(theirPlan, organiser, PlanAnswer.Yes));
+        await WithPlansAsync(async plans => (await plans.SaveAnswerAsync(theirPlan, organiser, PlanAnswer.Yes)).Change);
 
-        await WithAsync<IGroupRepository, MemberRemoval>(groups => groups.RemoveGroupMemberAsync(group.Id, organiser, organiser));
+        await WithAsync<IGroupRepository, MemberRemovalResult>(groups => groups.RemoveGroupMemberAsync(group.Id, organiser, organiser));
 
         Assert.Equal(PlanStatus.Cancelled, await GetStatusAsync(yourPlan));
         Assert.Equal(PlanStatus.Open, await GetStatusAsync(theirPlan));
@@ -286,7 +312,7 @@ public sealed class PlanRepositoryTests : IAsyncLifetime
         var planId = await SendAsync(members[0], theirCard, group.Id);
         await WithPlansAsync(plans => plans.SetPlanStatusAsync(planId, members[0], PlanStatus.Confirmed));
 
-        await WithAsync<IGroupRepository, MemberRemoval>(groups => groups.RemoveGroupMemberAsync(group.Id, members[0], owner));
+        await WithAsync<IGroupRepository, MemberRemovalResult>(groups => groups.RemoveGroupMemberAsync(group.Id, members[0], owner));
 
         Assert.Equal(PlanStatus.Confirmed, await GetStatusAsync(planId));
     }
@@ -299,7 +325,7 @@ public sealed class PlanRepositoryTests : IAsyncLifetime
         var group = await WithAsync<IGroupRepository, Group>(groups => groups.AddGroupAsync("Solo", organiser));
         var planId = await SendAsync(organiser, cardId, group.Id);
 
-        await WithAsync<IGroupRepository, MemberRemoval>(groups => groups.RemoveGroupMemberAsync(group.Id, organiser, organiser));
+        await WithAsync<IGroupRepository, MemberRemovalResult>(groups => groups.RemoveGroupMemberAsync(group.Id, organiser, organiser));
 
         Assert.False(await WithDbAsync(db => db.Plans.AnyAsync(p => p.Id == planId)));
         Assert.True(await WithAsync<ICardRepository, bool>(cards => cards.DeleteUserCardAsync(cardId, organiser)));

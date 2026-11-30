@@ -133,13 +133,31 @@ The invite link itself (`plannr://join/CODE`) is the app's (A8); the server only
 - The date can't be changed once sent: cancel and send again (a proper "move the date" can come with T2's date options).
 - Deleting an account whose cards are in plans would be refused by the database (the card link is `Restrict`). There's no account deletion yet; when there is, it must cancel and remove those plans first, as well as leave its groups (R3).
 - A past confirmed plan stays in the group's list until its card is deleted.
-- Nobody is told about a new plan, an answer or a confirm yet: that's R5.
+- Nobody was told about a new plan, an answer or a confirm until R5 (14g).
 
 ## R5 · Telling the members (live)
 
 - **R5.1 the plan messages**, on the same live connection as `CaptureFinished` (C1): a new plan in your group, an answer to your plan (the organiser only, so a "no" stays private), a plan confirmed or cancelled, someone joining your group. Each goes only to the right people, and each is in the API description, so the app's types are generated from it.
 
 **On the map:** §13, the members being told; §3 steps ⑬ and ⑭.
+
+**How it was built (14g):**
+- **Checked first:** SignalR's `Clients.Users(IReadOnlyList<string>)`, in the ASP.NET 10 reference docs on the laptop (10.0.11): every connection of every user listed, found through the existing `SubUserIdProvider`.
+- **Five messages** (`UpdateContracts.cs`, in the API description beside `CaptureFinishedMessage`; the hub's `IUpdatesClient` names them):
+  - `PlanCreated` to the group's members but the organiser (plan, group and its name, card title, organiser's name, date);
+  - `PlanAnswered` to the organiser only, for every answer and change, a no included;
+  - **`PlanGoingChanged`** to the other members (not the organiser, not the person answering), **your change from the explanation**: sent only when "going" changes, a yes or a yes taken back, so it never shows more than the going list does; a first no sends nothing;
+  - `PlanStatusChanged` (confirmed or cancelled, with `status`) to the members but the organiser, including the plans cancelled because their organiser left;
+  - `GroupMembersChanged` (`joined`, `left`, `removed`, `ownerChanged`) to everyone in the group afterwards, and to the person removed, so their app can drop the group; when the owner leaves, "left" then "ownerChanged" with the new owner.
+- **Who decides who hears:** `PlanService` and the new `GroupService` (joining, leaving, removing; the controller still reads and creates through the repository). `INotificationService` only delivers, to a list of user ids, so R6 can add the push in one place. The person who made a change isn't told; their app has the answer already.
+- **What the repositories now report:** `SaveAnswerAsync` returns the answer it replaced (`PlanAnswerResult`), and the same answer again, or confirming a confirmed plan, is `PlanChange.NoChange`, which tells nobody; `JoinGroupByCodeAsync` returns whether the user is new (`GroupJoin`); `RemoveGroupMemberAsync` returns `MemberRemovalResult` (the group's name, who went, the new owner, everyone still in the group, the plans cancelled).
+- **A message is sent only after the change is saved, and never fails the request:** `LiveMessages.SendSafelyAsync` logs a failure as a warning with an error reference; the person still gets their 200.
+- **Tests (17):** over real WebSockets with three connected accounts (a new plan reaches the members, not the organiser; the organiser hears every answer, a member hears only yes and yes-taken-back, never a no, and nobody hears their own; the same answer twice sends one message; joins reach the others, joining again sends nothing; a removal reaches the removed person and the rest, not the owner who did it; the owner leaving sends "left" then "ownerChanged"; an organiser leaving sends their open plans as cancelled; a broken notifier still lets joins, plans and answers through). "Heard nothing" is checked without waiting: messages on one connection arrive in order, so once a later message has arrived, anything sent before it has too. Also the safe sending (logged with a reference; a cancelled request still stops), the repositories' new results, and the five message shapes in the API description (updated).
+
+**Known limits:**
+- Someone whose app is closed hears nothing until R6 adds push; they see the changes next time they open the app.
+- With more than one copy of the server (T2), a message reaches only the apps connected to the copy that sent it, unless SignalR gets a backplane (Redis or Azure SignalR). Noted for the AWS deploy.
+- Removing someone doesn't replace the invite code yet (D65, to change later).
 
 ## R6 · Push notifications
 
@@ -180,7 +198,7 @@ The invite link itself (`plannr://join/CODE`) is the app's (A8); the server only
 - [x] **R4.1** the plan tables
 - [x] **R4.2** the plan endpoints
 - [x] **R4.3** a card in an open plan can't be deleted
-- [ ] **R5.1** the plan messages
+- [x] **R5.1** the plan messages
 - [ ] **R6.1** device tokens
 - [ ] **R6.2** the Expo push client
 - [ ] **R6.3** what gets pushed

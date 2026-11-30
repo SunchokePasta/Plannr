@@ -43,7 +43,7 @@ public sealed class GroupRepositoryTests : IAsyncLifetime
         WithGroupsAsync(groups => groups.AddGroupAsync(name, ownerId));
 
     private Task<Group?> JoinAsync(Group group, string userId) =>
-        WithGroupsAsync(groups => groups.JoinGroupByCodeAsync(group.InviteCode, userId));
+        WithGroupsAsync(async groups => (await groups.JoinGroupByCodeAsync(group.InviteCode, userId))?.Group);
 
     /// <summary>The group's members as stored: (user, role), earliest joined first.</summary>
     private Task<List<(string UserId, GroupRole Role)>> GetMembersAsync(long groupId) => WithDbAsync(async db =>
@@ -102,7 +102,7 @@ public sealed class GroupRepositoryTests : IAsyncLifetime
         var group = await NewGroupAsync(owner);
 
         var first = await JoinAsync(group, you);
-        var again = await WithGroupsAsync(groups => groups.JoinGroupByCodeAsync(group.InviteCode.ToLowerInvariant(), you));
+        var again = (await WithGroupsAsync(groups => groups.JoinGroupByCodeAsync(group.InviteCode.ToLowerInvariant(), you)))?.Group;
 
         Assert.Equal(group.Id, first!.Id);
         Assert.Equal(group.Id, again!.Id);
@@ -155,7 +155,7 @@ public sealed class GroupRepositoryTests : IAsyncLifetime
         var group = await NewGroupAsync(owner);
         await JoinAsync(group, you);
 
-        var removal = await WithGroupsAsync(groups => groups.RemoveGroupMemberAsync(group.Id, you, you));
+        var removal = await WithGroupsAsync(async groups => (await groups.RemoveGroupMemberAsync(group.Id, you, you)).Outcome);
 
         Assert.Equal(MemberRemoval.Left, removal);
         Assert.Equal([(owner, GroupRole.Owner)], await GetMembersAsync(group.Id));
@@ -171,10 +171,41 @@ public sealed class GroupRepositoryTests : IAsyncLifetime
         await JoinAsync(group, earliest);
         await JoinAsync(group, later);
 
-        var removal = await WithGroupsAsync(groups => groups.RemoveGroupMemberAsync(group.Id, owner, owner));
+        var removal = await WithGroupsAsync(async groups => (await groups.RemoveGroupMemberAsync(group.Id, owner, owner)).Outcome);
 
         Assert.Equal(MemberRemoval.LeftAndHandedOver, removal);
         Assert.Equal([(earliest, GroupRole.Owner), (later, GroupRole.Member)], await GetMembersAsync(group.Id));
+    }
+
+    [Fact]
+    public async Task AJoin_SaysWhetherItWasNew()
+    {
+        var group = await NewGroupAsync(await NewUserAsync());
+        var you = await NewUserAsync();
+
+        var first = await WithGroupsAsync(groups => groups.JoinGroupByCodeAsync(group.InviteCode, you));
+        var again = await WithGroupsAsync(groups => groups.JoinGroupByCodeAsync(group.InviteCode, you));
+
+        Assert.Equal((true, false), (first!.NewlyJoined, again!.NewlyJoined));
+    }
+
+    [Fact]
+    public async Task ARemoval_SaysWhoIsLeft_AndWhoTookOver()
+    {
+        var owner = await NewUserAsync("Org");
+        var earliest = await NewUserAsync("Yas");
+        var later = await NewUserAsync("Noa");
+        var group = await NewGroupAsync(owner);
+        await JoinAsync(group, earliest);
+        await JoinAsync(group, later);
+
+        var result = await WithGroupsAsync(groups => groups.RemoveGroupMemberAsync(group.Id, owner, owner));
+        var refused = await WithGroupsAsync(groups => groups.RemoveGroupMemberAsync(group.Id, earliest, later));
+
+        Assert.Equal(("Uni friends", "Org", new GroupPerson(earliest, "Yas")), (result.GroupName, result.MemberName, result.NewOwner));
+        Assert.Equal([earliest, later], result.RemainingMemberIds);
+        Assert.Empty(result.CancelledPlans);
+        Assert.Equal(MemberRemovalResult.Nothing(MemberRemoval.NotOwner), refused);
     }
 
     [Fact]
@@ -183,7 +214,7 @@ public sealed class GroupRepositoryTests : IAsyncLifetime
         var you = await NewUserAsync();
         var group = await NewGroupAsync(you);
 
-        var removal = await WithGroupsAsync(groups => groups.RemoveGroupMemberAsync(group.Id, you, you));
+        var removal = await WithGroupsAsync(async groups => (await groups.RemoveGroupMemberAsync(group.Id, you, you)).Outcome);
 
         Assert.Equal(MemberRemoval.LeftAndGroupDeleted, removal);
         Assert.False(await WithDbAsync(db => db.Groups.AnyAsync(g => g.Id == group.Id)));
@@ -205,8 +236,8 @@ public sealed class GroupRepositoryTests : IAsyncLifetime
             await JoinAsync(group, later);
 
             await Task.WhenAll(
-                WithGroupsAsync(groups => groups.RemoveGroupMemberAsync(group.Id, owner, owner)),
-                WithGroupsAsync(groups => groups.RemoveGroupMemberAsync(group.Id, earliest, earliest)));
+                WithGroupsAsync(async groups => (await groups.RemoveGroupMemberAsync(group.Id, owner, owner)).Outcome),
+                WithGroupsAsync(async groups => (await groups.RemoveGroupMemberAsync(group.Id, earliest, earliest)).Outcome));
 
             Assert.Equal([(later, GroupRole.Owner)], await GetMembersAsync(group.Id));
         }
@@ -222,9 +253,9 @@ public sealed class GroupRepositoryTests : IAsyncLifetime
         await JoinAsync(group, member);
         await JoinAsync(group, other);
 
-        var byMember = await WithGroupsAsync(groups => groups.RemoveGroupMemberAsync(group.Id, other, member));
-        var byOwner = await WithGroupsAsync(groups => groups.RemoveGroupMemberAsync(group.Id, other, owner));
-        var again = await WithGroupsAsync(groups => groups.RemoveGroupMemberAsync(group.Id, other, owner));
+        var byMember = await WithGroupsAsync(async groups => (await groups.RemoveGroupMemberAsync(group.Id, other, member)).Outcome);
+        var byOwner = await WithGroupsAsync(async groups => (await groups.RemoveGroupMemberAsync(group.Id, other, owner)).Outcome);
+        var again = await WithGroupsAsync(async groups => (await groups.RemoveGroupMemberAsync(group.Id, other, owner)).Outcome);
 
         Assert.Equal((MemberRemoval.NotOwner, MemberRemoval.Removed, MemberRemoval.AlreadyGone), (byMember, byOwner, again));
         Assert.Equal([(owner, GroupRole.Owner), (member, GroupRole.Member)], await GetMembersAsync(group.Id));
@@ -236,8 +267,8 @@ public sealed class GroupRepositoryTests : IAsyncLifetime
         var owner = await NewUserAsync();
         var group = await NewGroupAsync(owner);
 
-        var removal = await WithGroupsAsync(async groups => await groups.RemoveGroupMemberAsync(group.Id, owner, await NewUserAsync()));
-        var missing = await WithGroupsAsync(groups => groups.RemoveGroupMemberAsync(999_999_999, owner, owner));
+        var removal = await WithGroupsAsync(async groups => (await groups.RemoveGroupMemberAsync(group.Id, owner, await NewUserAsync())).Outcome);
+        var missing = await WithGroupsAsync(async groups => (await groups.RemoveGroupMemberAsync(999_999_999, owner, owner)).Outcome);
 
         Assert.Equal((MemberRemoval.NotInGroup, MemberRemoval.NotInGroup), (removal, missing));
     }

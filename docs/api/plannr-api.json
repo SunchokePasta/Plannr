@@ -2219,6 +2219,39 @@
           }
         }
       },
+      "GroupMembersChangedMessage": {
+        "required": [
+          "groupId",
+          "groupName",
+          "change",
+          "userId",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "groupName": {
+            "type": "string"
+          },
+          "change": {
+            "enum": [
+              "joined",
+              "left",
+              "removed",
+              "ownerChanged"
+            ]
+          },
+          "userId": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        }
+      },
       "GroupResponse": {
         "required": [
           "id",
@@ -2354,6 +2387,40 @@
           null
         ]
       },
+      "PlanAnsweredMessage": {
+        "required": [
+          "planId",
+          "cardTitle",
+          "userId",
+          "displayName",
+          "answer"
+        ],
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cardTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "userId": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "answer": {
+            "enum": [
+              "yes",
+              "no"
+            ]
+          }
+        }
+      },
       "PlanCardResponse": {
         "required": [
           "id",
@@ -2468,6 +2535,47 @@
           }
         }
       },
+      "PlanCreatedMessage": {
+        "required": [
+          "planId",
+          "groupId",
+          "groupName",
+          "cardTitle",
+          "organiserName",
+          "startsAt",
+          "startTimeKnown"
+        ],
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "groupId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "groupName": {
+            "type": "string"
+          },
+          "cardTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "organiserName": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startTimeKnown": {
+            "type": "boolean"
+          }
+        }
+      },
       "PlanDetailsResponse": {
         "required": [
           "id",
@@ -2561,6 +2669,37 @@
           }
         }
       },
+      "PlanGoingChangedMessage": {
+        "required": [
+          "planId",
+          "cardTitle",
+          "userId",
+          "displayName",
+          "going"
+        ],
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cardTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "userId": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "going": {
+            "type": "boolean"
+          }
+        }
+      },
       "PlanPersonResponse": {
         "required": [
           "userId",
@@ -2582,6 +2721,47 @@
           "confirmed",
           "cancelled"
         ]
+      },
+      "PlanStatusChangedMessage": {
+        "required": [
+          "planId",
+          "groupId",
+          "cardTitle",
+          "status",
+          "startsAt",
+          "startTimeKnown"
+        ],
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "groupId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cardTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "enum": [
+              "open",
+              "confirmed",
+              "cancelled"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startTimeKnown": {
+            "type": "boolean"
+          }
+        }
       },
       "PlanSummaryResponse": {
         "required": [

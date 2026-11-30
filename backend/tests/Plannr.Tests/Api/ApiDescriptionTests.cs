@@ -131,6 +131,19 @@ public sealed class ApiDescriptionTests(ApiDescriptionServer server) : IClassFix
         Assert.Equal(new[] { "captureId", "cardId", "failureMessage", "failureReference", "status" }, message.Order());
     }
 
+    [Theory]
+    [InlineData("PlanCreatedMessage", "cardTitle,groupId,groupName,organiserName,planId,startTimeKnown,startsAt")]
+    [InlineData("PlanAnsweredMessage", "answer,cardTitle,displayName,planId,userId")]
+    [InlineData("PlanGoingChangedMessage", "cardTitle,displayName,going,planId,userId")]
+    [InlineData("PlanStatusChangedMessage", "cardTitle,groupId,planId,startTimeKnown,startsAt,status")]
+    [InlineData("GroupMembersChangedMessage", "change,displayName,groupId,groupName,userId")]
+    public void ThePlanAndGroupMessages_AreDescribed(string name, string properties)
+    {
+        var message = server.Document["components"]!["schemas"]![name]!["properties"]!.AsObject().Select(p => p.Key);
+
+        Assert.Equal(properties.Split(','), message.Order(StringComparer.Ordinal));
+    }
+
     [Fact]
     public async Task TheTryItPage_IsServedOnTheLaptop() =>
         Assert.Equal(HttpStatusCode.OK, (await server.Factory.CreateClient().GetAsync("/scalar/v1")).StatusCode);

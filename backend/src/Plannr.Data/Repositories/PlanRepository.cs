@@ -62,30 +62,36 @@ internal sealed class PlanRepository(PlannrDbContext db, TimeProvider time) : IP
             .AsSplitQuery()
             .SingleOrDefaultAsync(p => p.Id == planId && p.Group!.Members.Any(m => m.UserId == userId), cancellationToken);
 
-    public async Task<PlanChange> SaveAnswerAsync(long planId, string userId, PlanAnswer answer, CancellationToken cancellationToken = default)
+    public async Task<PlanAnswerResult> SaveAnswerAsync(long planId, string userId, PlanAnswer answer, CancellationToken cancellationToken = default)
     {
         await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
         if (await LockUserPlanAsync(planId, userId, cancellationToken) is not { } plan)
         {
-            return PlanChange.NotFound;
+            return new(PlanChange.NotFound, null);
         }
 
         if (plan.OrganiserId == userId)
         {
-            return PlanChange.IsOrganiser;
+            return new(PlanChange.IsOrganiser, null);
         }
 
         if (plan.Status != PlanStatus.Open)
         {
-            return Closed(plan.Status);
+            return new(Closed(plan.Status), null);
         }
 
         var response = await _db.PlanResponses.SingleOrDefaultAsync(r => r.PlanId == planId && r.UserId == userId, cancellationToken);
+        var previous = response?.Answer;
+        if (previous == answer)
+        {
+            return new(PlanChange.NoChange, previous);
+        }
+
         if (response is null)
         {
             _db.PlanResponses.Add(new PlanResponse { PlanId = planId, UserId = userId, Answer = answer, AnsweredAt = _time.GetUtcNow() });
         }
-        else if (response.Answer != answer)
+        else
         {
             response.Answer = answer;
             response.AnsweredAt = _time.GetUtcNow();
@@ -93,7 +99,7 @@ internal sealed class PlanRepository(PlannrDbContext db, TimeProvider time) : IP
 
         await _db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return PlanChange.Done;
+        return new(PlanChange.Done, previous);
     }
 
     public async Task<PlanChange> SetPlanStatusAsync(long planId, string organiserId, PlanStatus status, CancellationToken cancellationToken = default)
@@ -115,12 +121,13 @@ internal sealed class PlanRepository(PlannrDbContext db, TimeProvider time) : IP
             return PlanChange.AlreadyCancelled;
         }
 
-        if (plan.Status != status)
+        if (plan.Status == status)
         {
-            await _db.Plans.Where(p => p.Id == planId)
-                .ExecuteUpdateAsync(s => s.SetProperty(p => p.Status, status), cancellationToken);
+            return PlanChange.NoChange;
         }
 
+        await _db.Plans.Where(p => p.Id == planId)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.Status, status), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return PlanChange.Done;
     }

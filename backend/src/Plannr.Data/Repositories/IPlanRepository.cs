@@ -29,12 +29,15 @@ public interface IPlanRepository
     /// </summary>
     Task<Plan?> GetUserPlanAsync(long planId, string userId, CancellationToken cancellationToken = default);
 
-    /// <summary>Saves the user's yes or no, replacing an earlier one, while the plan is open.</summary>
-    Task<PlanChange> SaveAnswerAsync(long planId, string userId, PlanAnswer answer, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Saves the user's yes or no, replacing an earlier one, while the plan is
+    /// open. The same answer again is <see cref="PlanChange.NoChange"/>.
+    /// </summary>
+    Task<PlanAnswerResult> SaveAnswerAsync(long planId, string userId, PlanAnswer answer, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// The organiser confirms (only an open plan) or cancels (an open or
-    /// confirmed one). Repeating either changes nothing and is still Done.
+    /// confirmed one). Repeating either changes nothing: <see cref="PlanChange.NoChange"/>.
     /// </summary>
     Task<PlanChange> SetPlanStatusAsync(long planId, string organiserId, PlanStatus status, CancellationToken cancellationToken = default);
 }

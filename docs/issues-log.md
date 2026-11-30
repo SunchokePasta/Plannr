@@ -93,6 +93,7 @@ site or service), *CI* (GitHub Actions), *tooling* (a command or script).
 
 | 52 | 14f | After R4, 20 capture tests failed when run with the new plan tests: they empty the Captures table first, which also deletes those captures' cards, and the database now refuses to delete a card a plan points at (by design, D66) | Only the tests' set-up was wrong: it now deletes plans before captures. The endpoint tests that make plans run on their own (their collection turns off parallel running), so they never overlap |
 | T21 | 14e | A shell command writing several new files with inline here-documents failed before running anything (`unexpected EOF while looking for matching '`): the apostrophes in the C# comments confused the shell, as the handoff notes warn | Nothing had been written; the files were written with the editor tool instead, and only short scripts go through the shell |
+| T22 | 14f | **Open:** checking R4's new tests for stability, four of five runs of the plan and capture tests took 10-12 s and the fifth took 2 min 27 s, though every test passed. Not investigated (your rule for slow runs) | Next step when wanted: run the same filter with `--logger "console;verbosity=normal"` to see which test was slow; a MySQL lock wait (50 s by default) is a likely suspect |
 
 ## Findings to carry into the data pool (behaviour, not bugs)
 

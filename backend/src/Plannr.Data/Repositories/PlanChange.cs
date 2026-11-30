@@ -1,10 +1,15 @@
+using Plannr.Data.Entities;
+
 namespace Plannr.Data.Repositories;
 
 /// <summary>What happened to an answer or a change of status (R4.2).</summary>
 public enum PlanChange
 {
-    /// <summary>Saved (or already so: confirming a confirmed plan, cancelling a cancelled one).</summary>
+    /// <summary>Saved.</summary>
     Done,
+
+    /// <summary>Already so (the same answer again, confirming a confirmed plan, cancelling a cancelled one): nothing saved, nobody to tell.</summary>
+    NoChange,
 
     /// <summary>No such plan, or the user isn't in its group: a 404.</summary>
     NotFound,
@@ -21,3 +26,6 @@ public enum PlanChange
     /// <summary>Answers and confirming are closed: the plan is cancelled.</summary>
     AlreadyCancelled,
 }
+
+/// <summary>An answer's outcome, with the answer it replaced (null if it's the first), so R5 can tell whether "going" changed.</summary>
+public sealed record PlanAnswerResult(PlanChange Change, PlanAnswer? PreviousAnswer);

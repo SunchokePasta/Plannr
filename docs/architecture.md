@@ -555,6 +555,6 @@ flowchart LR
 
 - **Joining:** an invite link carries the group's code (8 characters without look-alikes); opening it in Plannr adds you to the group. Every member can share the code; only the owner removes people or replaces the code.
 - **The owner leaving:** the member who joined earliest becomes the owner; the last person out deletes the group (D65, to look at again).
-- **Who sees a "no":** only the organiser, so nobody is put on the spot in front of the group.
+- **Who sees a "no":** only the organiser, so nobody is put on the spot in front of the group. The other members hear only when someone is going or no longer going (D67).
 - **Confirming:** only the organiser can confirm a date (chosen when the plan is sent); anyone else is refused. The organiser counts as going.
 - **A plan's status:** *open* until it's confirmed or cancelled; members answer only while it's open. A card in an open plan can't be deleted (D66).

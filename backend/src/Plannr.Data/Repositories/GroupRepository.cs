@@ -54,7 +54,7 @@ internal sealed class GroupRepository(PlannrDbContext db, TimeProvider time, Gro
             .Include(g => g.Members.OrderBy(m => m.JoinedAt).ThenBy(m => m.UserId)).ThenInclude(m => m.User)
             .SingleOrDefaultAsync(g => g.Id == groupId && g.Members.Any(m => m.UserId == userId), cancellationToken);
 
-    public async Task<Group?> JoinGroupByCodeAsync(string inviteCode, string userId, CancellationToken cancellationToken = default)
+    public async Task<GroupJoin?> JoinGroupByCodeAsync(string inviteCode, string userId, CancellationToken cancellationToken = default)
     {
         var code = InviteCodes.Normalise(inviteCode);
         var groupId = await _db.Groups.Where(g => g.InviteCode == code).Select(g => (long?)g.Id).SingleOrDefaultAsync(cancellationToken);
@@ -63,6 +63,7 @@ internal sealed class GroupRepository(PlannrDbContext db, TimeProvider time, Gro
             return null;
         }
 
+        var newlyJoined = false;
         await using (var transaction = await _db.Database.BeginTransactionAsync(cancellationToken))
         {
             // Gone since the code was looked up (its last member left)? Then it's as if the code was wrong.
@@ -81,78 +82,90 @@ internal sealed class GroupRepository(PlannrDbContext db, TimeProvider time, Gro
 
                 _db.GroupMembers.Add(new GroupMember { GroupId = groupId.Value, UserId = userId, Role = GroupRole.Member, JoinedAt = _time.GetUtcNow() });
                 await _db.SaveChangesAsync(cancellationToken);
+                newlyJoined = true;
             }
 
             await transaction.CommitAsync(cancellationToken);
         }
 
-        return await GetUserGroupAsync(groupId.Value, userId, cancellationToken);
+        var group = await GetUserGroupAsync(groupId.Value, userId, cancellationToken);
+        return group is null ? null : new GroupJoin(group, newlyJoined);
     }
 
-    public async Task<MemberRemoval> RemoveGroupMemberAsync(long groupId, string memberId, string removerId, CancellationToken cancellationToken = default)
+    public async Task<MemberRemovalResult> RemoveGroupMemberAsync(long groupId, string memberId, string removerId, CancellationToken cancellationToken = default)
     {
         await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
         if (!await LockGroupAsync(groupId, cancellationToken))
         {
-            return MemberRemoval.NotInGroup;
+            return MemberRemovalResult.Nothing(MemberRemoval.NotInGroup);
         }
 
         var members = await _db.GroupMembers.AsNoTracking()
+            .Include(m => m.User)
             .Where(m => m.GroupId == groupId)
             .OrderBy(m => m.JoinedAt).ThenBy(m => m.UserId)
             .ToListAsync(cancellationToken);
         var remover = members.SingleOrDefault(m => m.UserId == removerId);
         if (remover is null)
         {
-            return MemberRemoval.NotInGroup;
+            return MemberRemovalResult.Nothing(MemberRemoval.NotInGroup);
         }
 
         var leaving = memberId == removerId;
         if (!leaving && remover.Role != GroupRole.Owner)
         {
-            return MemberRemoval.NotOwner;
+            return MemberRemovalResult.Nothing(MemberRemoval.NotOwner);
         }
 
-        if (members.All(m => m.UserId != memberId))
+        var member = members.SingleOrDefault(m => m.UserId == memberId);
+        if (member is null)
         {
-            return MemberRemoval.AlreadyGone;
+            return MemberRemovalResult.Nothing(MemberRemoval.AlreadyGone);
+        }
+
+        var groupName = await _db.Groups.Where(g => g.Id == groupId).Select(g => g.Name).SingleAsync(cancellationToken);
+        var memberName = member.User?.DisplayName ?? string.Empty;
+        if (leaving && members.Count == 1)
+        {
+            // The last person out: the group goes, and its one member row and its plans with it.
+            await _db.Groups.Where(g => g.Id == groupId).ExecuteDeleteAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return new(MemberRemoval.LeftAndGroupDeleted, groupName, memberName, null, [], []);
         }
 
         MemberRemoval outcome;
-        if (leaving && members.Count == 1)
+        GroupMember? successor = null;
+        if (leaving && remover.Role == GroupRole.Owner)
         {
-            // The last person out: the group goes, and its one member row with it.
-            await _db.Groups.Where(g => g.Id == groupId).ExecuteDeleteAsync(cancellationToken);
-            outcome = MemberRemoval.LeftAndGroupDeleted;
+            // The member who joined earliest takes over (a tie goes to the lower id, so it's always the same one).
+            successor = members.First(m => m.UserId != removerId);
+            await _db.GroupMembers.Where(m => m.GroupId == groupId && m.UserId == successor.UserId)
+                .ExecuteUpdateAsync(s => s.SetProperty(m => m.Role, GroupRole.Owner), cancellationToken);
+            outcome = MemberRemoval.LeftAndHandedOver;
         }
         else
         {
-            if (leaving && remover.Role == GroupRole.Owner)
-            {
-                // The member who joined earliest takes over (a tie goes to the lower id, so it's always the same one).
-                var successor = members.First(m => m.UserId != removerId).UserId;
-                await _db.GroupMembers.Where(m => m.GroupId == groupId && m.UserId == successor)
-                    .ExecuteUpdateAsync(s => s.SetProperty(m => m.Role, GroupRole.Owner), cancellationToken);
-                outcome = MemberRemoval.LeftAndHandedOver;
-            }
-            else
-            {
-                outcome = leaving ? MemberRemoval.Left : MemberRemoval.Removed;
-            }
-
-            // Their plans in this group (R4): the open ones they organised are
-            // cancelled, since nobody else can confirm them, and their answers
-            // go, so "going" never names someone who's left. Confirmed plans stay.
-            await _db.Plans.Where(p => p.GroupId == groupId && p.OrganiserId == memberId && p.Status == PlanStatus.Open)
-                .ExecuteUpdateAsync(s => s.SetProperty(p => p.Status, PlanStatus.Cancelled).SetProperty(p => p.UpdatedAt, _time.GetUtcNow()), cancellationToken);
-            await _db.PlanResponses.Where(r => r.UserId == memberId && _db.Plans.Any(p => p.Id == r.PlanId && p.GroupId == groupId))
-                .ExecuteDeleteAsync(cancellationToken);
-
-            await _db.GroupMembers.Where(m => m.GroupId == groupId && m.UserId == memberId).ExecuteDeleteAsync(cancellationToken);
+            outcome = leaving ? MemberRemoval.Left : MemberRemoval.Removed;
         }
 
+        // Their plans in this group (R4): the open ones they organised are
+        // cancelled, since nobody else can confirm them, and their answers
+        // go, so "going" never names someone who's left. Confirmed plans stay.
+        var cancelled = await _db.Plans.AsNoTracking()
+            .Where(p => p.GroupId == groupId && p.OrganiserId == memberId && p.Status == PlanStatus.Open)
+            .Select(p => new CancelledPlan(p.Id, p.Card!.Title, p.StartsAt, p.StartTimeKnown))
+            .ToListAsync(cancellationToken);
+        await _db.Plans.Where(p => p.GroupId == groupId && p.OrganiserId == memberId && p.Status == PlanStatus.Open)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.Status, PlanStatus.Cancelled).SetProperty(p => p.UpdatedAt, _time.GetUtcNow()), cancellationToken);
+        await _db.PlanResponses.Where(r => r.UserId == memberId && _db.Plans.Any(p => p.Id == r.PlanId && p.GroupId == groupId))
+            .ExecuteDeleteAsync(cancellationToken);
+
+        await _db.GroupMembers.Where(m => m.GroupId == groupId && m.UserId == memberId).ExecuteDeleteAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return outcome;
+
+        var newOwner = successor is null ? null : new GroupPerson(successor.UserId, successor.User?.DisplayName ?? string.Empty);
+        var remaining = members.Where(m => m.UserId != memberId).Select(m => m.UserId).ToList();
+        return new(outcome, groupName, memberName, newOwner, remaining, cancelled);
     }
 
     public async Task<string?> ReplaceInviteCodeAsync(long groupId, string ownerId, CancellationToken cancellationToken = default)

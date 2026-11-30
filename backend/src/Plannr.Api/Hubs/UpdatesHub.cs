@@ -6,12 +6,22 @@ namespace Plannr.Api.Hubs;
 /// <summary>
 /// The messages the server can send to an open app, written as an interface
 /// so sending one is a call the compiler checks rather than a name in quotes.
-/// M7 adds the plan messages (a new plan, an answer, a confirmed date).
+/// The method names are the message names the app listens for.
 /// </summary>
 public interface IUpdatesClient
 {
-    // TODO(R5.1): the plan messages (docs/guides/rest-of-server.md).
     Task CaptureFinished(CaptureFinishedMessage message);
+
+    // R5: plans and groups (§13).
+    Task PlanCreated(PlanCreatedMessage message);
+
+    Task PlanAnswered(PlanAnsweredMessage message);
+
+    Task PlanGoingChanged(PlanGoingChangedMessage message);
+
+    Task PlanStatusChanged(PlanStatusChangedMessage message);
+
+    Task GroupMembersChanged(GroupMembersChangedMessage message);
 }
 
 /// <summary>

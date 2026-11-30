@@ -26,9 +26,9 @@ public interface IGroupRepository
     /// dashes ignored). Someone already in it is left as they are, so joining
     /// twice, even at the same moment, gives the same answer.
     /// </summary>
-    /// <returns>The group with its members, or null if no group has this code.</returns>
+    /// <returns>The group with its members and whether the user is new to it, or null if no group has this code.</returns>
     /// <exception cref="Services.Exceptions.GroupFullException">The group already has the most members allowed.</exception>
-    Task<Group?> JoinGroupByCodeAsync(string inviteCode, string userId, CancellationToken cancellationToken = default);
+    Task<GroupJoin?> JoinGroupByCodeAsync(string inviteCode, string userId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Takes <paramref name="memberId"/> out of the group. When that's
@@ -38,7 +38,8 @@ public interface IGroupRepository
     /// way, the open plans they organised in the group are cancelled and their
     /// answers on its plans removed (R4); confirmed plans stay.
     /// </summary>
-    Task<MemberRemoval> RemoveGroupMemberAsync(long groupId, string memberId, string removerId, CancellationToken cancellationToken = default);
+    /// <returns>What happened, and what R5 needs to tell the members: who's left, any new owner, the plans cancelled.</returns>
+    Task<MemberRemovalResult> RemoveGroupMemberAsync(long groupId, string memberId, string removerId, CancellationToken cancellationToken = default);
 
     /// <summary>Gives the group a new invite code; the old one stops working at once.</summary>
     /// <returns>The new code, or null if the user isn't this group's owner (or it doesn't exist).</returns>

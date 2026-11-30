@@ -15,7 +15,14 @@ internal sealed class LiveMessagesTransformer : IOpenApiDocumentTransformer
     {
         document.Components ??= new OpenApiComponents();
         document.Components.Schemas ??= new Dictionary<string, IOpenApiSchema>();
-        document.Components.Schemas[nameof(CaptureFinishedMessage)] =
-            await context.GetOrCreateSchemaAsync(typeof(CaptureFinishedMessage), cancellationToken: cancellationToken);
+        Type[] messages =
+        [
+            typeof(CaptureFinishedMessage), typeof(PlanCreatedMessage), typeof(PlanAnsweredMessage),
+            typeof(PlanGoingChangedMessage), typeof(PlanStatusChangedMessage), typeof(GroupMembersChangedMessage),
+        ];
+        foreach (var message in messages)
+        {
+            document.Components.Schemas[message.Name] = await context.GetOrCreateSchemaAsync(message, cancellationToken: cancellationToken);
+        }
     }
 }

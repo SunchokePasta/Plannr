@@ -1,3 +1,4 @@
+using Plannr.Api.Contracts;
 using System.Net;
 using System.Net.Http.Headers;
 using Plannr.Api.HandOffs;
@@ -222,6 +223,17 @@ public sealed class FakeNotificationService : INotificationService
             }
         }
     }
+
+    // The plan and group messages (R5) aren't part of the hand-offs: nothing to record.
+    public Task PlanCreatedAsync(IReadOnlyList<string> userIds, PlanCreatedMessage message, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task PlanAnsweredAsync(string organiserId, PlanAnsweredMessage message, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task PlanGoingChangedAsync(IReadOnlyList<string> userIds, PlanGoingChangedMessage message, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task PlanStatusChangedAsync(IReadOnlyList<string> userIds, PlanStatusChangedMessage message, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task GroupMembersChangedAsync(IReadOnlyList<string> userIds, GroupMembersChangedMessage message, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     public Task CaptureFinishedAsync(Capture capture, CancellationToken cancellationToken = default)
     {
