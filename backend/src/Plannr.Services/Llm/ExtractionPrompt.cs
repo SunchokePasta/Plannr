@@ -40,6 +40,13 @@ public static class ExtractionPrompt
         - Dates and times are UK local time, without a time zone. If only the day is given, use yyyy-MM-dd.
           If the year is missing, use the next time that date comes after today. Resolve words like
           "tonight" or "this Saturday" from today's date.
+        - If the content says when it was posted ("Posted on"), work from that day instead of today: resolve
+          "tonight", "this Saturday" and dates without a year from the day it was posted, even if that gives
+          a date that has already passed.
+        - A "Location tag" is a place the poster tagged, with what it is in brackets. If it is a venue (a
+          restaurant, bar, shop, venue and so on), it is the place unless the content clearly names a different
+          one. If it is only an area (for example "Residential", a neighbourhood or a town), it tells you the
+          area, not the venue: take the venue from the content if it names one.
         - If several dates are listed, use the first one that is today or later.
         - Write prices as shown, keeping the currency symbol. "Free" for free entry.
         - confidence: 0.9 or more when the content states it plainly; 0.5 to 0.8 when you had to infer or
@@ -54,8 +61,10 @@ public static class ExtractionPrompt
         var builder = new StringBuilder();
 
         Append(builder, "Source", Describe(content));
+        Append(builder, "Posted on", content.PostedAt is { } posted ? UkDay(posted) : null);
         Append(builder, "Page title", content.Title);
-        Append(builder, "Page description", content.Description);
+        Append(builder, content.SourceType == SourceType.TikTok ? "Video caption" : "Page description", content.Description);
+        Append(builder, "Location tag", content.LocationTag);
         Append(builder, "Structured data (schema.org JSON-LD)", content.StructuredData);
         Append(builder, "Page text", content.BodyText);
 
@@ -73,6 +82,10 @@ public static class ExtractionPrompt
         _ when content.SourceUrl is not null => $"{content.SourceType} at {content.SourceUrl}",
         _ => content.SourceType.ToString()
     };
+
+    /// <summary>The day it was posted, in UK time, written like today's date in the system message.</summary>
+    private static string UkDay(DateTimeOffset moment) =>
+        TimeZoneInfo.ConvertTime(moment, UkTime.Zone).ToString("dddd d MMMM yyyy", UkCulture);
 
     private static void Append(StringBuilder builder, string label, string? value)
     {

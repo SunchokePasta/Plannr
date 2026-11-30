@@ -364,7 +364,7 @@ flowchart LR
 | The database | one interface per table (`ICaptureRepository`, ...) | MySQL | records what was asked |
 | Telling the phone | `INotificationService` | live updates hub + Expo push | records what was sent |
 | Expo push | `IExpoPushApi` | Expo over HTTPS | records what was sent |
-| TikTok | `ITikTokOEmbedApi` | TikTok over HTTPS | prepared captions |
+| TikTok | `IPageFetcher` (the video's page, R1; the embed service was dropped, D63) | the guarded download | made-up pages shaped like real ones |
 | YouTube | `IYouTubeDataApi` | YouTube over HTTPS | prepared descriptions |
 
 ## §8 · Getting the app onto your phone

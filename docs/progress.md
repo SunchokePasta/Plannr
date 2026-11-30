@@ -10,7 +10,7 @@ resume from here if the chat's context runs out. Choices to review:
 is in its final projects (11a-11f), and the hand-off skeleton is in place for
 you to fill in (12a-12c). All pushed to `github.com/SunchokePasta/Plannr`
 (public); CI is green: build → unit tests → integration tests → deploy
-placeholder. 460 unit tests pass (M3 is done, S1-S6; every hand-off TODO is done; M4's C1-C5 are done, the whole loop works end to end, and C6 (Docker) waits until after M5, see `guides/capture-loop.md`; next, M6 and M7's server halves, `guides/rest-of-server.md`, R1-R7, then the phone app, A1-A11, D60-D62), 71 database tests pass against the local MySQL80, plus
+placeholder. 514 unit tests pass (M3 is done, S1-S6; every hand-off TODO is done; M4's C1-C5 are done, the whole loop works end to end, and C6 (Docker) waits until after M5, see `guides/capture-loop.md`; now M6 and M7's server halves, `guides/rest-of-server.md`: R1 (TikTok) done, waiting on one real share through Scalar; then the phone app, A1-A11, D60-D63), 71 database tests pass against the local MySQL80, plus
 the real-Chromium tests. The data pool (M2) hasn't started. The rest of the
 project is laid out as placeholders (`PLANNED` stubs) tracked by `structure.json`.
 
@@ -96,7 +96,8 @@ are the spec's own; submission times are from the module page (10 Nov).
 | 13y | `b8b501d` | C5 done: the whole-loop tests (server and worker in memory, a share becomes a card and the app is told; a failed page ends failed) and the laptop walkthrough; issue #47 (the test's requests reached your running server) fixed |
 | 13z | `65eb18a` | Docker (C6) moved to after M5 (your call); every note that said "before M5" updated |
 | 14a | `9839f23` | The order changed (D60, your call): M6 and M7's server halves first, as one milestone, then the phone app with their phone halves, then Docker. A change from the Gantt chart, noted where the milestones are listed |
-| 14b | (this) | The rest of the server planned: `guides/rest-of-server.md`, R1-R7 (D61), with `TODO(Rx.y)` markers in the placeholders and the checklist test; the phone app's plan, A1-A11, recorded (D62) |
+| 14b | `0a8e8a3` | The rest of the server planned: `guides/rest-of-server.md`, R1-R7 (D61), with `TODO(Rx.y)` markers in the placeholders and the checklist test; the phone app's plan, A1-A11, recorded (D62) |
+| 14c | (this) | R1 done: TikTok links become cards. Everything from the video's page (caption, posting time, place tag, cover); the tag goes to the AI as a suggestion, since on one of three real pages it was only the area (D63, issue #49). TikTok's embed service no longer gives the caption, so it was removed (issue #48), a change from the spec. Your check: one real TikTok through Scalar |
 
 ## What's left, in order
 
@@ -114,7 +115,7 @@ architecture map it builds, is in `plan/plan.html`.
 | **M3** | T1 wk6-7 | API skeleton: EF Core + MySQL (docker-compose), Identity + JWT, `ActivityCard` + flags, `/cards`, OpenAPI document; middleware 404/403/409 arms | Everything after |
 | **M4** | T1 wk6-8 | Capture loop: `POST /captures` → Captures table → the two hand-offs (nudge and sweep, D37) → **Plannr.Worker** → card → SignalR; rate limiting and caching (D10); Worker error boundary. Skeleton with TODOs first (`docs/guides/hand-offs.md`) | The share → card flow |
 | **M5** | T1 wk7-8 | Mobile shell: Expo dev build (EAS), login (tokens in secure storage; never two refreshes at once, S4), card edits (a date-only start is sent as midnight UK time, S5), live updates (connect to /hubs/updates with the token, reconnect with a fresh one, close it on logout; on CaptureFinished fetch the card, C1), generated API client, wishlist, card view/edit, **share intent** on your phone | The flow on Android |
-| **M6** | T1 wk8-9 | TikTok (oEmbed, then location tag via Playwright); screenshots end to end from the app | TikTok + screenshot Musts |
+| **M6** | T1 wk8-9 | TikTok (the video's page: caption and location tag; oEmbed dropped, D63); screenshots end to end from the app | TikTok + screenshot Musts |
 | **M7** | T1 wk8-9 | Groups, invites (deep link), plans, yes/no responses, confirm, push notifications. A plan points at its card; members see it read-only; deleting a card in an open plan is a 409 (D55) | Group-planning Musts |
 | **M8** | T1 wk10 | Test pass, G3 on the 70-link held-out set, MVP | P5, G3 (11 Dec) |
 | **T2** | T2 wk1-3 | Should features: link in bio, YouTube, date ranges, auto date selection, reminders, calendar, search; **AWS deploy** (fills the CI deploy job) | Trial (P6) |

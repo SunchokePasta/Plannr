@@ -28,6 +28,21 @@ public sealed record RetrievedContent
     public string? Description { get; init; }
 
     /// <summary>
+    /// When a post was published (a TikTok's posting time), so a caption's
+    /// "this Saturday" is read from the day it was posted, not from today.
+    /// Null when the source doesn't say.
+    /// </summary>
+    public DateTimeOffset? PostedAt { get; init; }
+
+    /// <summary>
+    /// A place the poster tagged, with what it is: "OKAN, County Hall,
+    /// Belvedere Rd, London SE1 7PB, UK (Japanese Restaurant)". A suggestion
+    /// for the AI, never event data: a tag can be the venue or only the area
+    /// round it (D63).
+    /// </summary>
+    public string? LocationTag { get; init; }
+
+    /// <summary>
     /// The page's schema.org Event objects (and Place / LocalBusiness ones,
     /// for their address) as a raw JSON-LD array, passed to the LLM as-is.
     /// Raw rather than parsed, because sites fill it in inconsistently and

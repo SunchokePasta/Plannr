@@ -25,6 +25,8 @@ public sealed class CaptureServiceCollectionExtensionsTests
 
         Assert.IsType<ExtractionPipeline>(provider.GetRequiredService<IExtractionPipeline>());
         Assert.IsType<LinkClassifier>(provider.GetRequiredService<ILinkClassifier>());
+        Assert.Contains(provider.GetServices<IContentRetriever>(), r => r is Plannr.Scraping.Retrieval.TikTok.TikTokRetriever);
+        Assert.Contains(provider.GetServices<IContentRetriever>(), r => r.Handles == Plannr.Services.DTOs.SourceType.TikTok);
     }
 
     [Fact]

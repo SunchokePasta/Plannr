@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Plannr.Scraping.Options;
 using Plannr.Scraping.Retrieval;
+using Plannr.Scraping.Retrieval.TikTok;
 using Plannr.Services.Interfaces;
 
 namespace Plannr.Scraping.DependencyInjection;
@@ -58,6 +59,12 @@ public static class RetrievalServiceCollectionExtensions
         }
 
         services.AddTransient<IContentRetriever, WebPageRetriever>();
+
+        // TikTok (R1): everything comes from the video's own page, read
+        // through the guarded fetcher above (TikTok's embed service no longer
+        // gives the caption, D63).
+        services.AddTransient<TikTokPageScraper>();
+        services.AddTransient<IContentRetriever, TikTokRetriever>();
 
         return services;
     }

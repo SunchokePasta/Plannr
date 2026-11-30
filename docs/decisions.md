@@ -196,7 +196,7 @@ Feature branches with pull requests once branch protection is on (you set it in 
 Your rule, as in Applr: anything that reaches outside the program (web pages, Chromium, Groq, DNS, MySQL, the job queue, push, TikTok, YouTube, the clock) is used through an interface, registered in `Program.cs` through dependency injection, so tests swap in a fake through the same DI.
 - **Already true** for page fetching, Chromium, Groq and the clock (see `docs/architecture.md` §7).
 - **The gap in built code is closed (C4.3):** `PublicAddressGuard` and `PlaywrightPageFetcher` used to call `Dns` directly; both now go through `IHostResolver`.
-- **Planned Refit interfaces** added to `structure.json`: `IExpoPushApi` (M7), `ITikTokOEmbedApi` (M6), `IYouTubeDataApi` (T2).
+- **Planned Refit interfaces** added to `structure.json`: `IExpoPushApi` (M7), `ITikTokOEmbedApi` (M6), `IYouTubeDataApi` (T2). `ITikTokOEmbedApi` was dropped in R1 (D63): TikTok's video page goes through `IPageFetcher` like any page.
 
 ## D41 · Six projects: Services, Scraping, Data, Api, Worker, Eval · agreed (24 Oct)
 - **What:** `Plannr.Core` and `Plannr.Infrastructure` merged into **`Plannr.Services`**, laid out like `Applr.Services` (`APIs/`, `DTOs/`, `Interfaces/`, `Services/`, `Options/`, `Exceptions/`, `Diagnostics/`, plus `Extraction/` and `Llm/` for helpers, as Applr has `Cv/` and `Gmail/`). Page fetching is in **`Plannr.Scraping`** (D12). Everything MySQL is in **`Plannr.Data`**, referenced by **`Plannr.Api` only**: the Worker reaches the database through the API's internal endpoints (D37).
@@ -337,7 +337,7 @@ Unit tests should never reach the internet. One did once, by accident (D17: a te
   - **A2** on your phone: the EAS development build, the server reachable over Wi-Fi, a first screen that checks `/health`.
   - **A3** talking to the server: types generated from the API description (`docs/api/plannr-api.json`) and checked in CI, a typed client, TanStack Query, `ApiError`, error references made on the phone (program code 04).
   - **A4** accounts: tokens in secure storage, one refresh at a time (S4), log out.
-  - **A5** the wishlist and cards: placeholders, flagged fields, edits with the server's limits, a date-only start sent as midnight UK time (S5), times shown in UK time; TikTok cards show the creator and thumbnail.
+  - **A5** the wishlist and cards: placeholders, flagged fields, edits with the server's limits, a date-only start sent as midnight UK time (S5), times shown in UK time; TikTok cards show the thumbnail and a link to the video, with no creator details (the spec's legal section; corrected in R1, which first said "the creator").
   - **A6** live updates (C1): the token, reconnecting with a fresh one, closing on logout, reloading on return to the app.
   - **A7** sharing links and screenshots from other apps (`expo-share-intent`); a share while logged out is sent after login.
   - **A8** groups: the Groups tab, invite links sent through the share sheet, the `plannr://join/CODE` screen.
@@ -348,3 +348,16 @@ Unit tests should never reach the internet. One did once, by accident (D17: a te
 - **No emulator:** it needs hardware virtualisation, which is off (D38). Your phone is the test device; the automatic tests cover the logic.
 - **Your part:** D45's answers early (D60); for A10, a free Firebase project, since Expo reaches Android phones through Google's Firebase.
 - **Its guide** (`docs/guides/phone-app.md`) is written when the app milestone starts, with markers in `mobile/`, which `GuideChecklistTests` then searches.
+
+## D63 · TikTok: everything from the video's page; the place tag is a suggestion · agreed (30 Nov)
+- **What:** R1 (`docs/guides/rest-of-server.md`). The caption, the posting time, the place the poster tagged and the cover picture come from the video's own page, read as `PlannrBot`. The caption is what the AI reads; the tag goes with it as a labelled suggestion, with what it is ("Japanese Restaurant", "Residential").
+- **A change from the spec:** the spec planned TikTok's embed service (oEmbed) for "the caption and creator's profile link". Its current docs (republished 26 Nov 2026) and a real answer you fetched show neither, only the player, so it isn't used (issue #48). T2's "link in bio" can build the profile link from the video's own address (`tiktok.com/@name/video/...` gives `tiktok.com/@name`).
+- **The tag is a suggestion, never event data:** on three real pages the tag was the venue twice (once the only place it was named) and only the area once, where the caption named the restaurant (issue #49). Event data always beats the AI, so the area would have replaced the restaurant. The prompt says: a venue tag is the place unless the content names another; an area tag gives only the area. The data pool (M2) can measure whether venue-type tags are reliable enough for code to trust directly.
+- **Agreed with R1:**
+  - **When it was posted:** a caption's "this Saturday" is resolved from the day the video was posted, not from today (`RetrievedContent.PostedAt`, a rule in the one prompt).
+  - **The cover picture:** the link is kept as TikTok gives it, though it expires within days; the app shows a placeholder when it fails (A5). No copy of TikTok's picture is kept. A fresh link on opening a card is possible later (T2).
+  - **Plain download first,** the browser only for a page without its data; a refusal is never retried in the browser.
+  - **Nothing to read** (refused, no data, or no caption and no tag): "We couldn't read that TikTok. Share a screenshot of it instead.", the screenshot route (R2) reading what's on screen.
+  - **No creator details:** the page's author block is never read (the spec's legal section). D62's "TikTok cards show the creator" was corrected.
+- **Robots.txt:** TikTok's asks AI agents, Claude by name, not to read its pages; `PlannrBot` falls under the general rules, which allow video pages. While building, I don't browse TikTok; you saved real pages in your browser for me to read.
+- **Undo:** remove the TikTok registrations from `AddPlannrRetrieval`; TikTok links fail as before.

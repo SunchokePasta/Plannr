@@ -187,7 +187,8 @@ public sealed class WebPageRetrieverTests : IDisposable
         var services = new ServiceCollection().AddLogging().AddPlannrRetrieval(options);
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
 
-        Assert.Equal(SourceType.WebPage, provider.GetRequiredService<IContentRetriever>().Handles);
+        // One reader per kind of link: web pages, and TikTok since R1.
+        Assert.Equal([SourceType.WebPage, SourceType.TikTok], provider.GetServices<IContentRetriever>().Select(r => r.Handles));
         Assert.Equal(browserFallback, provider.GetService<IBrowserPageFetcher>() is not null);
     }
 }

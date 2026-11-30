@@ -16,3 +16,5 @@ privately.
 | `blog-no-structured-data.html` | A blog/listicle post | OG tags and body text only: the LLM has to do everything |
 | `javascript-shell.html` | Single-page apps | Almost nothing until JavaScript runs |
 | `broken-json-ld.html` | Hand-edited sites | One malformed JSON-LD block next to a valid one |
+| `tiktok-video-venue-tag.html` | A TikTok video page (shape checked against three real pages, 30 Nov 2026) | The page's data block: a caption that doesn't name the venue, a posting time written as text, a tag that is the venue ("Japanese Restaurant") with its address, an expiring cover link, and a creator block (name, handle, bio) that must never be read |
+| `tiktok-video-area-tag.html` | The same | A tag that is only an area ("Residential", in the wrong borough), with the venue named in the caption instead |

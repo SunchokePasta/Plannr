@@ -28,13 +28,28 @@ open; invite codes are 8 characters.
 
 ## R1 · TikTok
 
-- **R1.1 the caption** (`ITikTokOEmbedApi`, `TikTokOEmbedClient`): TikTok's official embed address gives a video's caption, the creator's name and profile link, and a thumbnail. No key, and rarely blocked. Behind an interface, so tests fake it (D40).
-- **R1.2 the location tag** (`TikTokPageScraper`): if the creator tagged a place, the video's own page carries it in its hidden data, read through the hidden browser. Where exactly it sits is the open question, so this starts with a look at a few real videos (reading only, nothing saved to the repo, D27); the tests use a made-up page shaped like the real one. TikTok changes its pages without notice: if the tag is missing or blocked, the card is made from the caption alone and the place is flagged.
-- **R1.3 the TikTok reader** (`TikTokRetriever`): short links (`vm.tiktok.com`) are followed to the full video address; the caption, the location and the thumbnail become what the AI reads. A caption is free text, so here the AI does most of the work, unlike an event page's hidden event details. The same polite pace and cache as other sites (C4).
+- **R1.1 the caption and picture, from the page** (`TikTokPageData`): the video's own page carries the caption, when it was posted, the place the poster tagged and the cover picture in its data block. TikTok's embed service (oEmbed), which the spec planned to use, no longer returns the caption (its docs, republished 26 Nov 2026, and a real answer show only the player), so it isn't used (D63).
+- **R1.2 the page** (`TikTokPageScraper`): downloaded as `PlannrBot`, waiting its turn (C4); following a short link lands on the full address. The hidden browser only for a page that came without its data; a refusal is never retried in the browser. Where the data sits was checked on three real pages you saved.
+- **R1.3 the TikTok reader** (`TikTokRetriever`): the caption is what the AI reads; the tag goes with it as a labelled suggestion with what it is ("Japanese Restaurant", "Residential"), never as event data that would override the AI. A profile or hashtag page: "Plannr can read TikTok videos, not profiles or other TikTok pages." A page with nothing to read: "We couldn't read that TikTok. Share a screenshot of it instead."
 
-Today a TikTok link fails ("no retriever handles TikTok links yet"); after R1 it goes through the same loop as any other link.
+Until R1, a TikTok link failed ("no retriever handles TikTok links yet"); now it goes through the same loop as any other link.
 
 **On the map:** §3 steps ⑦ to ⑩; §7.
+
+**How it was built (14c):**
+- **Robots.txt:** TikTok's asks AI agents, Claude by name, not to read any of its pages. Plannr is `PlannrBot`, which the general rules allow on video pages, but I don't browse TikTok while building: you saved three real pages in your browser and I read those (outside the repo; nothing from them is committed). Before reading robots.txt I had made one request to the embed service; none since.
+- **The embed service, built and removed:** R1.1 was first built on TikTok's embed service, from my memory of its older docs, which listed the caption, the creator and a thumbnail. Your real answer and its current docs have none of them (issue #48). Removed: `ITikTokOEmbedApi`, `TikTokVideoInfo`, `TikTokOEmbedClient`, their registration and tests.
+- **What three real pages showed** (30 Nov): the data block at `__UNIVERSAL_DATA_FOR_REHYDRATION__` → `webapp.video-detail` → `itemInfo` → `itemStruct`, with `desc` (the caption), `createTime` (written as text), `poi` (the tag: name, address, town and what it is) and `video.cover` (a link that expires within about two days). No caption in `<title>` or in og tags on any of them, so there's no second place to read it. Two tags were the venue, a "Japanese Restaurant" with its full address (once the caption didn't name the venue at all); one was only the area ("Residential", in the wrong borough) while the caption named the restaurant (issue #49).
+- **So the tag is a suggestion:** `RetrievedContent.LocationTag`, a "Location tag" part in the AI's input, and a rule in the prompt: a venue tag is the place unless the content names another; an area tag gives only the area. Event data always beats the AI, so as event data the area tag would have replaced the restaurant.
+- **When it was posted:** `RetrievedContent.PostedAt`. The AI's prompt gets "Posted on Friday 6 November 2026" (the UK day) and the rule to resolve "this Saturday" and dates without a year from that day; a caption is labelled "Video caption". A start that has already passed was already flagged as uncertain (`CardNormaliser`), for every kind of link.
+- **Registered** in `AddPlannrRetrieval`, so the worker and Eval both read TikTok.
+- **Tests (52):** the link rules; the page data (two made-up pages shaped like the real ones: a venue tag with a caption that doesn't name the venue, and an area tag with the venue in the caption; no tag; missing, broken or changed data; a cover that isn't https); the tag as one line; the page reader (a short link followed, a refusal kept, the browser only for a page without data, a browser failure logged with a reference); the reader (the tag a suggestion and never event data; refused, empty, or caption-and-tag-less pages point at a screenshot; profiles refused; the cache; **no creator details reach the AI**); the pipeline (the AI's venue stands over an area tag); the prompt (the posting day, the tag's own part and rule).
+
+**Known limits:**
+- **Whether TikTok sends its data to `PlannrBot`** (your saved pages came from Chrome) only shows on a real share (Your part). If it doesn't, every TikTok gets the screenshot message.
+- TikTok's cover links expire, so a card's picture may stop loading (the app shows a placeholder, A5).
+- The video's address holds the creator's handle, as the shared link does; it's the one place it appears.
+- Photo posts weren't among the saved pages: they're accepted, and read the same way if their page has the same block.
 
 ## R2 · Screenshots
 
@@ -86,7 +101,7 @@ The invite link itself (`plannr://join/CODE`) is the app's (A8); the server only
 ## Your part
 
 - **Early, before R1** (D60): D45's three answers (your Android version, whether your phone lets you install an app from outside the Play Store, an Expo account). I read whether `expo-share-intent` supports the current Expo version. Nothing here waits on them, but a surprise on the phone's side is found now rather than last.
-- **R1.2:** nothing to set up. I only read a few public TikTok pages.
+- **R1, done by you:** three real TikTok pages saved from your browser (TikTok's robots.txt names Claude). **Still yours:** share one real TikTok in Scalar with both programs running; the worker's log says whether the page gave its data to `PlannrBot` ("Retrieved TikTok ... caption True, place tagged ..."). Then delete `Downloads\tiktok-check`, which holds the creators' details.
 - **R7.1:** a second account for the walkthrough, made in Scalar like the first.
 
 ---
@@ -95,9 +110,9 @@ The invite link itself (`plannr://join/CODE`) is the app's (A8); the server only
 
 `GuideChecklistTests` keeps this list and the `TODO(Rx.y)` markers (in `backend/`) in step.
 
-- [ ] **R1.1** the caption (`ITikTokOEmbedApi`, `TikTokOEmbedClient`)
-- [ ] **R1.2** the location tag (`TikTokPageScraper`)
-- [ ] **R1.3** the TikTok reader (`TikTokRetriever`)
+- [x] **R1.1** the caption and picture, from the page (`TikTokPageData`)
+- [x] **R1.2** the page (`TikTokPageScraper`)
+- [x] **R1.3** the TikTok reader (`TikTokRetriever`)
 - [ ] **R2.1** `POST /api/v1/captures/image`
 - [ ] **R2.2** where the picture waits
 - [ ] **R2.3** the worker reads pictures

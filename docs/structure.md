@@ -51,7 +51,7 @@ backend/                          .NET 10 solution (Plannr.slnx, global.json, Di
       Planning/                   ○ DateSelector [T2]
     Plannr.Scraping/              page fetching; the Worker and Eval only, never the API
       Retrieval/                  ● HTTP + Playwright fetching, SSRF guard, HTML parser
-                                  ● the per-site pace, the page cache, DNS behind IHostResolver (C4)   ○ TikTok/ [M6] · BioLinkResolver, YouTube/ [T2]
+                                  ● the per-site pace, the page cache, DNS behind IHostResolver (C4)   ● TikTok/ (R1: the video's page: caption, posting time, place tag, cover)   ○ BioLinkResolver, YouTube/ [T2]
       Options/ DependencyInjection/ ● RetrievalOptions · AddPlannrRetrieval, AddPlannrCapture (the whole pipeline)
     Plannr.Data/                  MySQL; the API only (the Worker goes through the API)
       Entities/                   ● Capture, CaptureStatus, PlannrUser (S1), ActivityCard, CardFieldFlag (S2), RefreshToken (S4)   ○ Group, Plan, responses, DeviceToken [M7] · date options, Reminder [T2]
@@ -92,4 +92,4 @@ docs/                             ● progress.md, decisions.md, structure.md (t
 | **mobile** [M5] | Expo / React Native app | Android phone | Plannr.Api (REST + SignalR) |
 | **MySQL** [M3] | Database | Docker locally, RDS on AWS | |
 
-Outside services: **Groq** (LLM), **Expo push**, **TikTok oEmbed** [M6], **YouTube Data API** [T2], **AWS** (ECR, ECS, RDS, ALB, SSM) [T2].
+Outside services: **Groq** (LLM), **Expo push**, **TikTok** (video pages, R1), **YouTube Data API** [T2], **AWS** (ECR, ECS, RDS, ALB, SSM) [T2].

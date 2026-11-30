@@ -34,7 +34,7 @@ public sealed class ExtractionPipelineTests : IDisposable
 
     private sealed class FakeRetriever(RetrievedContent content) : IContentRetriever
     {
-        public SourceType Handles => SourceType.WebPage;
+        public SourceType Handles => content.SourceType;
 
         public Task<RetrievedContent> RetrieveAsync(Uri url, CancellationToken cancellationToken = default) =>
             Task.FromResult(content);
@@ -205,5 +205,29 @@ public sealed class ExtractionPipelineTests : IDisposable
         var line = Assert.Single(_logger.Collector.GetSnapshot());
         Assert.Equal(LogLevel.Information, line.Level);
         Assert.Contains("1 flag(s): Price:Missing", line.Message);
+    }
+
+    /// <summary>
+    /// R1 (D63): a TikTok's location tag reaches the AI as a suggestion and
+    /// never overrides it. On a real page the tag was only the area, and the
+    /// caption named the venue; the AI's reading of both is the card.
+    /// </summary>
+    [Fact]
+    public async Task ATikToksLocationTag_ReachesTheAi_AndDoesntOverrideIt()
+    {
+        var tiktok = new RetrievedContent
+        {
+            SourceUrl = new Uri("https://www.tiktok.com/@someone/video/7300000000000000001"),
+            SourceType = SourceType.TikTok,
+            Description = "The perfect bowl doesn't exist- Harbour Ramen Bar, Riverside",
+            LocationTag = "London Riverside, London, United Kingdom (Residential)"
+        };
+        var llm = new FakeLlm(_ => LlmAnswer with { LocationName = new("Harbour Ramen Bar", 0.9) });
+
+        var card = await Pipeline(tiktok, llm).ExtractFromLinkAsync(tiktok.SourceUrl!);
+
+        Assert.Equal("Harbour Ramen Bar", card.LocationName);
+        Assert.Equal("London Riverside, London, United Kingdom (Residential)", Assert.Single(llm.Calls).LocationTag);
+        Assert.Equal(SourceType.TikTok, card.SourceType);
     }
 }

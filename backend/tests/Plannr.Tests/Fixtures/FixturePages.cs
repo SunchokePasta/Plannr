@@ -11,6 +11,8 @@ internal static class FixturePages
     public const string Blog = "blog-no-structured-data.html";
     public const string JavaScriptShell = "javascript-shell.html";
     public const string BrokenJsonLd = "broken-json-ld.html";
+    public const string TikTokVenueTag = "tiktok-video-venue-tag.html";
+    public const string TikTokAreaTag = "tiktok-video-area-tag.html";
 
     public static string Read(string name) =>
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Pages", name));
