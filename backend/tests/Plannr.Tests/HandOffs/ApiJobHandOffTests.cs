@@ -108,7 +108,7 @@ public sealed class ApiJobHandOffTests
 
         var answer = await Controller().ClaimAsync(new ClaimRequest("worker-a"), CancellationToken.None);
 
-        Assert.Equal(new ClaimedCapture(42, HandOffTestData.Link, 1), answer.Value);
+        Assert.Equal(new ClaimedCapture(42, CaptureKind.Link, HandOffTestData.Link, 1), answer.Value);
         Assert.Equal(("worker-a", TimeSpan.FromMinutes(7), 2), Assert.Single(_captures.ClaimCalls));
     }
 

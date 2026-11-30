@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Plannr.Data.Entities;
+using Plannr.Services.DTOs;
 
 namespace Plannr.Api.Contracts;
 
@@ -16,19 +17,20 @@ public sealed record ShareRequest(
     string SharedText);
 
 /// <summary>
-/// One shared link on its way to becoming a card: the wishlist's placeholder
+/// One shared link or screenshot on its way to becoming a card: the wishlist's placeholder
 /// while it's waiting or processing, and its "couldn't read this" when failed.
 /// </summary>
 public sealed record CaptureResponse(
     long Id,
     CaptureStatus Status,
-    Uri SourceUrl,
+    CaptureKind Kind,
+    Uri? SourceUrl,
     DateTimeOffset CreatedAt,
     long? CardId,
     string? FailureMessage,
     string? FailureReference)
 {
     public static CaptureResponse From(Capture capture) => new(
-        capture.Id, capture.Status, capture.SourceUrl, capture.CreatedAt,
+        capture.Id, capture.Status, capture.Kind, capture.SourceUrl, capture.CreatedAt,
         capture.Card?.Id, capture.FailureMessage, capture.FailureReference);
 }

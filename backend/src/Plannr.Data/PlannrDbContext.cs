@@ -16,6 +16,9 @@ public sealed class PlannrDbContext(DbContextOptions<PlannrDbContext> options)
 {
     public DbSet<Capture> Captures => Set<Capture>();
 
+    /// <summary>Screenshots waiting to be read (R2), one per capture.</summary>
+    public DbSet<CaptureImage> CaptureImages => Set<CaptureImage>();
+
     public DbSet<ActivityCard> Cards => Set<ActivityCard>();
 
     protected override void OnModelCreating(ModelBuilder builder)

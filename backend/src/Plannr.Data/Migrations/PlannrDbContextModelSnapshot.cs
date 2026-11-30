@@ -285,8 +285,12 @@ namespace Plannr.Data.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("varchar(32)");
 
-                    b.Property<string>("SourceUrl")
+                    b.Property<string>("Kind")
                         .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("SourceUrl")
                         .HasMaxLength(2048)
                         .HasColumnType("varchar(2048)");
 
@@ -308,6 +312,33 @@ namespace Plannr.Data.Migrations
                     b.HasIndex("Status", "CreatedAt");
 
                     b.ToTable("Captures", (string)null);
+                });
+
+            modelBuilder.Entity("Plannr.Data.Entities.CaptureImage", b =>
+                {
+                    b.Property<long>("CaptureId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte[]>("Bytes")
+                        .IsRequired()
+                        .HasColumnType("longblob");
+
+                    b.Property<byte[]>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("binary(32)")
+                        .IsFixedLength();
+
+                    b.Property<string>("MediaType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.HasKey("CaptureId");
+
+                    b.HasIndex("Fingerprint");
+
+                    b.ToTable("CaptureImages", (string)null);
                 });
 
             modelBuilder.Entity("Plannr.Data.Entities.CardFieldFlag", b =>
@@ -517,6 +548,17 @@ namespace Plannr.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Plannr.Data.Entities.CaptureImage", b =>
+                {
+                    b.HasOne("Plannr.Data.Entities.Capture", "Capture")
+                        .WithOne()
+                        .HasForeignKey("Plannr.Data.Entities.CaptureImage", "CaptureId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Capture");
                 });
 
             modelBuilder.Entity("Plannr.Data.Entities.CardFieldFlag", b =>

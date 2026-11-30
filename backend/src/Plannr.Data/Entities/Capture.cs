@@ -1,3 +1,5 @@
+using Plannr.Services.DTOs;
+
 namespace Plannr.Data.Entities;
 
 /// <summary>
@@ -21,9 +23,11 @@ public sealed class Capture
     /// <summary>The Identity user who shared it (Identity's ids are strings).</summary>
     public string UserId { get; set; } = string.Empty;
 
-    // TODO(R2.2): the picture waits in a table of its own; the link becomes optional (docs/guides/rest-of-server.md).
-    /// <summary>The link as shared. Screenshots join in M6 (an image instead of a link).</summary>
-    public required Uri SourceUrl { get; set; }
+    /// <summary>A shared link, or a screenshot whose picture waits in CaptureImages (R2).</summary>
+    public CaptureKind Kind { get; set; } = CaptureKind.Link;
+
+    /// <summary>The link as shared; null for a screenshot, which has no address.</summary>
+    public Uri? SourceUrl { get; set; }
 
     public CaptureStatus Status { get; set; } = CaptureStatus.Waiting;
 

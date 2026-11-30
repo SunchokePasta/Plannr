@@ -25,6 +25,18 @@ public interface ICaptureRepository
     /// <summary>The user's newest capture of exactly this link that's still waiting or processing, or null: a repeated share hands this back.</summary>
     Task<Capture?> GetUserUnfinishedCaptureForLinkAsync(string userId, Uri link, CancellationToken cancellationToken = default);
 
+    /// <summary>A new Waiting screenshot capture and its picture, saved together (R2.2).</summary>
+    Task<Capture> AddImageCaptureAsync(string userId, byte[] bytes, string mediaType, byte[] fingerprint, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The user's Waiting or Processing capture of the picture with this
+    /// fingerprint, if any: the same picture shared twice is one capture.
+    /// </summary>
+    Task<Capture?> GetUserUnfinishedCaptureForImageAsync(string userId, byte[] fingerprint, CancellationToken cancellationToken = default);
+
+    /// <summary>The picture of a capture a worker is processing; null for any other (finished, removed, waiting).</summary>
+    Task<CaptureImage?> GetProcessingCaptureImageAsync(long captureId, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Removes one of the user's captures that hasn't made a card (cancels a
     /// waiting one, dismisses a failed one). One that made a card is left

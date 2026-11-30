@@ -59,6 +59,19 @@ Until R1, a TikTok link failed ("no retriever handles TikTok links yet"); now it
 
 **On the map:** §3 steps ① to ⑩.
 
+**How it was built (14d):**
+- **Checked first:** Groq's vision page (30 Nov) allows 20 MB per request with an image for `qwen/qwen3.8-27b`, and up to 3 images. A 10 MB picture sent as text grows to about 13.4 MB, so the 10 MB limit fits.
+- **R2.1:** `POST /api/v1/captures/image` takes the form field `image` (`IFormFile`, `multipart/form-data`), with the share allowance and `[RequestSizeLimit]` of 10 MB plus room for the upload's wrapping. `CaptureService.AcceptImageAsync` refuses an over-limit file before reading it, reads it, judges it by its bytes (`ImageSignature`, PNG, JPEG or WebP), and takes its SHA-256 fingerprint: the same picture from the same user while the first is waiting or processing gets that capture back. Refusals are the existing `UnsupportedImageException`, so the middleware answers 400 with its message.
+- **R2.2:** `CaptureImage` (table `CaptureImages`): the capture's id as its key, the bytes (`longblob`), the media type and the fingerprint (`binary(32)`, indexed), deleted with its capture by the database. `Capture` gained `Kind` (`Link` or `Image`, stored as text) and its `SourceUrl` became optional. The repository saves a capture and its picture in one `SaveChanges`, and deletes the picture as soon as the capture is done, failed or out of attempts (`ExecuteDeleteAsync`). `CaptureResponse` has `kind`, and `sourceUrl` can be null. Migration `AddCaptureImages`; its generated default for existing rows' `Kind` was `""`, changed to `"Link"` (issue #50).
+- **R2.3:** the claim (`ClaimedCapture`) carries `Kind` and an optional link. `GET /internal/captures/{id}/image` (shared secret) answers the bytes with their type, only while the capture is processing. The worker's `IPlannrInternalApi.GetCaptureImageAsync` returns the raw `HttpContent`; `CaptureJobProcessor` reads a picture with the existing `ExtractFromImageAsync` (D36). A picture that's gone (the capture was removed meanwhile) is an expected failure, not a bug.
+- **One wording change:** the out-of-attempts message no longer says "link" ("We couldn't make a card from this. Try sharing it again.").
+- **Tests (28):** the sharing check (saved with its picture and the worker nudged; one capture for the same picture twice, but separate for another user; a PDF, GIF or empty file refused whatever it claims to be; over 10 MB refused before it's read; the server's limit equals the worker's); the hand-offs (a screenshot claim says "image" with no link; the picture only for a capture being processed; the worker fetches and reads it; a removed one fails quietly; the claim and the picture as the two programs really send them); the repository on MySQL (saved together; links still links; the fingerprint found only while unfinished and only for its owner; the picture only while processing; gone after done, failed, removal or running out of attempts); the endpoint through the real server (202 and in the wishlist; one capture for the same picture twice; a PDF is 400 with its message; no login is 401). The saved API description was updated (S6's check).
+
+**Known limits:**
+- The app (A7) should shrink large pictures before sending; until then a phone photo over 10 MB is refused with the size message.
+- iPhone photos (HEIC) are refused; screenshots, which are PNG on both iPhone and Android, are fine.
+- The whole picture is held in memory while it's checked and saved (10 MB at most).
+
 ## R3 · Groups
 
 - **R3.1 the group tables**: Groups (a name and an invite code) and their members (owner or member). One migration.
@@ -113,9 +126,9 @@ The invite link itself (`plannr://join/CODE`) is the app's (A8); the server only
 - [x] **R1.1** the caption and picture, from the page (`TikTokPageData`)
 - [x] **R1.2** the page (`TikTokPageScraper`)
 - [x] **R1.3** the TikTok reader (`TikTokRetriever`)
-- [ ] **R2.1** `POST /api/v1/captures/image`
-- [ ] **R2.2** where the picture waits
-- [ ] **R2.3** the worker reads pictures
+- [x] **R2.1** `POST /api/v1/captures/image`
+- [x] **R2.2** where the picture waits
+- [x] **R2.3** the worker reads pictures
 - [ ] **R3.1** the group tables
 - [ ] **R3.2** the group endpoints
 - [ ] **R4.1** the plan tables

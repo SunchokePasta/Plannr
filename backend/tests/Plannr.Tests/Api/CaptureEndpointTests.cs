@@ -225,4 +225,69 @@ public sealed class CaptureEndpointTests(ApiServer server) : IClassFixture<ApiSe
         Assert.True(refused.Headers.RetryAfter is not null);
         Assert.Equal(HttpStatusCode.Accepted, someoneElse.StatusCode);
     }
+
+
+    // ---- R2.1: sharing a screenshot ----
+
+    /// <summary>A PNG as far as anyone can tell, different every time so tests don't share one.</summary>
+    private static byte[] NewPng() => [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, .. Guid.NewGuid().ToByteArray()];
+
+    private async Task<HttpResponseMessage> ShareImageAsync(User? user, byte[] bytes, string contentType = "image/png")
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/captures/image");
+        if (user is not null)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", user.AccessToken);
+        }
+
+        var picture = new ByteArrayContent(bytes);
+        picture.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+        request.Content = new MultipartFormDataContent { { picture, "image", "screenshot.png" } };
+        return await _client.SendAsync(request);
+    }
+
+    [Fact]
+    public async Task AScreenshot_IsAccepted_AsAWaitingImageCapture_InTheWishlist()
+    {
+        var you = await NewUserAsync(_client);
+
+        var shared = await ShareImageAsync(you, NewPng());
+
+        Assert.Equal(HttpStatusCode.Accepted, shared.StatusCode);
+        var capture = await ReadAsync<CaptureResponse>(shared);
+        Assert.Equal(CaptureKind.Image, capture.Kind);
+        Assert.Null(capture.SourceUrl);
+        Assert.Equal(CaptureStatus.Waiting, capture.Status);
+
+        var listed = await ReadAsync<List<CaptureResponse>>(await SendAsync(_client, HttpMethod.Get, "/api/v1/captures", you));
+        Assert.Equal(capture.Id, Assert.Single(listed).Id);
+    }
+
+    [Fact]
+    public async Task TheSameScreenshotTwice_IsOneCapture()
+    {
+        var you = await NewUserAsync(_client);
+        var picture = NewPng();
+
+        var first = await ReadAsync<CaptureResponse>(await ShareImageAsync(you, picture));
+        var again = await ReadAsync<CaptureResponse>(await ShareImageAsync(you, picture));
+
+        Assert.Equal(first.Id, again.Id);
+    }
+
+    [Fact]
+    public async Task AFileThatIsntAPicture_Is400_WithItsMessage()
+    {
+        var you = await NewUserAsync(_client);
+
+        var response = await ShareImageAsync(you, "%PDF-1.7 a document"u8.ToArray());
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("That file isn't a screenshot Plannr can read. Share a PNG, JPEG or WebP image.",
+            (await ReadAsync<ApiErrorResponse>(response)).Message);
+    }
+
+    [Fact]
+    public async Task AScreenshotWithoutALogin_Is401() =>
+        Assert.Equal(HttpStatusCode.Unauthorized, (await ShareImageAsync(null, NewPng())).StatusCode);
 }

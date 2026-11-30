@@ -63,7 +63,7 @@ public sealed class WorkerJobHandOffTests
         }
     }
 
-    private static ClaimedCapture Job(long id) => new(id, HandOffTestData.Link, 1);
+    private static ClaimedCapture Job(long id) => new(id, CaptureKind.Link, HandOffTestData.Link, 1);
 
     private JobLoop Loop() => new(
         new ServiceCollection()

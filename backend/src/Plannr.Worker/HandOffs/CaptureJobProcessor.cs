@@ -40,13 +40,18 @@ public sealed class CaptureJobProcessor(
         await HandBackAsync(job.CaptureId, result, cancellationToken);
     }
 
-    // TODO(R2.3): a picture is fetched from the server and read with ExtractFromImageAsync (D36) (docs/guides/rest-of-server.md).
     private async Task<CaptureResult> ExtractAsync(ClaimedCapture job, CancellationToken cancellationToken)
     {
         // The first catch that fits wins, so the specific ones come first.
         try
         {
-            return CaptureResult.Succeeded(await _pipeline.ExtractFromLinkAsync(job.SourceUrl, cancellationToken));
+            var card = job.Kind == CaptureKind.Image
+                ? await ExtractFromScreenshotAsync(job.CaptureId, cancellationToken)
+                : await _pipeline.ExtractFromLinkAsync(
+                    job.SourceUrl ?? throw new InvalidOperationException($"Capture {job.CaptureId} is a link with no link."),
+                    cancellationToken);
+
+            return CaptureResult.Succeeded(card);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -67,6 +72,32 @@ public sealed class CaptureJobProcessor(
             _logger.LogError(exception, "[{Reference}] Capture {CaptureId} failed unexpectedly.",
                 reference, job.CaptureId);
             return CaptureResult.Failed(UnexpectedFailureMessage, reference);
+        }
+    }
+
+    /// <summary>
+    /// A screenshot (R2.3): its picture from the API, then the screenshot
+    /// reading that's been in the pipeline since D36 (which checks the bytes
+    /// and size again). A capture removed while it was being read has no
+    /// picture any more (404): it fails, and nobody is left to see it.
+    /// </summary>
+    private async Task<CardDraft> ExtractFromScreenshotAsync(long captureId, CancellationToken cancellationToken)
+    {
+        HttpContent picture;
+        try
+        {
+            picture = await _api.GetCaptureImageAsync(captureId, cancellationToken);
+        }
+        catch (ApiException exception) when (exception.StatusCode == HttpStatusCode.NotFound)
+        {
+            throw new ContentUnavailableException($"Capture {captureId}'s picture is gone (removed while it was being read).", exception);
+        }
+
+        using (picture)
+        {
+            var bytes = await picture.ReadAsByteArrayAsync(cancellationToken);
+            var declared = picture.Headers.ContentType?.MediaType ?? "application/octet-stream";
+            return await _pipeline.ExtractFromImageAsync(bytes, declared, cancellationToken);
         }
     }
 

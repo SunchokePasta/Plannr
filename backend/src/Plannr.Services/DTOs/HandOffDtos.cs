@@ -8,8 +8,10 @@ namespace Plannr.Services.DTOs;
 public sealed record ClaimRequest(string WorkerId);
 
 /// <summary>A job the API has handed to one worker: the capture is now Processing, leased to that worker.</summary>
+/// <param name="Kind">A link to read, or a screenshot to fetch (GET /internal/captures/{id}/image, R2.3).</param>
+/// <param name="SourceUrl">The link; null for a screenshot.</param>
 /// <param name="Attempt">1 the first time; more when an earlier worker went quiet and the lease ran out.</param>
-public sealed record ClaimedCapture(long CaptureId, Uri SourceUrl, int Attempt);
+public sealed record ClaimedCapture(long CaptureId, CaptureKind Kind, Uri? SourceUrl, int Attempt);
 
 /// <summary>
 /// The worker handing a finished job back (POST /internal/captures/{id}/result):

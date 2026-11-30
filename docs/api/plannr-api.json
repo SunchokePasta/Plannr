@@ -367,6 +367,87 @@
         ]
       }
     },
+    "/api/v1/captures/image": {
+      "post": {
+        "tags": [
+          "Captures"
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "image": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptureResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in, or the login has run out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "reference": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "format": "int32"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/captures/{captureId}": {
       "get": {
         "tags": [
@@ -848,10 +929,17 @@
           }
         }
       },
+      "CaptureKind": {
+        "enum": [
+          "link",
+          "image"
+        ]
+      },
       "CaptureResponse": {
         "required": [
           "id",
           "status",
+          "kind",
           "sourceUrl",
           "createdAt",
           "cardId",
@@ -867,8 +955,14 @@
           "status": {
             "$ref": "#/components/schemas/CaptureStatus"
           },
+          "kind": {
+            "$ref": "#/components/schemas/CaptureKind"
+          },
           "sourceUrl": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uri"
           },
           "createdAt": {
@@ -1068,6 +1162,10 @@
           "uncertain",
           "invalid"
         ]
+      },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
       },
       "LoginRequest": {
         "required": [

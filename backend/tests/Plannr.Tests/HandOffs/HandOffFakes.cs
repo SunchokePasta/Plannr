@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Http.Headers;
 using Plannr.Api.HandOffs;
 using Plannr.Api.Notifications;
 using Plannr.Data.Entities;
@@ -6,6 +8,7 @@ using Plannr.Services.APIs;
 using Plannr.Services.DTOs;
 using Plannr.Services.HandOffs;
 using Plannr.Services.Interfaces;
+using Refit;
 
 namespace Plannr.Tests.HandOffs;
 
@@ -36,6 +39,9 @@ public sealed class FakeCaptureRepository : ICaptureRepository
 
     public List<long> Announced { get; } = [];
 
+    /// <summary>Screenshot captures' pictures, by capture id, as AddImageCaptureAsync saved them.</summary>
+    public Dictionary<long, CaptureImage> Images { get; } = [];
+
     /// <summary>Adds a capture the way a test sets one up, under the same lock the loop reads with.</summary>
     public Capture Add(Capture capture)
     {
@@ -51,6 +57,36 @@ public sealed class FakeCaptureRepository : ICaptureRepository
         lock (_lock)
         {
             return Task.FromResult(Add(new Capture { Id = Saved.Count + 1, UserId = userId, SourceUrl = sourceUrl }));
+        }
+    }
+
+    public Task<Capture> AddImageCaptureAsync(string userId, byte[] bytes, string mediaType, byte[] fingerprint, CancellationToken cancellationToken = default)
+    {
+        lock (_lock)
+        {
+            var capture = Add(new Capture { Id = Saved.Count + 1, UserId = userId, Kind = CaptureKind.Image });
+            Images[capture.Id] = new CaptureImage { CaptureId = capture.Id, Capture = capture, Bytes = bytes, MediaType = mediaType, Fingerprint = fingerprint };
+            return Task.FromResult(capture);
+        }
+    }
+
+    public Task<Capture?> GetUserUnfinishedCaptureForImageAsync(string userId, byte[] fingerprint, CancellationToken cancellationToken = default)
+    {
+        lock (_lock)
+        {
+            return Task.FromResult(Images.Values
+                .Where(i => i.Fingerprint.SequenceEqual(fingerprint) && i.Capture!.UserId == userId
+                    && i.Capture.Status is CaptureStatus.Waiting or CaptureStatus.Processing)
+                .Select(i => i.Capture)
+                .LastOrDefault());
+        }
+    }
+
+    public Task<CaptureImage?> GetProcessingCaptureImageAsync(long captureId, CancellationToken cancellationToken = default)
+    {
+        lock (_lock)
+        {
+            return Task.FromResult(Images.TryGetValue(captureId, out var image) && image.Capture!.Status == CaptureStatus.Processing ? image : null);
         }
     }
 
@@ -245,6 +281,11 @@ public sealed class FakePlannrInternalApi : IPlannrInternalApi
 
     public List<(long CaptureId, CaptureResult Result)> Reported { get; } = [];
 
+    /// <summary>Screenshot pictures the worker can fetch, by capture id; anything else answers 404.</summary>
+    public Dictionary<long, (byte[] Bytes, string MediaType)> Pictures { get; } = [];
+
+    public List<long> PicturesFetched { get; } = [];
+
     public int Claims { get; private set; }
 
     public Task<ClaimedCapture?> ClaimAsync(ClaimRequest request, CancellationToken cancellationToken = default)
@@ -259,6 +300,30 @@ public sealed class FakePlannrInternalApi : IPlannrInternalApi
 
             return Task.FromResult(Jobs.Count > 0 ? Jobs.Dequeue() : null);
         }
+    }
+
+    public async Task<HttpContent> GetCaptureImageAsync(long captureId, CancellationToken cancellationToken = default)
+    {
+        (byte[] Bytes, string MediaType) picture;
+        lock (_lock)
+        {
+            PicturesFetched.Add(captureId);
+            if (!Pictures.TryGetValue(captureId, out picture))
+            {
+                picture = default;
+            }
+        }
+
+        if (picture.Bytes is null)
+        {
+            throw await ApiException.Create(
+                new HttpRequestMessage(HttpMethod.Get, $"http://api.test/internal/captures/{captureId}/image"),
+                HttpMethod.Get, new HttpResponseMessage(HttpStatusCode.NotFound), new RefitSettings());
+        }
+
+        var content = new ByteArrayContent(picture.Bytes);
+        content.Headers.ContentType = new MediaTypeHeaderValue(picture.MediaType!);
+        return content;
     }
 
     public Task ReportResultAsync(long captureId, CaptureResult result, CancellationToken cancellationToken = default)
@@ -276,14 +341,19 @@ public sealed class FakePlannrInternalApi : IPlannrInternalApi
     }
 }
 
-/// <summary>A pipeline that returns a card or throws, as the test says.</summary>
-public sealed class FakePipeline(Func<Uri, CardDraft> answer) : IExtractionPipeline
+/// <summary>A pipeline that returns a card or throws, as the test says; screenshots get their own answer.</summary>
+public sealed class FakePipeline(Func<Uri, CardDraft> answer, Func<byte[], string, CardDraft>? screenshotAnswer = null) : IExtractionPipeline
 {
+    public List<(byte[] Image, string DeclaredMediaType)> Screenshots { get; } = [];
+
     public Task<CardDraft> ExtractFromLinkAsync(Uri url, CancellationToken cancellationToken = default) =>
         Task.FromResult(answer(url));
 
-    public Task<CardDraft> ExtractFromImageAsync(byte[] image, string declaredMediaType, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException("Screenshots join the hand-offs in M6.");
+    public Task<CardDraft> ExtractFromImageAsync(byte[] image, string declaredMediaType, CancellationToken cancellationToken = default)
+    {
+        Screenshots.Add((image, declaredMediaType));
+        return Task.FromResult((screenshotAnswer ?? throw new NotSupportedException("This test shares no screenshots."))(image, declaredMediaType));
+    }
 }
 
 public static class HandOffTestData

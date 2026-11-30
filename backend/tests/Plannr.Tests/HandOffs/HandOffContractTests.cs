@@ -71,7 +71,7 @@ public sealed class HandOffContractTests : IDisposable
     public async Task AClaim_CarriesTheSecretAndReadsTheApisAnswer()
     {
         var recorded = new Recorded();
-        var job = new ClaimedCapture(42, HandOffTestData.Link, 2);
+        var job = new ClaimedCapture(42, CaptureKind.Link, HandOffTestData.Link, 2);
 
         var claimed = await InternalApi(recorded, Json(job)).ClaimAsync(new ClaimRequest("worker-a"));
 

@@ -361,3 +361,12 @@ Unit tests should never reach the internet. One did once, by accident (D17: a te
   - **No creator details:** the page's author block is never read (the spec's legal section). D62's "TikTok cards show the creator" was corrected.
 - **Robots.txt:** TikTok's asks AI agents, Claude by name, not to read its pages; `PlannrBot` falls under the general rules, which allow video pages. While building, I don't browse TikTok; you saved real pages in your browser for me to read.
 - **Undo:** remove the TikTok registrations from `AddPlannrRetrieval`; TikTok links fail as before.
+
+## D64 · Screenshots: checked by their bytes, one capture per picture, kept only until read · agreed (30 Nov)
+- **What:** R2 (`docs/guides/rest-of-server.md`). `POST /api/v1/captures/image` takes a PNG, JPEG or WebP of 10 MB at most, judged by its bytes; it waits in `CaptureImages` until the worker has read it.
+- **Agreed with R2:**
+  - **One capture per picture:** the same picture (by its SHA-256 fingerprint) from the same user, while the first is waiting or processing, gets that capture back, as a link does (D59).
+  - **10 MB, PNG, JPEG or WebP:** the worker's existing limit. Checked against Groq's vision page (30 Nov 2026): 20 MB per request with an image, so 10 MB sent as text (about 13.4 MB) fits.
+  - **Deleted once read:** done, failed, out of attempts or removed, the picture goes; screenshots often show other people's messages and names (D61).
+  - **Fetched on its own:** the worker gets the picture from `GET /internal/captures/{id}/image`, not inside the claim, which workers send every few seconds and should stay small.
+- **Undo:** drop the endpoint and the `CaptureImages` table (a migration); captures go back to links only.

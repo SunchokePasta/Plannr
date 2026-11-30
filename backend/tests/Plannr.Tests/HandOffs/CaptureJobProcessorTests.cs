@@ -17,7 +17,7 @@ namespace Plannr.Tests.HandOffs;
 [Collection(ErrorReferenceCollection.Name)]
 public sealed class CaptureJobProcessorTests : IDisposable
 {
-    private static readonly ClaimedCapture Job = new(42, HandOffTestData.Link, 1);
+    private static readonly ClaimedCapture Job = new(42, CaptureKind.Link, HandOffTestData.Link, 1);
 
     private readonly FakePlannrInternalApi _api = new();
     private readonly FakeLogger<CaptureJobProcessor> _logger = new();

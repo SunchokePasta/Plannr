@@ -6,6 +6,7 @@ using Microsoft.Extensions.Time.Testing;
 using Plannr.Data;
 using Plannr.Data.Entities;
 using Plannr.Data.Repositories;
+using Plannr.Services.DTOs;
 
 namespace Plannr.Tests.Data;
 
@@ -225,5 +226,120 @@ public sealed class CaptureRepositoryTests : IAsyncLifetime
         var warning = _logger.Collector.LatestRecord;
         Assert.Equal(LogLevel.Warning, warning.Level);
         Assert.Contains(capture.FailureReference!, warning.Message);
+    }
+
+
+    // ---- R2.2: screenshots and their pictures ----
+
+    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4];
+
+    private static byte[] Fingerprint(byte seed) => Enumerable.Repeat(seed, 32).ToArray();
+
+    private async Task<long> NewScreenshotAsync(byte fingerprint = 1)
+    {
+        var capture = await WithCapturesAsync(captures => captures.AddImageCaptureAsync(_userId, Png, "image/png", Fingerprint(fingerprint)));
+        _time.Advance(TimeSpan.FromSeconds(1));
+        return capture.Id;
+    }
+
+    private Task<bool> PictureIsKeptAsync(long captureId) =>
+        WithDbAsync(db => db.CaptureImages.AnyAsync(i => i.CaptureId == captureId));
+
+    [Fact]
+    public async Task AScreenshot_IsAWaitingImageCapture_SavedWithItsPicture()
+    {
+        var id = await NewScreenshotAsync();
+
+        var capture = (await GetAsync(id))!;
+        Assert.Equal(CaptureKind.Image, capture.Kind);
+        Assert.Null(capture.SourceUrl);
+        Assert.Equal(CaptureStatus.Waiting, capture.Status);
+
+        var picture = await WithDbAsync(db => db.CaptureImages.AsNoTracking().SingleAsync(i => i.CaptureId == id));
+        Assert.Equal(Png, picture.Bytes);
+        Assert.Equal("image/png", picture.MediaType);
+        Assert.Equal(Fingerprint(1), picture.Fingerprint);
+    }
+
+    [Fact]
+    public async Task ALinkCapture_IsStillALink()
+    {
+        var capture = (await GetAsync(await NewCaptureAsync()))!;
+
+        Assert.Equal(CaptureKind.Link, capture.Kind);
+        Assert.NotNull(capture.SourceUrl);
+    }
+
+    [Fact]
+    public async Task TheSamePicture_IsFoundWhileUnfinished_AndOnlyForItsOwner()
+    {
+        var id = await NewScreenshotAsync(fingerprint: 7);
+
+        Assert.Equal(id, (await WithCapturesAsync(c => c.GetUserUnfinishedCaptureForImageAsync(_userId, Fingerprint(7))))!.Id);
+        Assert.Null(await WithCapturesAsync(c => c.GetUserUnfinishedCaptureForImageAsync("someone-else", Fingerprint(7))));
+        Assert.Null(await WithCapturesAsync(c => c.GetUserUnfinishedCaptureForImageAsync(_userId, Fingerprint(8))));
+
+        await ClaimAsync();
+        Assert.Equal(id, (await WithCapturesAsync(c => c.GetUserUnfinishedCaptureForImageAsync(_userId, Fingerprint(7))))!.Id);
+
+        await WithCapturesAsync(c => c.MarkCaptureFailedAsync(id, "Couldn't read it.", "ref"));
+        Assert.Null(await WithCapturesAsync(c => c.GetUserUnfinishedCaptureForImageAsync(_userId, Fingerprint(7))));
+    }
+
+    [Fact]
+    public async Task APicture_IsOnlyHandedOutWhileItsCaptureIsBeingProcessed()
+    {
+        var id = await NewScreenshotAsync();
+        Assert.Null(await WithCapturesAsync(c => c.GetProcessingCaptureImageAsync(id)));
+
+        await ClaimAsync();
+        Assert.Equal(Png, (await WithCapturesAsync(c => c.GetProcessingCaptureImageAsync(id)))!.Bytes);
+
+        await WithCapturesAsync(c => c.MarkCaptureDoneAsync(id));
+        Assert.Null(await WithCapturesAsync(c => c.GetProcessingCaptureImageAsync(id)));
+    }
+
+    [Fact]
+    public async Task APicture_IsDeleted_OnceItsCaptureIsDoneOrFailed()
+    {
+        var done = await NewScreenshotAsync(fingerprint: 1);
+        var failed = await NewScreenshotAsync(fingerprint: 2);
+        await ClaimAsync();
+        await ClaimAsync();
+
+        await WithCapturesAsync(c => c.MarkCaptureDoneAsync(done));
+        await WithCapturesAsync(c => c.MarkCaptureFailedAsync(failed, "Couldn't read it.", "ref"));
+
+        Assert.False(await PictureIsKeptAsync(done));
+        Assert.False(await PictureIsKeptAsync(failed));
+    }
+
+    [Fact]
+    public async Task APicture_IsDeleted_WithItsCapture()
+    {
+        var id = await NewScreenshotAsync();
+
+        await WithCapturesAsync(async c =>
+        {
+            await c.DeleteUserUnfinishedCaptureAsync(id, _userId);
+            return true;
+        });
+
+        Assert.False(await PictureIsKeptAsync(id));
+    }
+
+    [Fact]
+    public async Task APicture_IsDeleted_WhenItsCaptureRunsOutOfAttempts()
+    {
+        var id = await NewScreenshotAsync();
+        for (var attempt = 0; attempt < MaxAttempts; attempt++)
+        {
+            await ClaimAsync();
+            _time.Advance(Lease + TimeSpan.FromSeconds(1));
+        }
+
+        Assert.Null(await ClaimAsync());
+        Assert.Equal(CaptureStatus.Failed, (await GetAsync(id))!.Status);
+        Assert.False(await PictureIsKeptAsync(id));
     }
 }

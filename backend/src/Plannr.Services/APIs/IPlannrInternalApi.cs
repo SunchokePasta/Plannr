@@ -16,6 +16,14 @@ public interface IPlannrInternalApi
     [Post("/internal/jobs/claim")]
     Task<ClaimedCapture?> ClaimAsync([Body] ClaimRequest request, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// A screenshot capture's picture (R2.3): its bytes, with their type in
+    /// the answer's Content-Type. Only while the capture is Processing; a 404
+    /// otherwise (removed meanwhile, or already finished).
+    /// </summary>
+    [Get("/internal/captures/{captureId}/image")]
+    Task<HttpContent> GetCaptureImageAsync(long captureId, CancellationToken cancellationToken = default);
+
     /// <summary>Safe to send more than once: the API saves the first copy and ignores the rest.</summary>
     [Post("/internal/captures/{captureId}/result")]
     Task ReportResultAsync(long captureId, [Body] CaptureResult result, CancellationToken cancellationToken = default);

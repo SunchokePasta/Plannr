@@ -48,7 +48,17 @@ public sealed class HandOffsController(
             return NoContent();
         }
 
-        return new ClaimedCapture(capture.Id, capture.SourceUrl, capture.Attempts);
+        return new ClaimedCapture(capture.Id, capture.Kind, capture.SourceUrl, capture.Attempts);
+    }
+
+    /// <summary>A screenshot capture's picture, for the worker that claimed it (R2.3).</summary>
+    /// <response code="200">The picture's bytes, with its type.</response>
+    /// <response code="404">No picture for a capture that's being processed.</response>
+    [HttpGet("captures/{captureId:long}/image")]
+    public async Task<IActionResult> GetCaptureImageAsync(long captureId, CancellationToken cancellationToken)
+    {
+        var image = await _captures.GetProcessingCaptureImageAsync(captureId, cancellationToken);
+        return image is null ? NotFound() : File(image.Bytes, image.MediaType);
     }
 
     /// <summary>

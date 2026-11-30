@@ -23,6 +23,7 @@ internal sealed class CaptureConfiguration : IEntityTypeConfiguration<Capture>
         capture.HasIndex(c => new { c.Status, c.AnnouncedAt });
 
         capture.Property(c => c.Status).HasConversion<string>().HasMaxLength(ActivityCardConfiguration.EnumMaxLength);
+        capture.Property(c => c.Kind).HasConversion<string>().HasMaxLength(ActivityCardConfiguration.EnumMaxLength);
         capture.Property(c => c.SourceUrl).HasConversion<string>().HasMaxLength(Capture.SourceUrlMaxLength);
         capture.Property(c => c.ClaimedBy).HasMaxLength(ClaimedByMaxLength);
         capture.Property(c => c.FailureMessage).HasMaxLength(FailureMessageMaxLength);

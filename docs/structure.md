@@ -56,9 +56,9 @@ backend/                          .NET 10 solution (Plannr.slnx, global.json, Di
     Plannr.Data/                  MySQL; the API only (the Worker goes through the API)
       Entities/                   ● Capture, CaptureStatus, PlannrUser (S1), ActivityCard, CardFieldFlag (S2), RefreshToken (S4)   ○ Group, Plan, responses, DeviceToken [M7] · date options, Reminder [T2]
       Repositories/               ● cards, captures with the claim, refresh tokens, TextFit (S3, H7.1, S4)   ○ group and plan repositories [M7]
-      PlannrDbContext.cs          ● Identity's tables plus Captures, ActivityCards, CardFieldFlags (S1, S2)
+      PlannrDbContext.cs          ● Identity's tables plus Captures, CaptureImages (R2), ActivityCards, CardFieldFlags (S1, S2)
       Configurations/             ● users, cards (UK times, limits), flags, captures (indexes), refresh tokens (S1, S2, H7.2, S4)   ○ groups, plans [M7]
-      Migrations/                 ● InitialCreate (S2), AddRefreshTokens (S4), made and applied with dotnet ef (backend/dotnet-tools.json)
+      Migrations/                 ● InitialCreate (S2), AddRefreshTokens (S4), AddCaptureImages (R2), made and applied with dotnet ef (backend/dotnet-tools.json)
       Options/ DependencyInjection/ ● DatabaseOptions · AddPlannrData (S1)
     Plannr.Api/                   ● exception middleware, /health (MySQL reachable, no missing migration), HandOffOptions   ● CaptureService, WorkerNudger, the claim and result endpoints, ResultAnnouncer (H3, H5), the wiring (H6.2)   ● the hand-offs switched on (H6.3, C2)
                                   ● accounts: Identity, /auth (register, login, refresh, logout), GET /me, JWTs, logged in by default (S4)   ● cards: wishlist, get, edit (PUT), delete; 404/403/409 answers (S5)   ● the API description (OpenAPI) and, on the laptop, Scalar's try-it page (S6)   ● live updates: /hubs/updates, the SignalR notifier (C1)   ● captures: share (202), list, get, remove; the share allowance (C3)   ○ groups, plans [M7]
