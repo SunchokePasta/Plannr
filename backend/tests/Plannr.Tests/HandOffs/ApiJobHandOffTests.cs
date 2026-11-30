@@ -37,6 +37,34 @@ public sealed class ApiJobHandOffTests
         Assert.Equal(1, _nudger.Nudges);
     }
 
+    [Fact]
+    public async Task TheSameLinkSharedAgainWhileWaiting_GetsTheSameCapture()
+    {
+        var first = await Service().AcceptLinkAsync("user-1", HandOffTestData.Link);
+        var again = await Service().AcceptLinkAsync("user-1", HandOffTestData.Link);
+
+        Assert.Same(first, again);
+        Assert.Single(_captures.Saved);
+        Assert.Equal(1, _nudger.Nudges);
+    }
+
+    [Fact]
+    public async Task AFailedLinkSharedAgain_IsANewCapture()
+    {
+        var first = await Service().AcceptLinkAsync("user-1", HandOffTestData.Link);
+        first.Status = CaptureStatus.Failed;
+
+        var again = await Service().AcceptLinkAsync("user-1", HandOffTestData.Link);
+
+        Assert.NotSame(first, again);
+        Assert.Equal(2, _captures.Saved.Count);
+    }
+
+    [Fact]
+    public async Task ALinkTooLongToSave_IsRefused() =>
+        await Assert.ThrowsAsync<LinkTooLongException>(() =>
+            Service().AcceptLinkAsync("user-1", new Uri("https://example.test/" + new string('a', 2100))));
+
     [Theory]
     [InlineData("ftp://venue.example.com/file")]
     [InlineData("https://www.instagram.com/p/abc/")]

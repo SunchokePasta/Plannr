@@ -138,6 +138,7 @@ starts reporting whether MySQL can be reached. No Plannr tables yet (S2).
 - Enums are written as the server sends them, camelCase (`"price"`): the document's generator reads the minimal-API JSON settings, so `PlannrJson` is applied there too.
 - The hand-off endpoints stay out (`[ApiExplorerSettings(IgnoreApi = true)]`): the worker shares the C# message classes and has its contract tests.
 - The saved copy is checked by a unit test rather than written at build time: building the document starts the server, which needs a database address and a signing key that CI's build job doesn't have; the test supplies both. To update it after changing an endpoint, see "Your part" below.
+- 13v: every request's limits are copied into the description (`RequestRulesTransformer`); they'd been missing because our requests are records (issue #45).
 - On the laptop only (Development): the document at `/openapi/v1.json` and Scalar's page at `/scalar/v1` (Scalar 2.21.0, the newest release over two weeks old).
 
 ---

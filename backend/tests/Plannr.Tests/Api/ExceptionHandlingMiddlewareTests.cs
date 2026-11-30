@@ -189,7 +189,9 @@ public sealed class ExceptionHandlingMiddlewareTests : IDisposable
         var body = ReadBody(context);
         Assert.Equal(StatusCodes.Status404NotFound, context.Response.StatusCode);
         Assert.Equal("We couldn't find that card.", body.Message);
-        Assert.DoesNotContain("57", ReadRawBody(context));
+        // Not "57" alone: the error reference is random hexadecimal and can contain it (issue #44).
+        Assert.DoesNotContain("card 57", ReadRawBody(context));
+        Assert.DoesNotContain("user-7", ReadRawBody(context));
         Assert.Equal(LogLevel.Warning, _logger.Collector.LatestRecord.Level);
         Assert.Contains("card 57", _logger.Collector.LatestRecord.Exception!.Message);
     }

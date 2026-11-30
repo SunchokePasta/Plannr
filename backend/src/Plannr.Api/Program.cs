@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Plannr.Api.Accounts;
 using Plannr.Api.HandOffs;
 using Plannr.Api.Hubs;
+using Plannr.Api.Services;
 using Plannr.Api.Middleware;
 using Plannr.Api.Models;
 using Plannr.Api.OpenApi;
@@ -61,12 +62,16 @@ builder.Services.AddOpenApi(openApi =>
     openApi.AddDocumentTransformer<LoginTransformer>();
     openApi.AddOperationTransformer<LoginTransformer>();
     openApi.AddDocumentTransformer<LiveMessagesTransformer>();
+    openApi.AddSchemaTransformer<RequestRulesTransformer>();
 });
 
 // The hand-offs (D37): the announcer, the worker nudger and the capture
 // service. Needs the repositories, the accounts and the notifier above it; a
 // missing HandOffs:Secret stops the server here.
 builder.Services.AddPlannrApiHandOffServices(builder.Configuration);
+
+// The share allowance: a bucket of shares per user, refilled one at a time (C3).
+builder.Services.AddPlannrShareAllowance(builder.Configuration);
 
 // What the AWS load balancer polls. Unhealthy (503) when MySQL can't be
 // reached, or is missing a migration (dotnet ef database update hasn't run),
@@ -88,6 +93,9 @@ app.UseSerilogRequestLogging();
 // Who's asking (the access token), then whether they may.
 app.UseAuthentication();
 app.UseAuthorization();
+
+// After the login checks, so each user has their own allowance.
+app.UseRateLimiter();
 
 // The load balancer has no login.
 app.MapHealthChecks("/health").AllowAnonymous();

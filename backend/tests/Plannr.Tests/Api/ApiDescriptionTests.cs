@@ -70,7 +70,7 @@ public sealed class ApiDescriptionTests(ApiDescriptionServer server) : IClassFix
         var paths = Paths.AsObject().Select(p => p.Key).ToList();
 
         Assert.Equal(
-            new[] { "/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/refresh", "/api/v1/auth/register", "/api/v1/cards", "/api/v1/cards/{cardId}", "/api/v1/me" },
+            new[] { "/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/refresh", "/api/v1/auth/register", "/api/v1/captures", "/api/v1/captures/{captureId}", "/api/v1/cards", "/api/v1/cards/{cardId}", "/api/v1/me" },
             paths.Order());
         Assert.DoesNotContain(paths, p => p.StartsWith("/internal", StringComparison.Ordinal));
     }
@@ -101,6 +101,17 @@ public sealed class ApiDescriptionTests(ApiDescriptionServer server) : IClassFix
         var notFound = Paths["/api/v1/cards/{cardId}"]!["get"]!["responses"]!["404"]!["content"]!["application/json"]!["schema"]!;
 
         Assert.EndsWith("ApiErrorResponse", (string?)notFound["$ref"]);
+    }
+
+    [Fact]
+    public void TheRequestsLimits_AreDescribed()
+    {
+        var schemas = server.Document["components"]!["schemas"]!;
+
+        Assert.Equal(4000, (int?)schemas["ShareRequest"]!["properties"]!["sharedText"]!["maxLength"]);
+        Assert.Equal(50, (int?)schemas["RegisterRequest"]!["properties"]!["displayName"]!["maxLength"]);
+        Assert.Equal("email", (string?)schemas["RegisterRequest"]!["properties"]!["email"]!["format"]);
+        Assert.Equal("^[A-Z]{3}$", (string?)schemas["UpdateCardRequest"]!["properties"]!["currency"]!["pattern"]);
     }
 
     [Fact]

@@ -62,6 +62,40 @@ public sealed class FakeCaptureRepository : ICaptureRepository
         }
     }
 
+    public Task<Capture?> GetUserCaptureAsync(long captureId, string userId, CancellationToken cancellationToken = default)
+    {
+        lock (_lock)
+        {
+            return Task.FromResult(Saved.SingleOrDefault(c => c.Id == captureId && c.UserId == userId));
+        }
+    }
+
+    public Task<IReadOnlyList<Capture>> GetUserOpenCapturesAsync(string userId, CancellationToken cancellationToken = default)
+    {
+        lock (_lock)
+        {
+            return Task.FromResult<IReadOnlyList<Capture>>(Saved.Where(c => c.UserId == userId && c.Status != CaptureStatus.Done).Reverse().ToList());
+        }
+    }
+
+    public Task<Capture?> GetUserUnfinishedCaptureForLinkAsync(string userId, Uri link, CancellationToken cancellationToken = default)
+    {
+        lock (_lock)
+        {
+            return Task.FromResult(Saved.LastOrDefault(c => c.UserId == userId && c.SourceUrl == link
+                && c.Status is CaptureStatus.Waiting or CaptureStatus.Processing));
+        }
+    }
+
+    public Task DeleteUserUnfinishedCaptureAsync(long captureId, string userId, CancellationToken cancellationToken = default)
+    {
+        lock (_lock)
+        {
+            Saved.RemoveAll(c => c.Id == captureId && c.UserId == userId && c.Status != CaptureStatus.Done);
+            return Task.CompletedTask;
+        }
+    }
+
     public Task<Capture?> ClaimNextCaptureAsync(string workerId, TimeSpan lease, int maxAttempts, CancellationToken cancellationToken = default)
     {
         lock (_lock)

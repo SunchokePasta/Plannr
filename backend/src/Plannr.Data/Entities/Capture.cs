@@ -13,6 +13,9 @@ namespace Plannr.Data.Entities;
 /// </summary>
 public sealed class Capture
 {
+    /// <summary>The longest link a capture can hold: the column's limit, and sharing's check.</summary>
+    public const int SourceUrlMaxLength = 2048;
+
     public long Id { get; set; }
 
     /// <summary>The Identity user who shared it (Identity's ids are strings).</summary>

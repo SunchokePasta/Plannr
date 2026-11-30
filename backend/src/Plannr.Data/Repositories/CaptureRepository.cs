@@ -29,6 +29,27 @@ internal sealed class CaptureRepository(PlannrDbContext db, TimeProvider time, I
     public Task<Capture?> GetCaptureAsync(long captureId, CancellationToken cancellationToken = default) =>
         _db.Captures.AsNoTracking().SingleOrDefaultAsync(c => c.Id == captureId, cancellationToken);
 
+    public Task<Capture?> GetUserCaptureAsync(long captureId, string userId, CancellationToken cancellationToken = default) =>
+        _db.Captures.AsNoTracking().Include(c => c.Card)
+            .SingleOrDefaultAsync(c => c.Id == captureId && c.UserId == userId, cancellationToken);
+
+    public async Task<IReadOnlyList<Capture>> GetUserOpenCapturesAsync(string userId, CancellationToken cancellationToken = default) =>
+        await _db.Captures.AsNoTracking()
+            .Where(c => c.UserId == userId && c.Status != CaptureStatus.Done)
+            .OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.Id)
+            .ToListAsync(cancellationToken);
+
+    public Task<Capture?> GetUserUnfinishedCaptureForLinkAsync(string userId, Uri link, CancellationToken cancellationToken = default) =>
+        _db.Captures.AsNoTracking()
+            .Where(c => c.UserId == userId && c.SourceUrl == link
+                && (c.Status == CaptureStatus.Waiting || c.Status == CaptureStatus.Processing))
+            .OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+    public Task DeleteUserUnfinishedCaptureAsync(long captureId, string userId, CancellationToken cancellationToken = default) =>
+        _db.Captures.Where(c => c.Id == captureId && c.UserId == userId && c.Status != CaptureStatus.Done)
+            .ExecuteDeleteAsync(cancellationToken);
+
     public async Task<Capture?> ClaimNextCaptureAsync(string workerId, TimeSpan lease, int maxAttempts, CancellationToken cancellationToken = default)
     {
         for (var tries = 0; tries < MaxClaimTries; tries++)

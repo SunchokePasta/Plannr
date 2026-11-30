@@ -307,3 +307,8 @@ Unit tests should never reach the internet. One did once, by accident (D17: a te
 ## D58 · M4 built in groups C1-C6 · agreed (29 Nov)
 - **What:** M4 follows M3's routine (`docs/guides/capture-loop.md`): C1 live updates, C2 switching the hand-offs on (H6.3 keeps its name), C3 accepting shared links, C4 being kind to websites (D10), C5 the whole loop end to end, C6 Docker just before M5 (D38). Screenshots stay in M6 and push notifications in M7. TODO markers can now be in `backend/tests` and `infra/` too, which `GuideChecklistTests` searches.
 - **Why:** most of M4 (the hand-offs, the claim) was built ahead of it; what's left is grouped so each piece needs the ones before.
+
+## D59 · Sharing: link in text, double shares, removable placeholders, an allowance · agreed (30 Nov)
+- **What:** the app sends the share sheet's text as it is and the server finds the first link; the same link shared again while still waiting or processing gets the same capture; a capture that hasn't made a card can be removed (cancel or dismiss); each user has a share allowance, a token bucket of 50 refilled one every 10 seconds, both settings.
+- **Why:** apps rarely share a bare link; a lost answer the app resends, or a double tap, mustn't make two cards; a failed placeholder needs a way out; the allowance stops a script or a broken app, while a person sharing 30 favourites at once never notices it (your in-between, after first preferring no limit).
+- **Undo:** take the check out of `CaptureService`; drop `[EnableRateLimiting]` and `AddPlannrShareAllowance`.

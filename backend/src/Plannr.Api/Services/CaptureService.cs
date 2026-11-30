@@ -1,6 +1,7 @@
 using Plannr.Api.HandOffs;
 using Plannr.Data.Entities;
 using Plannr.Data.Repositories;
+using Plannr.Services.Exceptions;
 using Plannr.Services.Interfaces;
 
 namespace Plannr.Api.Services;
@@ -19,7 +20,9 @@ public sealed class CaptureService(ILinkClassifier classifier, ICaptureRepositor
 
     /// <summary>
     /// Refuses a link Plannr can't read at once, saves the rest as Waiting,
-    /// and nudges the worker.
+    /// and nudges the worker. The same link shared again while the first is
+    /// still waiting or processing (a lost answer the app resends, a double
+    /// tap) gets that capture back rather than a second one.
     /// </summary>
     /// <exception cref="Plannr.Services.Exceptions.UnsupportedLinkException">
     /// Not a link Plannr can read; the middleware answers 400 with its UserMessage. Nothing is saved.
@@ -28,6 +31,16 @@ public sealed class CaptureService(ILinkClassifier classifier, ICaptureRepositor
     {
         // Throws for a link Plannr can't read, before anything is saved. The worker classifies again.
         _ = _classifier.Classify(link);
+        if (link.ToString().Length > Capture.SourceUrlMaxLength)
+        {
+            throw new LinkTooLongException($"A {link.ToString().Length}-character link.");
+        }
+
+        var already = await _captures.GetUserUnfinishedCaptureForLinkAsync(userId, link, cancellationToken);
+        if (already is not null)
+        {
+            return already;
+        }
 
         var capture = await _captures.AddCaptureAsync(userId, link, cancellationToken);
 

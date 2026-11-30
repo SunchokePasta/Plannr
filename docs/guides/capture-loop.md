@@ -65,6 +65,19 @@ notifications for a closed app (Expo, M7).
 
 **On the map:** §3 steps ①-③.
 
+**How it was built (13v):**
+- **`POST /api/v1/captures`** takes what the share sheet gave (`ShareRequest.SharedText`), finds the first http(s) link in it (`SharedLinks`), and answers **202** with the waiting capture and its address. No link: 400 (`NoLinkSharedException`); a link Plannr can't read (Instagram): its own 400; a link over 2,048 characters: 400 (`LinkTooLongException`). Both new exceptions follow the Instagram one's pattern.
+- **Double shares:** `CaptureService` first asks for the user's waiting or processing capture of the exact same link (`GetUserUnfinishedCaptureForLinkAsync`) and hands that back. Done or failed ones don't count, so sharing again after either makes a new capture.
+- **`GET /api/v1/captures`** lists your waiting, processing and failed captures, newest first (the wishlist's placeholders); **`GET /api/v1/captures/{id}`** gives one (404 if not yours); **`DELETE`** removes one that hasn't made a card, safe to repeat.
+- **The share allowance** (`ShareAllowance`, D59): ASP.NET's rate limiter, a token bucket per user. 50 shares at once, one more every 10 seconds (`Captures:ShareAllowance`, `Captures:ShareRefillSeconds`); an empty bucket answers 429 with when to try again. It runs after the login checks, so each user has their own.
+- **The API description** gained the captures endpoints, and now carries every request's limits (`RequestRulesTransformer`): they'd been missing for sign-up and card edits too (issue #45).
+
+**Known limits:**
+- **One queue, first come first served:** one person's 50 shares delay everyone else's. Fine for a trial; a fairer queue or a quota if Plannr went public.
+- **Two identical shares at the very same instant** can both pass the double-share check: a second card, which can be deleted. Retries come seconds apart, so it's rare.
+- **Links must match exactly** to count as the same share (`.../abc/` and `.../abc` differ).
+- **The allowance is per account:** several accounts get several allowances (sign-up protection is for later, D54).
+
 ## C4 · Being kind to websites (D10)
 
 - **C4.1 `HostRateLimiter`:** a few fetches per website per minute at most; extra ones wait their turn.
@@ -104,8 +117,8 @@ dotnet user-secrets set "Groq:ApiKey" "YOUR_GROQ_KEY" --project C:/Project/Plann
 - [x] **C1.1** `UpdatesHub`
 - [x] **C1.2** `SignalRNotificationService`
 - [x] **C2.1** the secrets (after H6.3)
-- [ ] **C3.1** the capture shapes
-- [ ] **C3.2** `CapturesController`
+- [x] **C3.1** the capture shapes
+- [x] **C3.2** `CapturesController`
 - [ ] **C4.1** `HostRateLimiter`
 - [ ] **C4.2** `PageFetchCache`
 - [ ] **C4.3** `IHostResolver`
