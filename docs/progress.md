@@ -10,7 +10,7 @@ resume from here if the chat's context runs out. Choices to review:
 is in its final projects (11a-11f), and the hand-off skeleton is in place for
 you to fill in (12a-12c). All pushed to `github.com/SunchokePasta/Plannr`
 (public); CI is green: build → unit tests → integration tests → deploy
-placeholder. 460 unit tests pass (M3 is done, S1-S6; every hand-off TODO is done; M4's C1-C5 are done, the whole loop works end to end, and C6 (Docker) waits until after M5, see `guides/capture-loop.md`), 71 database tests pass against the local MySQL80, plus
+placeholder. 460 unit tests pass (M3 is done, S1-S6; every hand-off TODO is done; M4's C1-C5 are done, the whole loop works end to end, and C6 (Docker) waits until after M5, see `guides/capture-loop.md`; next, M6 and M7's server halves, before the phone app, D60), 71 database tests pass against the local MySQL80, plus
 the real-Chromium tests. The data pool (M2) hasn't started. The rest of the
 project is laid out as placeholders (`PLANNED` stubs) tracked by `structure.json`.
 
@@ -94,7 +94,8 @@ are the spec's own; submission times are from the module page (10 Nov).
 | 13w | `eb45470` | JSON numbers strict for the API (issue #46 fixed); an unreadable request body answers "wrong shape" |
 | 13x | `482b15d` | C4 done: kind to websites. A per-site pace and a 15-minute page cache in the scraping library (D10 done), and DNS behind `IHostResolver` (D40's last gap closed); the 5 real-browser tests still pass |
 | 13y | `b8b501d` | C5 done: the whole-loop tests (server and worker in memory, a share becomes a card and the app is told; a failed page ends failed) and the laptop walkthrough; issue #47 (the test's requests reached your running server) fixed |
-| 13z | (this) | Docker (C6) moved to after M5 (your call); every note that said "before M5" updated |
+| 13z | `65eb18a` | Docker (C6) moved to after M5 (your call); every note that said "before M5" updated |
+| 14a | (this) | The order changed (D60, your call): M6 and M7's server halves first, as one milestone, then the phone app with their phone halves, then Docker. A change from the Gantt chart, noted where the milestones are listed |
 
 ## What's left, in order
 
@@ -103,6 +104,8 @@ there are 30 days to the progress report and 31 to the MVP, which is tight:
 weeks 6-8 run M2-M5 side by side, and the progress write-up (weeks 8-10)
 overlaps M6-M8. What each stage must deliver, and which parts of the
 architecture map it builds, is in `plan/plan.html`.
+
+**Order changed (30 Nov, your call, D60):** this differs from the Gantt chart and `plan/plan.html`. The server halves of M6 and M7 are built first, as one milestone; then the phone app (M5), with M6 and M7's phone halves added to it; then Docker (C6); then M8. The table keeps the original milestones, so the rows below say what each feature is, not the order it's built in.
 
 | Milestone | Weeks | What | Needed for |
 |---|---|---|---|
