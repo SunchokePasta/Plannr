@@ -10,7 +10,7 @@ resume from here if the chat's context runs out. Choices to review:
 is in its final projects (11a-11f), and the hand-off skeleton is in place for
 you to fill in (12a-12c). All pushed to `github.com/SunchokePasta/Plannr`
 (public); CI is green: build → unit tests → integration tests → deploy
-placeholder. 460 unit tests pass (M3 is done, S1-S6; every hand-off TODO is done; M4's C1-C5 are done, the whole loop works end to end, and C6 (Docker) waits for you to set Docker up, see `guides/capture-loop.md`), 71 database tests pass against the local MySQL80, plus
+placeholder. 460 unit tests pass (M3 is done, S1-S6; every hand-off TODO is done; M4's C1-C5 are done, the whole loop works end to end, and C6 (Docker) waits until after M5, see `guides/capture-loop.md`), 71 database tests pass against the local MySQL80, plus
 the real-Chromium tests. The data pool (M2) hasn't started. The rest of the
 project is laid out as placeholders (`PLANNED` stubs) tracked by `structure.json`.
 
@@ -93,7 +93,8 @@ are the spec's own; submission times are from the module page (10 Nov).
 | 13v | `f031177` | C3 done: `POST/GET/DELETE /api/v1/captures` (link found in the shared text, double shares give one capture, placeholders removable) and the share allowance (D59); request limits now in the API description (issue #45); a chance-failing test fixed (issue #44); issue #46 open |
 | 13w | `eb45470` | JSON numbers strict for the API (issue #46 fixed); an unreadable request body answers "wrong shape" |
 | 13x | `482b15d` | C4 done: kind to websites. A per-site pace and a 15-minute page cache in the scraping library (D10 done), and DNS behind `IHostResolver` (D40's last gap closed); the 5 real-browser tests still pass |
-| 13y | (this) | C5 done: the whole-loop tests (server and worker in memory, a share becomes a card and the app is told; a failed page ends failed) and the laptop walkthrough; issue #47 (the test's requests reached your running server) fixed |
+| 13y | `b8b501d` | C5 done: the whole-loop tests (server and worker in memory, a share becomes a card and the app is told; a failed page ends failed) and the laptop walkthrough; issue #47 (the test's requests reached your running server) fixed |
+| 13z | (this) | Docker (C6) moved to after M5 (your call); every note that said "before M5" updated |
 
 ## What's left, in order
 
@@ -128,7 +129,7 @@ architecture map it builds, is in `plan/plan.html`.
 - **Branch protection:** the ruleset in `architecture.md` §9 (pull request + passing CI; your Merge click is the approval), planned for Term 2 week 2. I commit locally and never push: you push (your rule, 28 Nov).
 - **Data pool:** the rules in D44 (what counts as correct, concessions, where saved pages live, CSV, split by type, the second checker), then the links themselves (M2 below).
 - **Phone app** (D45): an Expo account, your Android version, and whether you can install an APK. **Network block for unit tests in CI** (D46): now or later.
-- **Docker** (D38): you set it up just before M5 (virtualisation on in the BIOS, WSL 2, Docker Desktop); then M4's last group (C6) adds the images and compose file. D38 lists what changes.
+- **Docker** (D38): after M5 (your call): virtualisation on in the BIOS, WSL 2, Docker Desktop, then M4's last group (C6) adds the images and compose file. D38 lists what changes.
 - **Review** `decisions.md` (entries marked `review` or `question`) and the open questions in `structure.json`.
 - **Applr (separate repo):** its `appsettings.Development.json` is tracked by git and holds a key as an uncommitted change. Untrack it (`git rm --cached`, plus a `.gitignore` rule) before your next Applr commit.
 

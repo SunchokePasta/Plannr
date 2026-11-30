@@ -15,8 +15,7 @@ built in C2.
 
 **The order matters:** the server's hand-off wiring needs a notifier (C1
 before C2); the captures endpoint needs that wiring (C2 before C3); C4 is
-the worker's own; C5 needs everything; C6 (Docker) comes last, just before
-M5, once Docker is on the laptop (D38).
+the worker's own; C5 needs everything; C6 (Docker) waits until after M5 (your call), once Docker is on the laptop (D38).
 
 **Out of M4:** screenshots (`POST /captures/image`, M6) and push
 notifications for a closed app (Expo, M7).
@@ -107,7 +106,7 @@ notifications for a closed app (Expo, M7).
 - **It runs alone, last** (`DisableParallelization`), and starts with no captures: the worker claims any waiting capture in `plannr_test`. It's a database test, so CI runs it in the database job on every push.
 - **The first run caught a real trap** (issue #47): the redirect between the two programs used .NET's general client defaults, which Refit's clients replace with their own handler, so the requests went out to whatever listened on `localhost:5043`: your running server, which refused the test secret. The redirect is now added last of all (`PostConfigureAll`), so the test never touches anything outside it.
 
-## C6 · Docker (just before M5)
+## C6 · Docker (after M5)
 
 - **C6.1 the two images** (`infra/docker/api.Dockerfile`, `worker.Dockerfile`).
 - **C6.2 the compose file** (`infra/docker-compose.yml`): MySQL, the server and the worker together, with the changes D38 lists (settings from a `.env` file, service names, a migrations step, time-zone data, logs).

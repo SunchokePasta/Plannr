@@ -1,4 +1,4 @@
-# PLANNED (M4): MySQL, the API and the Worker as containers: M4's last group (C6), just before M5,
+# PLANNED (M4): MySQL, the API and the Worker as containers: M4's last group (C6), after M5,
 #   once Docker is on the laptop (D38 lists what changes).
 # Connects to: infra/docker/api.Dockerfile, infra/docker/worker.Dockerfile
 # TODO(C6.2): MySQL, the server and the worker, with D38's changes (docs/guides/capture-loop.md).

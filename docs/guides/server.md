@@ -36,7 +36,7 @@ starts reporting whether MySQL can be reached. No Plannr tables yet (S2).
 
 **On the map:** §2 (the "3 · Database" box and the Data library), §7 (the database row), §10 (the database tests stage).
 
-**Docker (before M5, D38):** in a container the connection string comes from an environment variable and the database is `mysql`, not `localhost`; the database tests may start their own MySQL container, changing only `TestDatabase`.
+**Docker (after M5, D38):** in a container the connection string comes from an environment variable and the database is `mysql`, not `localhost`; the database tests may start their own MySQL container, changing only `TestDatabase`.
 
 **How it was built (13j):**
 - The packages: Pomelo 9.0.0 (still the newest), Identity's EF Core package 9.0.23, and the database health check 9.0.23, so EF Core itself resolves to 9.0.23. Pomelo asks for MySqlConnector 2.4.0, which has a known vulnerability, so Plannr.Data asks for 2.6.2 directly (issue #42).
@@ -54,7 +54,7 @@ starts reporting whether MySQL can be reached. No Plannr tables yet (S2).
 
 **On the map:** §2 and §3 (3a Captures, 3b Cards), §12 (3c Users).
 
-**Docker (before M5, D38):** migrations get a step of their own in compose, run before the server starts; and the image needs time-zone data, or UK times can't be converted.
+**Docker (after M5, D38):** migrations get a step of their own in compose, run before the server starts; and the image needs time-zone data, or UK times can't be converted.
 
 **How it was built (13l):**
 - **One link between a capture and its card,** stored on the card (`ActivityCard.CaptureId`, unique). The capture's own `CardId` column is gone (D50): `Capture.Card` is filled by EF from the card's link when asked for (`Include`). So `MarkCaptureDoneAsync` no longer takes a card id, and `AddCardFromDraftAsync` takes the capture's id.
@@ -89,7 +89,7 @@ starts reporting whether MySQL can be reached. No Plannr tables yet (S2).
 
 **On the map:** §12, steps ①-⑤.
 
-**Docker (before M5, D38):** `Jwt:SigningKey` comes from an environment variable (the git-ignored `.env` file), not user-secrets.
+**Docker (after M5, D38):** `Jwt:SigningKey` comes from an environment variable (the git-ignored `.env` file), not user-secrets.
 
 **How it was built (13n):**
 - **Identity** (`AddIdentityCore`, its EF stores, the sign-in manager) is set up in the server's `AddPlannrAccounts`, with the token settings and the login rules: unique emails as user names, passwords of 8 characters or more with no symbol rules, 5 wrong passwords lock an account for 5 minutes. Login checks with `CheckPasswordSignInAsync(..., lockoutOnFailure: true)`.
@@ -130,7 +130,7 @@ starts reporting whether MySQL can be reached. No Plannr tables yet (S2).
 
 **On the map:** §5 (what joins the server to the app) and §10 (the check in the unit tests).
 
-**Docker (before M5, D38):** the description and Scalar only run in Development; compose sets `ASPNETCORE_ENVIRONMENT=Development` locally. Inside the container the server listens on 8080.
+**Docker (after M5, D38):** the description and Scalar only run in Development; compose sets `ASPNETCORE_ENVIRONMENT=Development` locally. Inside the container the server listens on 8080.
 
 **How it was built (13p):**
 - .NET's own OpenAPI support (`AddOpenApi`, OpenAPI 3.1) writes the document from the controllers. One class, `LoginTransformer`, adds what .NET can't see: once for the whole document it defines the Bearer login and drops this machine's address; once per endpoint it marks every endpoint that isn't `[AllowAnonymous]` as needing the login, with its 401 (in the `ApiErrorResponse` shape).

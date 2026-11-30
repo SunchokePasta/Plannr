@@ -173,7 +173,7 @@ Groq's model list (22 Oct) has no model labelled for images. Qwen 3.8 was tested
 
 **I now recommend (b)** (I first suggested (a)): nothing new to secure (an internal endpoint on a public API needs its own authentication), it survives either program restarting, and it keeps working with more than one API instance, because each instance tells its own connected phones. The cost is up to ~2 s of delay on top of the extraction itself, and one small query every 2 s.
 
-## D38 · No Docker on this laptop (yet) · agreed: MySQL80 now, Docker just before M5
+## D38 · No Docker on this laptop (yet) · agreed: MySQL80 now, Docker after M5
 Checked 22 Oct: Docker isn't installed, WSL isn't installed, and the firmware reports hardware virtualisation **disabled**, which Docker Desktop needs. `MySQL80` is installed and running (Applr's).
 - **Recommendation:** develop against the local MySQL80 (a separate `plannr` database); in CI, database tests use a MySQL **service container** (GitHub's runners have Docker). Docker locally becomes optional; Docker images are built by CI in T2.
 - If you want Docker anyway: enable virtualisation in the BIOS, then install WSL 2 and Docker Desktop (see the walkthrough in chat / progress.md).
@@ -187,6 +187,7 @@ Checked 22 Oct: Docker isn't installed, WSL isn't installed, and the firmware re
   6. **Logs** are written to each program's `logs` folder, which disappears with its container: mount it as a volume, or log to the console as well.
   7. **The base images** must include time-zone data (`Europe/London`, for UK times: S2) and ICU; the smallest ("chiseled", Alpine) images don't. The worker's image is Microsoft's Playwright one, with Chromium.
   8. MySQL80 can stay for everyday development; compose's MySQL is a second option.
+- **30 Nov, your call:** Docker moves to **after M5**. Nothing before the deploy needs it: everyday work uses `dotnet run` and MySQL80, CI brings its own Docker, and the phone app reaches the server over your Wi-Fi. The list above still applies, then.
 
 ## D39 · Branches: decided in principle, not yet in use · agreed
 Feature branches with pull requests once branch protection is on (you set it in GitHub's settings). Until then, and as you chose on 22 Oct, work continues on `main`. Opening PRs from here also needs the GitHub CLI (`gh`), which isn't installed.
@@ -306,7 +307,7 @@ Unit tests should never reach the internet. One did once, by accident (D17: a te
 - **Undo:** remove `AddOpenApi`, the transformer and the test; drop Scalar's package and its two lines.
 
 ## D58 · M4 built in groups C1-C6 · agreed (29 Nov)
-- **What:** M4 follows M3's routine (`docs/guides/capture-loop.md`): C1 live updates, C2 switching the hand-offs on (H6.3 keeps its name), C3 accepting shared links, C4 being kind to websites (D10), C5 the whole loop end to end, C6 Docker just before M5 (D38). Screenshots stay in M6 and push notifications in M7. TODO markers can now be in `backend/tests` and `infra/` too, which `GuideChecklistTests` searches.
+- **What:** M4 follows M3's routine (`docs/guides/capture-loop.md`): C1 live updates, C2 switching the hand-offs on (H6.3 keeps its name), C3 accepting shared links, C4 being kind to websites (D10), C5 the whole loop end to end, C6 Docker after M5 (D38; moved there on 30 Nov). Screenshots stay in M6 and push notifications in M7. TODO markers can now be in `backend/tests` and `infra/` too, which `GuideChecklistTests` searches.
 - **Why:** most of M4 (the hand-offs, the claim) was built ahead of it; what's left is grouped so each piece needs the ones before.
 
 ## D59 · Sharing: link in text, double shares, removable placeholders, an allowance · agreed (30 Nov)

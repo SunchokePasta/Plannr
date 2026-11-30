@@ -18,7 +18,7 @@ public sealed class WorkerOptions : AppOptionsBase, IHasSharedSecret
     public string Secret { get; set; } = string.Empty;
 
     /// <summary>Where the API's /internal endpoints are.</summary>
-    // Docker (before M5, D38): the server's service name instead, e.g. http://api:8080, from an environment variable.
+    // Docker (after M5, D38): the server's service name instead, e.g. http://api:8080, from an environment variable.
     public string ApiUrl { get; set; } = "http://localhost:5043";
 
     /// <summary>

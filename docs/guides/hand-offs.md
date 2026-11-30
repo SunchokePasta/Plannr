@@ -196,7 +196,7 @@ configured with.
 - **H6.2** the API (`AddPlannrApiHandOffServices`). It needs the repositories (M3) and a notifier (M4) to run for real; its test registers fakes for both. Register `HandOffOptions` as `IHasSharedSecret` too, for the filter on `HandOffsController`.
 - **H6.3** the one line in the API's `Program.cs`, once M3 and M4 exist.
 
-**Docker (before M5, D38):** the two programs find each other by service name, not `localhost` (`HandOffs:WorkerUrl` such as `http://worker:8080`, `Worker:ApiUrl` such as `http://api:8080`), and both secrets come from environment variables.
+**Docker (after M5, D38):** the two programs find each other by service name, not `localhost` (`HandOffs:WorkerUrl` such as `http://worker:8080`, `Worker:ApiUrl` such as `http://api:8080`), and both secrets come from environment variables.
 
 **The secret** (the same value in both programs; never in a committed file).
 Make one in PowerShell:
