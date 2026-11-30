@@ -185,6 +185,23 @@ public sealed class CardEndpointTests(ApiServer server) : IClassFixture<ApiServe
     }
 
     [Fact]
+    public async Task APriceSentAsText_Is400_AndChangesNothing()
+    {
+        var you = await NewUserAsync();
+        var cardId = await AddCardAsync(you);
+        var json = JsonSerializer.Serialize(EditOf(await GetCardAsync(you, cardId)) with { PriceMinPence = 500 }, Json)
+            .Replace("\"priceMinPence\":500", "\"priceMinPence\":\"500\"", StringComparison.Ordinal);
+        using var request = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/cards/{cardId}") { Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json") };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", you.AccessToken);
+
+        var response = await _client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("That request wasn't in the right shape.", (await ReadAsync<ApiErrorResponse>(response)).Message);
+        Assert.Equal(0, (await GetCardAsync(you, cardId)).PriceMinPence);
+    }
+
+    [Fact]
     public async Task EditingSomeoneElsesCard_Is404_AndChangesNothing()
     {
         var you = await NewUserAsync();

@@ -304,11 +304,7 @@
                       "type": "string"
                     },
                     "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "integer",
-                        "string"
-                      ],
+                      "type": "integer",
                       "format": "int32"
                     }
                   }
@@ -355,11 +351,7 @@
                       "type": "string"
                     },
                     "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "integer",
-                        "string"
-                      ],
+                      "type": "integer",
                       "format": "int32"
                     }
                   }
@@ -386,7 +378,6 @@
             "in": "path",
             "required": true,
             "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
               "type": "integer",
               "format": "int64"
             }
@@ -427,11 +418,7 @@
                       "type": "string"
                     },
                     "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "integer",
-                        "string"
-                      ],
+                      "type": "integer",
                       "format": "int32"
                     }
                   }
@@ -456,7 +443,6 @@
             "in": "path",
             "required": true,
             "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
               "type": "integer",
               "format": "int64"
             }
@@ -480,11 +466,7 @@
                       "type": "string"
                     },
                     "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "integer",
-                        "string"
-                      ],
+                      "type": "integer",
                       "format": "int32"
                     }
                   }
@@ -533,11 +515,7 @@
                       "type": "string"
                     },
                     "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "integer",
-                        "string"
-                      ],
+                      "type": "integer",
                       "format": "int32"
                     }
                   }
@@ -564,7 +542,6 @@
             "in": "path",
             "required": true,
             "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
               "type": "integer",
               "format": "int64"
             }
@@ -605,11 +582,7 @@
                       "type": "string"
                     },
                     "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "integer",
-                        "string"
-                      ],
+                      "type": "integer",
                       "format": "int32"
                     }
                   }
@@ -634,7 +607,6 @@
             "in": "path",
             "required": true,
             "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
               "type": "integer",
               "format": "int64"
             }
@@ -705,11 +677,7 @@
                       "type": "string"
                     },
                     "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "integer",
-                        "string"
-                      ],
+                      "type": "integer",
                       "format": "int32"
                     }
                   }
@@ -734,7 +702,6 @@
             "in": "path",
             "required": true,
             "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
               "type": "integer",
               "format": "int64"
             }
@@ -758,11 +725,7 @@
                       "type": "string"
                     },
                     "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "integer",
-                        "string"
-                      ],
+                      "type": "integer",
                       "format": "int32"
                     }
                   }
@@ -808,11 +771,7 @@
                       "type": "string"
                     },
                     "status": {
-                      "pattern": "^-?(?:0|[1-9]\\d*)$",
-                      "type": [
-                        "integer",
-                        "string"
-                      ],
+                      "type": "integer",
                       "format": "int32"
                     }
                   }
@@ -841,11 +800,7 @@
             "type": "string"
           },
           "status": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           }
         }
@@ -861,11 +816,7 @@
         "type": "object",
         "properties": {
           "captureId": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int64"
           },
           "status": {
@@ -877,11 +828,9 @@
             ]
           },
           "cardId": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
-              "integer",
-              "string"
+              "integer"
             ],
             "format": "int64"
           },
@@ -912,11 +861,7 @@
         "type": "object",
         "properties": {
           "id": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int64"
           },
           "status": {
@@ -931,11 +876,9 @@
             "format": "date-time"
           },
           "cardId": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
-              "integer",
-              "string"
+              "integer"
             ],
             "format": "int64"
           },
@@ -1013,11 +956,7 @@
         "type": "object",
         "properties": {
           "id": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int64"
           },
           "sourceType": {
@@ -1075,20 +1014,16 @@
             ]
           },
           "priceMinPence": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
-              "integer",
-              "string"
+              "integer"
             ],
             "format": "int32"
           },
           "priceMaxPence": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
-              "integer",
-              "string"
+              "integer"
             ],
             "format": "int32"
           },
@@ -1309,22 +1244,18 @@
           "priceMinPence": {
             "maximum": 2147483647,
             "minimum": 0,
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
-              "integer",
-              "string"
+              "integer"
             ],
             "format": "int32"
           },
           "priceMaxPence": {
             "maximum": 2147483647,
             "minimum": 0,
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
-              "integer",
-              "string"
+              "integer"
             ],
             "format": "int32"
           },

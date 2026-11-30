@@ -35,12 +35,15 @@ builder.Services.AddControllers(mvc => mvc.Filters.Add(new ProducesAttribute("ap
     .AddJsonOptions(json => PlannrJson.Configure(json.JsonSerializerOptions))
     .ConfigureApiBehaviorOptions(api => api.InvalidModelStateResponseFactory = context =>
         ApiErrors.Result(StatusCodes.Status400BadRequest,
-            context.ModelState
-                .Where(entry => !entry.Key.StartsWith('$'))
-                .SelectMany(entry => entry.Value!.Errors)
-                .Where(error => error.Exception is null && error.ErrorMessage.Length > 0)
-                .Select(error => error.ErrorMessage)
-                .FirstOrDefault() ?? "That request wasn't in the right shape."));
+            // A body the JSON reader couldn't read at all (its errors are filed under "$..."), such
+            // as a number sent as text: say so, rather than whichever field it stopped at.
+            context.ModelState.Keys.Any(key => key.StartsWith('$'))
+                ? WrongShape
+                : context.ModelState.Values
+                    .SelectMany(entry => entry.Errors)
+                    .Where(error => error.Exception is null && error.ErrorMessage.Length > 0)
+                    .Select(error => error.ErrorMessage)
+                    .FirstOrDefault() ?? WrongShape));
 
 // MySQL (M3). A missing Database:ConnectionString stops the server here.
 builder.Services.AddPlannrData(builder.Configuration);
@@ -113,4 +116,7 @@ app.MapHub<UpdatesHub>(UpdatesHub.Path);
 app.Run();
 
 // Lets the tests' WebApplicationFactory<Program> start this exact pipeline.
-public partial class Program;
+public partial class Program
+{
+    private const string WrongShape = "That request wasn't in the right shape.";
+}

@@ -115,6 +115,15 @@ public sealed class ApiDescriptionTests(ApiDescriptionServer server) : IClassFix
     }
 
     [Fact]
+    public void Numbers_AreNumbersOnly()
+    {
+        var price = server.Document["components"]!["schemas"]!["UpdateCardRequest"]!["properties"]!["priceMinPence"]!;
+
+        Assert.DoesNotContain("string", price["type"]!.AsArray().Select(t => (string?)t));
+        Assert.Null(price["pattern"]);
+    }
+
+    [Fact]
     public void TheLiveMessage_IsDescribed_SoTheAppGetsItsTypeToo()
     {
         var message = server.Document["components"]!["schemas"]!["CaptureFinishedMessage"]!["properties"]!.AsObject().Select(p => p.Key);
