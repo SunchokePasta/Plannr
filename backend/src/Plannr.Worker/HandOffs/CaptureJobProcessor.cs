@@ -40,6 +40,7 @@ public sealed class CaptureJobProcessor(
         await HandBackAsync(job.CaptureId, result, cancellationToken);
     }
 
+    // TODO(R2.3): a picture is fetched from the server and read with ExtractFromImageAsync (D36) (docs/guides/rest-of-server.md).
     private async Task<CaptureResult> ExtractAsync(ClaimedCapture job, CancellationToken cancellationToken)
     {
         // The first catch that fits wins, so the specific ones come first.

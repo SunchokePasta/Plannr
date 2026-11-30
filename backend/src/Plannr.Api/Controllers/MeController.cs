@@ -14,6 +14,7 @@ public sealed class MeController(UserManager<PlannrUser> users) : ControllerBase
 {
     private readonly UserManager<PlannrUser> _users = users;
 
+    // TODO(R6.1): PUT /api/v1/me/push-token, and removing it on logout (docs/guides/rest-of-server.md).
     [HttpGet]
     [ProducesResponseType<MeResponse>(StatusCodes.Status200OK)]
     public async Task<ActionResult<MeResponse>> GetMeAsync()

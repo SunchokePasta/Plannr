@@ -12,6 +12,7 @@ namespace Plannr.Api.Notifications;
 /// </summary>
 public sealed class SignalRNotificationService(IHubContext<UpdatesHub, IUpdatesClient> hub) : INotificationService
 {
+    // TODO(R6.3): push as well as the live message, every time; the app hides it while open (docs/guides/rest-of-server.md).
     private readonly IHubContext<UpdatesHub, IUpdatesClient> _hub = hub;
 
     public Task CaptureFinishedAsync(Capture capture, CancellationToken cancellationToken = default) =>

@@ -21,6 +21,7 @@ public sealed class CapturesController(CaptureService captureService, ICaptureRe
     private readonly CaptureService _captureService = captureService;
     private readonly ICaptureRepository _captures = captures;
 
+    // TODO(R2.1): POST /api/v1/captures/image, a screenshot instead of a link (docs/guides/rest-of-server.md).
     /// <summary>
     /// Saves the first link in what was shared and answers at once (202): the
     /// card comes later, announced over the live connection. The same link

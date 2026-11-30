@@ -178,6 +178,7 @@ public sealed class CaptureLoopTests : IAsyncLifetime
         return await client.SendAsync(request);
     }
 
+    // TODO(R7.1): a TikTok link and a screenshot become cards; a whole group plan with two users (docs/guides/rest-of-server.md).
     [Fact]
     public async Task ASharedLink_BecomesACard_AndTheAppIsTold()
     {

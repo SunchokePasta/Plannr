@@ -39,6 +39,7 @@ public sealed class CardsController(ICardRepository cards) : ControllerBase
         CardResponse.From(await _cards.UpdateUserCardAsync(cardId, User.GetUserId(), request.ToCardEdit(), cancellationToken)
             ?? throw CardNotFound(cardId));
 
+    // TODO(R4.3): a card in an open plan can't be deleted: a 409 (D55) (docs/guides/rest-of-server.md).
     /// <summary>Safe to repeat: a card that's already gone (or was never yours) still answers 204.</summary>
     [HttpDelete("{cardId:long}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

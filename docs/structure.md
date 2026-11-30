@@ -31,7 +31,7 @@ the placeholder job at the end of `ci.yml`.
 
 ## The tree
 
-`●` built · `◐` skeleton: shape built, logic marked TODO (see `guides/hand-offs.md`, `guides/server.md`, `guides/capture-loop.md`) · `○` planned (stubs or generated) · milestone in brackets.
+`●` built · `◐` skeleton: shape built, logic marked TODO (see `guides/hand-offs.md`, `guides/server.md`, `guides/capture-loop.md`, `guides/rest-of-server.md`) · `○` planned (stubs or generated) · milestone in brackets.
 
 ```
 .github/workflows/ci.yml          ● build → unit tests → integration tests + database tests (real MySQL) → deploy (placeholder)

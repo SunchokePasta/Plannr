@@ -21,6 +21,7 @@ public sealed class Capture
     /// <summary>The Identity user who shared it (Identity's ids are strings).</summary>
     public string UserId { get; set; } = string.Empty;
 
+    // TODO(R2.2): the picture waits in a table of its own; the link becomes optional (docs/guides/rest-of-server.md).
     /// <summary>The link as shared. Screenshots join in M6 (an image instead of a link).</summary>
     public required Uri SourceUrl { get; set; }
 

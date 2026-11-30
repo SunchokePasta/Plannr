@@ -10,6 +10,7 @@ namespace Plannr.Api.Hubs;
 /// </summary>
 public interface IUpdatesClient
 {
+    // TODO(R5.1): the plan messages (docs/guides/rest-of-server.md).
     Task CaptureFinished(CaptureFinishedMessage message);
 }
 

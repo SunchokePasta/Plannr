@@ -15,6 +15,7 @@ public sealed partial class GuideChecklistTests
         { "docs/guides/hand-offs.md", "H" },
         { "docs/guides/server.md", "S" },
         { "docs/guides/capture-loop.md", "C" },
+        { "docs/guides/rest-of-server.md", "R" },
     };
 
     /// <summary>Where TODO markers can be: the code, its tests, and the Docker files.</summary>

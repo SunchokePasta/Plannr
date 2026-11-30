@@ -320,3 +320,31 @@ Unit tests should never reach the internet. One did once, by accident (D17: a te
 - **Why:** one set of tools at a time (C# and the same routine and tests as M3 and M4), and the app is built once, against the finished API description its types are generated from, instead of catching up with endpoints added after it.
 - **Cost:** the final proof of some server parts waits for the app: push notifications need a real phone's push token, invite links need the app to open them, and screenshots need the app to send them. Their server halves are tested with stand-ins until then. The phone's own unknowns (D45, and whether `expo-share-intent` supports the Expo version) are checked early, by reading, so a surprise there isn't found last.
 - **Undo:** go back to the chart's order; nothing built depends on it.
+
+## D61 · The rest of the server built in groups R1-R7 · agreed (30 Nov)
+- **What:** M6 and M7's server halves as one milestone (D60), following M3's routine (`docs/guides/rest-of-server.md`): R1 TikTok, R2 screenshots, R3 groups, R4 plans and answers, R5 the plan messages (live), R6 push notifications, R7 all of it end to end.
+- **Agreed with the plan:**
+  - **Screenshots wait in the database,** in a table of their own, each deleted once its card is made or its capture removed. Not a folder on the server's disk (lost when a container restarts, and two copies of the server can't share it); Amazon's S3 is possible in T2.
+  - **The organiser picks a plan's date** when sending it, starting from the card's own; members answer for that date and confirming fixes it. The respond-by date is a soft deadline: answers stay open until the organiser confirms. Many cards have no date or several ("every Saturday"), and T2's automatic date choice builds on this.
+  - **Always push,** and the app hides a push while it's open (the live message shows it), so the server never tracks who's connected, which would break with more than one copy of the server.
+  - **Invite codes:** 8 random characters without look-alikes (0/O, 1/l), never expiring, replaceable by the owner; joins have an allowance like shares (D59), so codes can't be tried by the thousand.
+- **Why this order:** R1 and R2 extend the loop that works (TikTok first, the riskiest); R3 to R6 each need the one before; R7 needs everything.
+- **Waits for the app:** the last proof of push, invite links and screenshots sent from the phone (D60).
+
+## D62 · The phone app built in groups A1-A11 · agreed (30 Nov)
+- **What:** M5 with M6 and M7's phone halves (D60), after the rest of the server:
+  - **A1** the skeleton: the Expo app (TypeScript, Expo Router, whose screens are files, as the placeholders in `mobile/` are laid out), its tests (jest-expo) and a CI job for it (type check, lint, tests).
+  - **A2** on your phone: the EAS development build, the server reachable over Wi-Fi, a first screen that checks `/health`.
+  - **A3** talking to the server: types generated from the API description (`docs/api/plannr-api.json`) and checked in CI, a typed client, TanStack Query, `ApiError`, error references made on the phone (program code 04).
+  - **A4** accounts: tokens in secure storage, one refresh at a time (S4), log out.
+  - **A5** the wishlist and cards: placeholders, flagged fields, edits with the server's limits, a date-only start sent as midnight UK time (S5), times shown in UK time; TikTok cards show the creator and thumbnail.
+  - **A6** live updates (C1): the token, reconnecting with a fresh one, closing on logout, reloading on return to the app.
+  - **A7** sharing links and screenshots from other apps (`expo-share-intent`); a share while logged out is sent after login.
+  - **A8** groups: the Groups tab, invite links sent through the share sheet, the `plannr://join/CODE` screen.
+  - **A9** plans: the Plans tab, sending a card to a group with a date, answers, confirm or cancel, live updates for plans.
+  - **A10** push notifications: permission, the push address registered after login and removed on logout, tapping opens the card or plan, hidden while the app is open.
+  - **A11** all of it on your phone: a written checklist, with a second account for groups.
+- **Agreed with the plan:** React Native Paper for the look (ready-made Android-style parts: text boxes with errors, buttons, cards, dialogs); the tabs are Wishlist, Groups and Plans (the last two arrive in A8 and A9), with an account button for logging out; the server's address in a git-ignored `mobile/.env`; the server listens on Wi-Fi only through a separate "phone" start profile, with a firewall rule for private networks only; the share sheet offers Plannr for links and screenshots.
+- **No emulator:** it needs hardware virtualisation, which is off (D38). Your phone is the test device; the automatic tests cover the logic.
+- **Your part:** D45's answers early (D60); for A10, a free Firebase project, since Expo reaches Android phones through Google's Firebase.
+- **Its guide** (`docs/guides/phone-app.md`) is written when the app milestone starts, with markers in `mobile/`, which `GuideChecklistTests` then searches.
