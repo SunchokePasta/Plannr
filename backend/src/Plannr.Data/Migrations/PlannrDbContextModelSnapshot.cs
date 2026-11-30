@@ -428,6 +428,78 @@ namespace Plannr.Data.Migrations
                     b.ToTable("GroupMembers", (string)null);
                 });
 
+            modelBuilder.Entity("Plannr.Data.Entities.Plan", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CardId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long>("GroupId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("OrganiserId")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<DateTime?>("RespondBy")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("StartTimeKnown")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<DateTime>("StartsAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganiserId");
+
+                    b.HasIndex("CardId", "Status");
+
+                    b.HasIndex("GroupId", "CreatedAt");
+
+                    b.ToTable("Plans", (string)null);
+                });
+
+            modelBuilder.Entity("Plannr.Data.Entities.PlanResponse", b =>
+                {
+                    b.Property<long>("PlanId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("Answer")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<DateTimeOffset>("AnsweredAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("PlanId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PlanResponses", (string)null);
+                });
+
             modelBuilder.Entity("Plannr.Data.Entities.PlannrUser", b =>
                 {
                     b.Property<string>("Id")
@@ -643,6 +715,50 @@ namespace Plannr.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Plannr.Data.Entities.Plan", b =>
+                {
+                    b.HasOne("Plannr.Data.Entities.ActivityCard", "Card")
+                        .WithMany()
+                        .HasForeignKey("CardId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Plannr.Data.Entities.Group", "Group")
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Plannr.Data.Entities.PlannrUser", "Organiser")
+                        .WithMany()
+                        .HasForeignKey("OrganiserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Card");
+
+                    b.Navigation("Group");
+
+                    b.Navigation("Organiser");
+                });
+
+            modelBuilder.Entity("Plannr.Data.Entities.PlanResponse", b =>
+                {
+                    b.HasOne("Plannr.Data.Entities.Plan", null)
+                        .WithMany("Responses")
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Plannr.Data.Entities.PlannrUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Plannr.Data.Entities.RefreshToken", b =>
                 {
                     b.HasOne("Plannr.Data.Entities.PlannrUser", null)
@@ -665,6 +781,11 @@ namespace Plannr.Data.Migrations
             modelBuilder.Entity("Plannr.Data.Entities.Group", b =>
                 {
                     b.Navigation("Members");
+                });
+
+            modelBuilder.Entity("Plannr.Data.Entities.Plan", b =>
+                {
+                    b.Navigation("Responses");
                 });
 #pragma warning restore 612, 618
         }

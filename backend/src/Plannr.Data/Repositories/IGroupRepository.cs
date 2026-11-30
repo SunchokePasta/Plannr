@@ -34,7 +34,9 @@ public interface IGroupRepository
     /// Takes <paramref name="memberId"/> out of the group. When that's
     /// <paramref name="removerId"/> themselves, they leave: an owner's role
     /// passes to the member who joined earliest, and the last person leaving
-    /// deletes the group. Removing anyone else is the owner's alone.
+    /// deletes the group. Removing anyone else is the owner's alone. Either
+    /// way, the open plans they organised in the group are cancelled and their
+    /// answers on its plans removed (R4); confirmed plans stay.
     /// </summary>
     Task<MemberRemoval> RemoveGroupMemberAsync(long groupId, string memberId, string removerId, CancellationToken cancellationToken = default);
 

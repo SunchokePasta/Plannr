@@ -1,3 +1,14 @@
-// PLANNED (M7): Open, Confirmed, Cancelled.
-// TODO(R4.1): the plan tables (docs/guides/rest-of-server.md).
-// Tracked in docs/structure.json; remove this header and the entry when it's built.
+namespace Plannr.Data.Entities;
+
+/// <summary>
+/// Where a plan stands (§13). Open until the organiser confirms or cancels it;
+/// members answer only while it's open. A confirmed plan can still be
+/// cancelled (the outing is called off); a cancelled one stays cancelled.
+/// Stored as text.
+/// </summary>
+public enum PlanStatus
+{
+    Open,
+    Confirmed,
+    Cancelled,
+}

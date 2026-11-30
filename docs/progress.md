@@ -10,7 +10,7 @@ resume from here if the chat's context runs out. Choices to review:
 is in its final projects (11a-11f), and the hand-off skeleton is in place for
 you to fill in (12a-12c). All pushed to `github.com/SunchokePasta/Plannr`
 (public); CI is green: build → unit tests → integration tests → deploy
-placeholder. 542 unit tests pass (M3 is done, S1-S6; every hand-off TODO is done; M4's C1-C5 are done, the whole loop works end to end, and C6 (Docker) waits until after M5, see `guides/capture-loop.md`; now M6 and M7's server halves, `guides/rest-of-server.md`: R1 (TikTok) done, waiting on one real share through Scalar; R2 (screenshots) done; R3 (groups) done; then the phone app, A1-A11, D60-D63), 112 database tests pass against the local MySQL80, plus
+placeholder. 552 unit tests pass (M3 is done, S1-S6; every hand-off TODO is done; M4's C1-C5 are done, the whole loop works end to end, and C6 (Docker) waits until after M5, see `guides/capture-loop.md`; now M6 and M7's server halves, `guides/rest-of-server.md`: R1 (TikTok) done, waiting on one real share through Scalar; R2 (screenshots) done; R3 (groups) done; R4 (plans) done; then the phone app, A1-A11, D60-D63), 138 database tests pass against the local MySQL80, plus
 the real-Chromium tests. The data pool (M2) hasn't started. The rest of the
 project is laid out as placeholders (`PLANNED` stubs) tracked by `structure.json`.
 
@@ -99,7 +99,8 @@ are the spec's own; submission times are from the module page (10 Nov).
 | 14b | `0a8e8a3` | The rest of the server planned: `guides/rest-of-server.md`, R1-R7 (D61), with `TODO(Rx.y)` markers in the placeholders and the checklist test; the phone app's plan, A1-A11, recorded (D62) |
 | 14c | `eda7b41` | R1 done: TikTok links become cards. Everything from the video's page (caption, posting time, place tag, cover); the tag goes to the AI as a suggestion, since on one of three real pages it was only the area (D63, issue #49). TikTok's embed service no longer gives the caption, so it was removed (issue #48), a change from the spec. Your check: one real TikTok through Scalar |
 | 14d | `5cfc3dd` | R2 done: screenshots. `POST /api/v1/captures/image` (PNG, JPEG or WebP, 10 MB, judged by its bytes; one capture per picture), the picture waits in `CaptureImages` and is deleted once read, the worker fetches it and reads it (D64). Migration `AddCaptureImages`, applied to `plannr` |
-| 14e | (this) | R3 done: groups. Create, list, see, join with an 8-character invite code (an allowance of 10 tries refilled each minute), leave, remove (owner only), new code (owner only); at most 50 people (a setting). When the owner leaves, the earliest joiner takes over, to be looked at again (D65); one change at a time per group, so joining twice at once just says OK (a change from D61). Migration `AddGroups`, applied to `plannr` |
+| 14e | `0cd2912` | R3 done: groups. Create, list, see, join with an 8-character invite code (an allowance of 10 tries refilled each minute), leave, remove (owner only), new code (owner only); at most 50 people (a setting). When the owner leaves, the earliest joiner takes over, to be looked at again (D65); one change at a time per group, so joining twice at once just says OK (a change from D61). Migration `AddGroups`, applied to `plannr` |
+| 14f | (this) | R4 done: plans and answers. Send a card to a group for a date, answer yes or no until it's confirmed, the organiser confirms or cancels; only the organiser sees the no's; a card in an open plan can't be deleted, its finished plans go with it; leaving a group cancels your open plans there (D66). Migration `AddPlans`, applied to `plannr`. Also noted: removing someone from a group should replace the invite code (D65, later) |
 
 ## What's left, in order
 
@@ -154,6 +155,7 @@ TikTok links can be collected and labelled now but only scored once M6 adds TikT
 
 ## Ideas noticed along the way (not started)
 
+- **A new invite code when someone is removed** (your call, 30 Nov; D65): to change later, so a removed person can't rejoin with the old code.
 - **Moving a group's plans to another group** (your idea, 30 Nov; D65): for when a group is replaced or split. After R4 builds plans.
 - **Cancelled/postponed events:** JSON-LD has `eventStatus`; the mapper ignores it. Flagging those stops users planning for a cancelled event.
 - **List pages** (D26): offer a choice of activities.

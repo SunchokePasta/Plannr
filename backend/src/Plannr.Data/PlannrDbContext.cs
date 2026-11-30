@@ -26,6 +26,11 @@ public sealed class PlannrDbContext(DbContextOptions<PlannrDbContext> options)
 
     public DbSet<GroupMember> GroupMembers => Set<GroupMember>();
 
+    /// <summary>Cards sent to groups (R4), each with its members' answers.</summary>
+    public DbSet<Plan> Plans => Set<Plan>();
+
+    public DbSet<PlanResponse> PlanResponses => Set<PlanResponse>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         // Identity's tables first, so Plannr's mappings can refer to them.

@@ -147,6 +147,10 @@ public sealed class ExceptionHandlingMiddleware(
             // Joining a group that's already at its limit (R3).
             GroupFullException full =>
                 (StatusCodes.Status409Conflict, full.UserMessage),
+            // A plan's rules refuse it (R4): a card in an open plan, a plan
+            // already confirmed or cancelled.
+            PlanConflictException planConflict =>
+                (StatusCodes.Status409Conflict, planConflict.UserMessage),
             // Two requests made the same unique thing at once (two sign-ups
             // with one email): MySQL's unique index refused the second. Any
             // other failed save is unexpected, and stays a 500 below.

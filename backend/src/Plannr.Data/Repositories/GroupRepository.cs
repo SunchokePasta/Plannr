@@ -140,6 +140,14 @@ internal sealed class GroupRepository(PlannrDbContext db, TimeProvider time, Gro
                 outcome = leaving ? MemberRemoval.Left : MemberRemoval.Removed;
             }
 
+            // Their plans in this group (R4): the open ones they organised are
+            // cancelled, since nobody else can confirm them, and their answers
+            // go, so "going" never names someone who's left. Confirmed plans stay.
+            await _db.Plans.Where(p => p.GroupId == groupId && p.OrganiserId == memberId && p.Status == PlanStatus.Open)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.Status, PlanStatus.Cancelled).SetProperty(p => p.UpdatedAt, _time.GetUtcNow()), cancellationToken);
+            await _db.PlanResponses.Where(r => r.UserId == memberId && _db.Plans.Any(p => p.Id == r.PlanId && p.GroupId == groupId))
+                .ExecuteDeleteAsync(cancellationToken);
+
             await _db.GroupMembers.Where(m => m.GroupId == groupId && m.UserId == memberId).ExecuteDeleteAsync(cancellationToken);
         }
 

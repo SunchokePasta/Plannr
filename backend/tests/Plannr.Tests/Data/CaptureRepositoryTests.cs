@@ -27,11 +27,20 @@ public sealed class CaptureRepositoryTests : IAsyncLifetime
     private ServiceProvider _services = null!;
     private string _userId = null!;
 
+    /// <summary>Plans first: the database won't delete a card a plan points at (R4).</summary>
+    private Task EmptyCapturesAsync() => WithDbAsync(async db =>
+    {
+        await db.Plans.ExecuteDeleteAsync();
+        return await db.Captures.ExecuteDeleteAsync();
+    });
+
     public async Task InitializeAsync()
     {
         _services = await TestDatabase.ServicesAsync();
         _userId = await WithDbAsync(async db =>
         {
+            // Plans first: the database won't delete a card a plan points at (R4).
+            await db.Plans.ExecuteDeleteAsync();
             await db.Captures.ExecuteDeleteAsync();
             var id = Guid.NewGuid().ToString();
             db.Users.Add(new PlannrUser { Id = id, UserName = $"{id}@example.test", Email = $"{id}@example.test", DisplayName = "Sam" });
@@ -159,7 +168,7 @@ public sealed class CaptureRepositoryTests : IAsyncLifetime
         // A few rounds, so the two claims really do overlap at least once.
         for (var round = 0; round < 10; round++)
         {
-            await WithDbAsync(db => db.Captures.ExecuteDeleteAsync());
+            await EmptyCapturesAsync();
             await NewCaptureAsync();
 
             var claims = await Task.WhenAll(Task.Run(() => ClaimAsync("worker-a")), Task.Run(() => ClaimAsync("worker-b")));
@@ -173,7 +182,7 @@ public sealed class CaptureRepositoryTests : IAsyncLifetime
     {
         for (var round = 0; round < 10; round++)
         {
-            await WithDbAsync(db => db.Captures.ExecuteDeleteAsync());
+            await EmptyCapturesAsync();
             await NewCaptureAsync();
             await NewCaptureAsync();
 

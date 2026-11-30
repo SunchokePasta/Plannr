@@ -32,7 +32,11 @@ public interface ICardRepository
     /// <returns>The edited card with its remaining flags, or null if it doesn't exist or isn't theirs.</returns>
     Task<ActivityCard?> UpdateUserCardAsync(long cardId, string userId, CardEdit edit, CancellationToken cancellationToken = default);
 
-    /// <summary>Deletes one of the user's cards and its flags (its capture stays, Done).</summary>
+    /// <summary>
+    /// Deletes one of the user's cards, its flags and its finished plans (its
+    /// capture stays, Done). A card in an open plan stays (R4.3, D55).
+    /// </summary>
     /// <returns>False if it doesn't exist or isn't theirs.</returns>
+    /// <exception cref="Plannr.Services.Exceptions.PlanConflictException">The card is in an open plan.</exception>
     Task<bool> DeleteUserCardAsync(long cardId, string userId, CancellationToken cancellationToken = default);
 }

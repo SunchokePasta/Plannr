@@ -1,4 +1,20 @@
-// PLANNED (M7): A member's yes/no. Declines are visible to the organiser only (spec: Social).
-// Connects to: backend/src/Plannr.Data/Entities/Plan.cs
-// TODO(R4.1): the plan tables (docs/guides/rest-of-server.md).
-// Tracked in docs/structure.json; remove this header and the entry when it's built.
+namespace Plannr.Data.Entities;
+
+/// <summary>
+/// One member's yes or no to one plan. The key is (PlanId, UserId), so each
+/// member has one answer, which they can change while the plan is open. A
+/// "no" is shown to the organiser only (the spec's social section).
+/// </summary>
+public sealed class PlanResponse
+{
+    public long PlanId { get; set; }
+
+    public string UserId { get; set; } = string.Empty;
+
+    public PlanAnswer Answer { get; set; }
+
+    public DateTimeOffset AnsweredAt { get; set; }
+
+    /// <summary>Read only, for the name others see.</summary>
+    public PlannrUser? User { get; set; }
+}

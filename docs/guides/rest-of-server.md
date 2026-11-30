@@ -99,7 +99,7 @@ The invite link itself (`plannr://join/CODE`) is the app's (A8); the server only
 - **Tests (41):** codes (length, characters, all different, typed in any case); the settings (defaults, out-of-range values stop the server); the middleware (a full group is 409 with its message); the repository on MySQL (owner on creation; only your groups; members earliest first and not for outsiders; joining once and again; an unknown code; four joins at once give one row; a full group; leaving; **the owner leaving hands over to the earliest joiner**; the last person out deletes the group; **the owner and the earliest joiner leaving at once still leave exactly one owner**, five rounds; only the owner removes; outsiders remove nobody; a new code replaces the old; a deleted account's memberships go); the endpoints through the real server (201 with a code; bad names are 400; a friend joins and both see each other, with no emails; joining again; unknown code 404; only your groups listed; the same 404 for a group you're not in and a missing one; member 403 and owner 204 when removing; the owner leaving; a new code is the owner's alone; a full group 409; the join allowance 429 with its own message, while sharing still works; no login 401). The saved API description was updated.
 
 **Known limits:**
-- Removing someone doesn't change the code, so they could rejoin with the code they know. The app (A8) should offer "also make a new invite code" after a removal.
+- Removing someone doesn't change the code, so they could rejoin with the code they know. **To change later (your call, 30 Nov):** removing someone replaces the code automatically (D65).
 - The join allowance is per account; someone making many accounts gets more tries (sign-up has no allowance of its own yet).
 - An owner can't choose who takes over; the earliest joiner does. How an owner leaving should work is to be looked at again (D65 lists the options and what changing would touch).
 - What happens to open plans organised by someone who leaves or is removed is decided in R4.
@@ -112,6 +112,28 @@ The invite link itself (`plannr://join/CODE`) is the app's (A8); the server only
 - **R4.3 a card in an open plan can't be deleted**: a 409, "This card is in a plan; cancel the plan first" (D55, added to S5's delete).
 
 **On the map:** §13 ② to ④.
+
+**How it was built (14f):**
+- **Checked first:** nothing outside; EF Core and the same row lock as R3.
+- **R4.1:** `Plans` (the card, the group, the organiser, `StartsAt` with `StartTimeKnown` in UK time like cards, an optional `RespondBy`, the status as text `Open`/`Confirmed`/`Cancelled`, `CreatedAt`, `UpdatedAt`) and `PlanResponses` (key `(PlanId, UserId)`, the answer as text `Yes`/`No`, when it was given). A plan's card link is `Restrict`: the database refuses to delete a card a plan points at. A group's plans go with the group, a plan's answers with the plan, and an account's plans and answers with the account. Indexes for a group's plans newest first and for a card's open plans. The spec's `ConfirmedStartsAt` became one `StartsAt` that confirming fixes, since the date is chosen when sending (D61). Migration `AddPlans` (two new tables).
+- **R4.2:** `PlansController`, through `PlanService`, which checks the group (`IGroupRepository`) and turns the plan repository's `PlanChange` into 404, 403 or 409:
+  - `POST /api/v1/plans` (201; your card, a group you're in; 404 "We couldn't find that card/group."; 409 "This card already has an open plan in this group.");
+  - `GET /api/v1/groups/{id}/plans` (newest first, with the card's title, your answer and how many are going, the organiser included);
+  - `GET /api/v1/plans/{id}` (`PlanDetailsResponse`: the card read-only without its flags, `going` = the organiser then everyone who said yes; `notGoing` and `waiting` only for the organiser, null for everyone else);
+  - `PUT /api/v1/plans/{id}/response` (`{"answer": "yes"}`, changeable while open; 409 once confirmed or cancelled, and for the organiser, who counts as going);
+  - `POST /api/v1/plans/{id}/confirm` and `/cancel` (organiser only, a 403 for others; both safe to repeat; a confirmed plan can be cancelled, a cancelled one can't be confirmed).
+- **The date rules** are request checks (`CreatePlanRequest.Validate`, with the server's clock), so they answer 400 with their own message like a card edit: a passed date ("That date has already passed."; a date-only plan for today is fine all day), an answer-by date that has passed or comes after the plan.
+- **The locks:** an answer, a confirm or a cancel first updates the plan's `UpdatedAt` in a transaction, so an answer and a confirm can't cross. Sending a plan and deleting its card first lock the card's row with an update that changes nothing (`RowLocks.LockUserCardAsync`), so two sends of one card make one plan, and a send can't slip in while the card is deleted.
+- **R4.3:** in `CardRepository.DeleteUserCardAsync` rather than the controller, so the check and the delete share the card's lock: a card with an open plan is a 409 through the new `PlanConflictException` ("This card is in a plan; cancel the plan first."); otherwise its confirmed and cancelled plans are deleted with it.
+- **Leaving a group (from R3):** `RemoveGroupMemberAsync` cancels the open plans the leaver organised in that group and deletes their answers on its plans, in the same transaction. Confirmed plans stay.
+- **Names:** the plan's answer table keeps the spec's name, `PlanResponses` (entity `PlanResponse`), so the API's shapes are `PlanDetailsResponse` and `PlanSummaryResponse`.
+- **Tests (36):** the request checks (a passed time; today as a date-only is fine, yesterday isn't; answer-by passed or after the plan) and who sees what (the organiser sees the no and who's waiting, a member only who's going); the repository on MySQL (the plan shows the card's later edits; only the group sees it; someone else's card can't be sent; one open plan per card per group, another group is fine; **four sends at once make one plan**; newest first; one changeable answer each; the organiser doesn't answer, outsiders can't; only the organiser confirms, then answers close; confirmed can be cancelled, cancelled can't be confirmed; **an answer and a confirm at once never leave an answer saved after the confirm**, five rounds; a card in an open plan can't be deleted; deleting a card takes its finished plans and their answers; leaving cancels your open plans and removes your answers; a removed organiser's confirmed plan stays; the last person leaving takes the group's plans); the endpoints with three accounts (201 with the card inside and the organiser going; **only the organiser sees the no**, and a member's answer doesn't contain the name; a member confirming is 403, the organiser 200, a late answer 409; the card isn't in members' wishlists or open to them; deleting the card 409 then 204 once cancelled; the list, and 404 for outsiders; 404 for a group you're not in or someone else's card; a passed date 400; sending again 409; no login 401). The saved API description was updated.
+
+**Known limits:**
+- The date can't be changed once sent: cancel and send again (a proper "move the date" can come with T2's date options).
+- Deleting an account whose cards are in plans would be refused by the database (the card link is `Restrict`). There's no account deletion yet; when there is, it must cancel and remove those plans first, as well as leave its groups (R3).
+- A past confirmed plan stays in the group's list until its card is deleted.
+- Nobody is told about a new plan, an answer or a confirm yet: that's R5.
 
 ## R5 · Telling the members (live)
 
@@ -155,9 +177,9 @@ The invite link itself (`plannr://join/CODE`) is the app's (A8); the server only
 - [x] **R2.3** the worker reads pictures
 - [x] **R3.1** the group tables
 - [x] **R3.2** the group endpoints
-- [ ] **R4.1** the plan tables
-- [ ] **R4.2** the plan endpoints
-- [ ] **R4.3** a card in an open plan can't be deleted
+- [x] **R4.1** the plan tables
+- [x] **R4.2** the plan endpoints
+- [x] **R4.3** a card in an open plan can't be deleted
 - [ ] **R5.1** the plan messages
 - [ ] **R6.1** device tokens
 - [ ] **R6.2** the Expo push client

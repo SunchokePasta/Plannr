@@ -3,6 +3,7 @@ using MySqlConnector;
 using Plannr.Data.Configurations;
 using Plannr.Data.Entities;
 using Plannr.Services.DTOs;
+using Plannr.Services.Exceptions;
 
 namespace Plannr.Data.Repositories;
 
@@ -82,8 +83,27 @@ internal sealed class CardRepository(PlannrDbContext db, TimeProvider time) : IC
         return card;
     }
 
-    public async Task<bool> DeleteUserCardAsync(long cardId, string userId, CancellationToken cancellationToken = default) =>
-        await _db.Cards.Where(c => c.Id == cardId && c.UserId == userId).ExecuteDeleteAsync(cancellationToken) == 1;
+    public async Task<bool> DeleteUserCardAsync(long cardId, string userId, CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        // The card's lock: a plan can't be sent while it's being deleted, or the other way round.
+        if (!await _db.LockUserCardAsync(cardId, userId, cancellationToken))
+        {
+            return false;
+        }
+
+        // R4.3 (D55): an open plan keeps the card; finished plans (confirmed or cancelled) go with it.
+        if (await _db.Plans.AnyAsync(p => p.CardId == cardId && p.Status == PlanStatus.Open, cancellationToken))
+        {
+            throw PlanConflictException.CardInOpenPlan(cardId);
+        }
+
+        await _db.Plans.Where(p => p.CardId == cardId).ExecuteDeleteAsync(cancellationToken);
+        await _db.Cards.Where(c => c.Id == cardId).ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
 
     private static ActivityCard BuildCardFromDraft(long captureId, string userId, CardDraft draft, DateTimeOffset now) => new()
     {

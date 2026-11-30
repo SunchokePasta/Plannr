@@ -90,7 +90,10 @@ public sealed class CaptureLoopTests : IAsyncLifetime
         await using (var services = await TestDatabase.ServicesAsync())
         await using (var scope = services.CreateAsyncScope())
         {
-            await scope.ServiceProvider.GetRequiredService<PlannrDbContext>().Captures.ExecuteDeleteAsync();
+            // Plans first: the database won't delete a card a plan points at (R4).
+            var db = scope.ServiceProvider.GetRequiredService<PlannrDbContext>();
+            await db.Plans.ExecuteDeleteAsync();
+            await db.Captures.ExecuteDeleteAsync();
         }
 
         // The server, with its announcer on; its nudges go to the worker in memory.
