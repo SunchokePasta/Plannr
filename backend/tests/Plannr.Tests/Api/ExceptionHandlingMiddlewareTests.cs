@@ -210,6 +210,18 @@ public sealed class ExceptionHandlingMiddlewareTests : IDisposable
     }
 
     [Fact]
+    public async Task AFullGroup_Gives409_SayingHowManyItHolds()
+    {
+        var context = NewContext();
+
+        await Run(context, _ => throw new GroupFullException(50, "Group 12 is full (50); user-7 tried to join."));
+
+        Assert.Equal(StatusCodes.Status409Conflict, context.Response.StatusCode);
+        Assert.Equal("This group is full (50 people).", ReadBody(context).Message);
+        Assert.DoesNotContain("user-7", ReadRawBody(context));
+    }
+
+    [Fact]
     public void AFailedSaveThatIsntADuplicate_StaysA500() =>
         Assert.Equal(StatusCodes.Status500InternalServerError,
             ExceptionHandlingMiddleware.Describe(new Microsoft.EntityFrameworkCore.DbUpdateException("some other failure")).Status);

@@ -553,7 +553,8 @@ flowchart LR
   class g2 pick
 ```
 
-- **Joining:** an invite link carries the group's code; opening it in Plannr adds you to the group.
+- **Joining:** an invite link carries the group's code (8 characters without look-alikes); opening it in Plannr adds you to the group. Every member can share the code; only the owner removes people or replaces the code.
+- **The owner leaving:** the member who joined earliest becomes the owner; the last person out deletes the group (D65, to look at again).
 - **Who sees a "no":** only the organiser, so nobody is put on the spot in front of the group.
 - **Confirming:** only the organiser can confirm a date; anyone else is refused.
 - **A plan's status:** *open* until it's confirmed or cancelled.

@@ -34,12 +34,13 @@ internal static class TestDatabase
     public static Task<string> ConnectionStringAsync() => Ready.Value;
 
     /// <summary>AddPlannrData pointed at plannr_test, the way the server sets itself up.</summary>
-    public static async Task<ServiceProvider> ServicesAsync() =>
-        new ServiceCollection().AddLogging().AddPlannrData(Configuration(await ConnectionStringAsync())).BuildServiceProvider();
+    /// <param name="settings">Other settings to use, e.g. ("Groups:MaxMembers", "2").</param>
+    public static async Task<ServiceProvider> ServicesAsync(params (string Key, string Value)[] settings) =>
+        new ServiceCollection().AddLogging().AddPlannrData(Configuration(await ConnectionStringAsync(), settings)).BuildServiceProvider();
 
-    private static IConfiguration Configuration(string connectionString) =>
+    private static IConfiguration Configuration(string connectionString, (string Key, string Value)[] settings) =>
         new ConfigurationBuilder()
-            .AddInMemoryCollection([new("Database:ConnectionString", connectionString)])
+            .AddInMemoryCollection([new("Database:ConnectionString", connectionString), .. settings.Select(s => new KeyValuePair<string, string?>(s.Key, s.Value))])
             .Build();
 
     private static async Task<string> CreateAsync()
@@ -58,7 +59,7 @@ internal static class TestDatabase
 
         var connectionString = new MySqlConnectionStringBuilder(configured) { Database = Name }.ConnectionString;
 
-        await using var services = new ServiceCollection().AddLogging().AddPlannrData(Configuration(connectionString)).BuildServiceProvider();
+        await using var services = new ServiceCollection().AddLogging().AddPlannrData(Configuration(connectionString, [])).BuildServiceProvider();
         await using var scope = services.CreateAsyncScope();
         var database = scope.ServiceProvider.GetRequiredService<PlannrDbContext>().Database;
 

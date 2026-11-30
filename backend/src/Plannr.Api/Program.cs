@@ -73,8 +73,8 @@ builder.Services.AddOpenApi(openApi =>
 // missing HandOffs:Secret stops the server here.
 builder.Services.AddPlannrApiHandOffServices(builder.Configuration);
 
-// The share allowance: a bucket of shares per user, refilled one at a time (C3).
-builder.Services.AddPlannrShareAllowance(builder.Configuration);
+// The allowances: a bucket per user for sharing (C3) and for invite codes (R3), refilled one at a time.
+builder.Services.AddPlannrAllowances(builder.Configuration);
 
 // What the AWS load balancer polls. Unhealthy (503) when MySQL can't be
 // reached, or is missing a migration (dotnet ef database update hasn't run),

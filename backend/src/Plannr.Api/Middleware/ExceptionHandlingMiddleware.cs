@@ -136,14 +136,17 @@ public sealed class ExceptionHandlingMiddleware(
                 (badRequest.StatusCode,
                     "The request could not be understood."),
 
-            // A card (later a group, plan or invite) that doesn't exist or
-            // isn't the caller's: never says which.
+            // A card, group or invite code (later a plan) that doesn't exist
+            // or isn't the caller's: never says which.
             EntityNotFoundException notFound =>
                 (StatusCodes.Status404NotFound, notFound.UserMessage),
             // Can see it, may not do that to it (M7: confirming a plan you
             // didn't organise).
             NotAllowedException notAllowed =>
                 (StatusCodes.Status403Forbidden, notAllowed.UserMessage),
+            // Joining a group that's already at its limit (R3).
+            GroupFullException full =>
+                (StatusCodes.Status409Conflict, full.UserMessage),
             // Two requests made the same unique thing at once (two sign-ups
             // with one email): MySQL's unique index refused the second. Any
             // other failed save is unexpected, and stays a 500 below.

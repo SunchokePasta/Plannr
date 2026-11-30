@@ -313,7 +313,7 @@ Unit tests should never reach the internet. One did once, by accident (D17: a te
 ## D59 · Sharing: link in text, double shares, removable placeholders, an allowance · agreed (30 Nov)
 - **What:** the app sends the share sheet's text as it is and the server finds the first link; the same link shared again while still waiting or processing gets the same capture; a capture that hasn't made a card can be removed (cancel or dismiss); each user has a share allowance, a token bucket of 50 refilled one every 10 seconds, both settings.
 - **Why:** apps rarely share a bare link; a lost answer the app resends, or a double tap, mustn't make two cards; a failed placeholder needs a way out; the allowance stops a script or a broken app, while a person sharing 30 favourites at once never notices it (your in-between, after first preferring no limit).
-- **Undo:** take the check out of `CaptureService`; drop `[EnableRateLimiting]` and `AddPlannrShareAllowance`.
+- **Undo:** take the check out of `CaptureService`; drop `[EnableRateLimiting]` and the share policy in `AddPlannrAllowances` (named `AddPlannrShareAllowance` until R3).
 
 ## D60 · Server first: M6 and M7's server halves before the phone app · agreed (30 Nov, your call)
 - **What:** a change from the Gantt chart and the original plan (`plan/plan.html`), which built the phone app (M5) and then M6 and M7, each with its server and phone parts together. The new order: the **server halves of M6 and M7 as one milestone** (TikTok, screenshot uploads, groups, invites, plans, answers, push notifications), then **the phone app (M5)** with M6 and M7's phone halves added to it, then Docker (C6, D38), then M8. Milestone numbers stay as they are, so `structure.json`'s tags still say which feature a file belongs to.
@@ -370,3 +370,24 @@ Unit tests should never reach the internet. One did once, by accident (D17: a te
   - **Deleted once read:** done, failed, out of attempts or removed, the picture goes; screenshots often show other people's messages and names (D61).
   - **Fetched on its own:** the worker gets the picture from `GET /internal/captures/{id}/image`, not inside the claim, which workers send every few seconds and should stay small.
 - **Undo:** drop the endpoint and the `CaptureImages` table (a migration); captures go back to links only.
+
+## D65 · Groups: the earliest joiner takes over, one change at a time, settings for the limits · agreed (30 Nov), owner leaving marked `review`
+- **What:**
+  - **Ownership is a member's role** (`Owner` or `Member` on GroupMembers), not an `OwnerId` on Groups as the spec's table had both, so the two can't disagree.
+  - **When the owner leaves, the member who joined earliest becomes the owner**; the last person leaving deletes the group (option (c) below, your choice for now: the simplest).
+  - **One change at a time per group:** every join, leave or removal first updates the group's row, so MySQL makes a second change to the same group wait. Joining twice at once therefore answers OK both times, a change from D61, which said 409.
+  - **Limits are settings** (`Groups` section): at most 50 people (a 409, "This group is full (50 people)."), and a join allowance of 10 tries refilled one a minute.
+  - **Every member sees the invite code** and can invite friends; only the owner replaces it. Removing someone doesn't replace it automatically (it would break invites already sent); the app offers it (A8).
+- **Why:** the owner exists for two powers only, removing someone and replacing a leaked code. Without one, either anyone could empty the group or nobody could remove anyone. A group must therefore always have an owner while it has members, and the lock is what guarantees it when two people leave at the same moment.
+- **To look at again (`review`): the best process for an owner leaving.** The options, as explained on 30 Nov:
+  - **(a) The owner must choose a new owner before leaving.** The server enforces it, not just the app's screen, since an old copy of the app, or anyone calling the API directly, could otherwise leave the group without an owner. Leaving as the owner while others are in the group would be a 409: "You own this group. Choose a new owner before you leave." A new endpoint, `PUT /api/v1/groups/{id}/owner {"userId": ...}`, would let only the owner hand over, to someone in the group (otherwise 404), swapping both roles in one locked transaction, so there's never a moment with two owners or none. The app would show a "choose a new owner" screen listing the members earliest joined first (the server already sends them in that order), then make two calls: hand over, then leave. If the second fails, the person is just an ordinary member still in the group, and taps Leave again. Its cost: an owner who stops using Plannr without handing over leaves the group unable to remove anyone or replace its code.
+  - **(b) The group is deleted for everyone.** Simple, but it punishes the people who stayed, and (after R4) takes the group's plans with it.
+  - **(c) The earliest joiner takes over automatically** (built). Nothing is needed from anyone and the group is never stuck; the owner can't choose who takes over.
+- **What changing to (a) would touch:**
+  - **Server:** the owner's leave becomes a 409 when others are in the group (a new 409 exception, or a general group-rule one covering this and "full"); the new hand-over endpoint (owner only, the same lock); `MemberRemoval.LeftAndHandedOver` replaced by a "must hand over first" outcome; the tests for the owner leaving rewritten, and the race test becomes "hand over and the new owner leaving at once". No migration: the role is already stored on each member.
+  - **The API description and the app:** the new endpoint and the 409 reach the app's generated types; A8 gains the "choose a new owner" screen and the two calls in order.
+  - **R5 (live messages):** "the owner changed" would come from the hand-over endpoint instead of from leaving.
+  - **Accounts:** a deleted account can't choose a successor, so (c)'s automatic rule would still be needed for that path, and perhaps a way out of a stuck group (for example, members may claim ownership after the owner has been gone a long time).
+- **Idea for later (not started):** moving or copying a group's plans to another group, for example when a group is replaced or split. To think about after R4 builds plans.
+- **Undo:** to (a) as above; to drop the lock, remove `LockGroupAsync` and the transaction (two leaves at once could then leave a group without an owner).
+

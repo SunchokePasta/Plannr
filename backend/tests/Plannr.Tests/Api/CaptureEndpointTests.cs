@@ -221,7 +221,7 @@ public sealed class CaptureEndpointTests(ApiServer server) : IClassFixture<ApiSe
         var someoneElse = await SendAsync(client, HttpMethod.Post, "/api/v1/captures", await NewUserAsync(client), new { sharedText = NewLink() });
 
         Assert.Equal(new[] { HttpStatusCode.Accepted, HttpStatusCode.Accepted, HttpStatusCode.Accepted, HttpStatusCode.TooManyRequests }, statuses);
-        Assert.Equal(ShareAllowance.TooManyMessage, (await ReadAsync<ApiErrorResponse>(refused)).Message);
+        Assert.Equal(Allowances.ShareTooManyMessage, (await ReadAsync<ApiErrorResponse>(refused)).Message);
         Assert.True(refused.Headers.RetryAfter is not null);
         Assert.Equal(HttpStatusCode.Accepted, someoneElse.StatusCode);
     }

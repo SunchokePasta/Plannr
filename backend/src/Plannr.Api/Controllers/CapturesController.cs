@@ -28,7 +28,7 @@ public sealed class CapturesController(CaptureService captureService, ICaptureRe
     /// shared again while it's still waiting or processing gets the same capture.
     /// </summary>
     [HttpPost]
-    [EnableRateLimiting(ShareAllowance.PolicyName)]
+    [EnableRateLimiting(Allowances.SharePolicyName)]
     [ProducesResponseType<CaptureResponse>(StatusCodes.Status202Accepted)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status429TooManyRequests)]
@@ -47,7 +47,7 @@ public sealed class CapturesController(CaptureService captureService, ICaptureRe
     /// while it's still waiting or processing gets the same capture.
     /// </summary>
     [HttpPost("image")]
-    [EnableRateLimiting(ShareAllowance.PolicyName)]
+    [EnableRateLimiting(Allowances.SharePolicyName)]
     [Consumes("multipart/form-data")]
     // The picture plus room for the upload's own wrapping; anything bigger is refused before it's read.
     [RequestSizeLimit(CaptureImage.MaxBytes + 100_000)]

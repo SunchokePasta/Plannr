@@ -77,9 +77,33 @@ Until R1, a TikTok link failed ("no retriever handles TikTok links yet"); now it
 - **R3.1 the group tables**: Groups (a name and an invite code) and their members (owner or member). One migration.
 - **R3.2 the group endpoints**: create a group (you're its owner), list yours, see one with its members (a 404 if you're not in it), join with an invite code, leave; the owner removes someone (a 403 for anyone else) and can make a new invite code, which stops the old one working. Joining twice at the same instant is a 409; joining a group you're already in just says OK. Joins have an allowance like shares, so codes can't be tried by the thousand.
 
-The invite link itself (`plannr://join/CODE`) is the app's (A8); the server only checks codes. What happens when the owner leaves is decided when R3 is explained.
+The invite link itself (`plannr://join/CODE`) is the app's (A8); the server only checks codes. When the owner leaves, the member who joined earliest becomes the owner (D65, to look at again later).
 
 **On the map:** §13 ①.
+
+**How it was built (14e):**
+- **Checked first:** `RandomNumberGenerator.GetString`, in the .NET 10 reference docs installed on the laptop (10.0.11). Nothing else in R3 uses an outside service.
+- **R3.1:** `Groups` (name up to 50 characters, an 8-character invite code with a unique index, when it was made, and `MembersChangedAt`) and `GroupMembers` (key `(GroupId, UserId)`, so the database refuses a second row for the same person; the role as text, `Owner` or `Member`; when they joined; an index on the user for "my groups"). Removing a group removes its members; deleting an account removes its memberships. Who owns a group is stored only as a member's role, not as `OwnerId` on the group as the spec's table had, so the two can't disagree. Migration `AddGroups` (two new tables, nothing else touched).
+- **R3.2:** `GroupsController`:
+  - `POST /api/v1/groups` (201, you're the owner);
+  - `GET /api/v1/groups` (yours, by name, with your role and how many are in each);
+  - `GET /api/v1/groups/{id}` (members earliest first, with their display names and never their emails; a 404 if you're not in it);
+  - `POST /api/v1/groups/join` (any case, spaces and dashes ignored; already in gives the same 200; an unknown code is 404 "We couldn't find that invite code.");
+  - `DELETE /api/v1/groups/{id}/members/{userId}` (your own id leaves, anyone else's is the owner's alone, a 403 for others; someone already gone is still 204);
+  - `POST /api/v1/groups/{id}/invite-code` (owner only; the old code stops at once).
+- **Invite codes:** `InviteCodes.NewCode` picks 8 of `23456789ABCDEFGHJKMNPQRSTUVWXYZ` (31 characters, no 0/O or 1/I/L) with `RandomNumberGenerator.GetString`, about 852 billion codes. A clash with another group's code is caught by the unique index and retried.
+- **One change at a time per group:** joining, leaving and removing run in a transaction whose first statement updates the group's `MembersChangedAt` (`ExecuteUpdateAsync`). MySQL then holds that row's lock until the transaction ends, so a second change to the same group waits and sees what the first did. This is the project's first explicit transaction; no handwritten SQL.
+- **The owner leaving:** the member who joined earliest (a tie goes to the lower user id) becomes the owner in the same transaction; the last person out deletes the group. The repository answers with a `MemberRemoval` (`NotInGroup`, `NotOwner`, `AlreadyGone`, `Removed`, `Left`, `LeftAndHandedOver`, `LeftAndGroupDeleted`), which the controller turns into 404, 403 or 204.
+- **Settings** (`GroupOptions`, section `Groups`): `MaxMembers` 50 (2-500), `JoinAllowance` 10 and `JoinRefillSeconds` 60. A full group is a 409 through the new `GroupFullException`: "This group is full (50 people)." with the setting's number. `ShareAllowance` became `Allowances`, which registers the share and join buckets and picks the "too many" message by the endpoint's policy: "You've tried a lot of invite codes. Try again in a few minutes."
+- **A change from D61:** joining twice at the same moment answers OK both times, not 409: with the lock, the second join waits, sees you're in, and answers as "already in". The database's duplicate-entry 409 stays as a safety net.
+- **Tests (41):** codes (length, characters, all different, typed in any case); the settings (defaults, out-of-range values stop the server); the middleware (a full group is 409 with its message); the repository on MySQL (owner on creation; only your groups; members earliest first and not for outsiders; joining once and again; an unknown code; four joins at once give one row; a full group; leaving; **the owner leaving hands over to the earliest joiner**; the last person out deletes the group; **the owner and the earliest joiner leaving at once still leave exactly one owner**, five rounds; only the owner removes; outsiders remove nobody; a new code replaces the old; a deleted account's memberships go); the endpoints through the real server (201 with a code; bad names are 400; a friend joins and both see each other, with no emails; joining again; unknown code 404; only your groups listed; the same 404 for a group you're not in and a missing one; member 403 and owner 204 when removing; the owner leaving; a new code is the owner's alone; a full group 409; the join allowance 429 with its own message, while sharing still works; no login 401). The saved API description was updated.
+
+**Known limits:**
+- Removing someone doesn't change the code, so they could rejoin with the code they know. The app (A8) should offer "also make a new invite code" after a removal.
+- The join allowance is per account; someone making many accounts gets more tries (sign-up has no allowance of its own yet).
+- An owner can't choose who takes over; the earliest joiner does. How an owner leaving should work is to be looked at again (D65 lists the options and what changing would touch).
+- What happens to open plans organised by someone who leaves or is removed is decided in R4.
+- There's no "delete my account" yet. Deleting an account removes its memberships through the database, which skips the handover: when that endpoint is added, it must leave each group through `RemoveGroupMemberAsync` first.
 
 ## R4 · Plans and answers
 
@@ -129,8 +153,8 @@ The invite link itself (`plannr://join/CODE`) is the app's (A8); the server only
 - [x] **R2.1** `POST /api/v1/captures/image`
 - [x] **R2.2** where the picture waits
 - [x] **R2.3** the worker reads pictures
-- [ ] **R3.1** the group tables
-- [ ] **R3.2** the group endpoints
+- [x] **R3.1** the group tables
+- [x] **R3.2** the group endpoints
 - [ ] **R4.1** the plan tables
 - [ ] **R4.2** the plan endpoints
 - [ ] **R4.3** a card in an open plan can't be deleted

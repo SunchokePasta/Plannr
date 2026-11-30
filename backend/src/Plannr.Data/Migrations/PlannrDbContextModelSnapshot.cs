@@ -372,6 +372,62 @@ namespace Plannr.Data.Migrations
                     b.ToTable("CardFieldFlags", (string)null);
                 });
 
+            modelBuilder.Entity("Plannr.Data.Entities.Group", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("InviteCode")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("char(8)")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset>("MembersChangedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InviteCode")
+                        .IsUnique();
+
+                    b.ToTable("Groups", (string)null);
+                });
+
+            modelBuilder.Entity("Plannr.Data.Entities.GroupMember", b =>
+                {
+                    b.Property<long>("GroupId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<DateTimeOffset>("JoinedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.HasKey("GroupId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("GroupMembers", (string)null);
+                });
+
             modelBuilder.Entity("Plannr.Data.Entities.PlannrUser", b =>
                 {
                     b.Property<string>("Id")
@@ -570,6 +626,23 @@ namespace Plannr.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Plannr.Data.Entities.GroupMember", b =>
+                {
+                    b.HasOne("Plannr.Data.Entities.Group", null)
+                        .WithMany("Members")
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Plannr.Data.Entities.PlannrUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Plannr.Data.Entities.RefreshToken", b =>
                 {
                     b.HasOne("Plannr.Data.Entities.PlannrUser", null)
@@ -587,6 +660,11 @@ namespace Plannr.Data.Migrations
             modelBuilder.Entity("Plannr.Data.Entities.Capture", b =>
                 {
                     b.Navigation("Card");
+                });
+
+            modelBuilder.Entity("Plannr.Data.Entities.Group", b =>
+                {
+                    b.Navigation("Members");
                 });
 #pragma warning restore 612, 618
         }
