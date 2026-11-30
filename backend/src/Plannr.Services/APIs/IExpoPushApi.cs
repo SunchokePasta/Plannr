@@ -1,4 +1,19 @@
-// PLANNED (M7): Refit interface for Expo's push API: the outside connection ExpoPushClient goes
-//   through, so tests fake it (D40).
-// TODO(R6.2): the Expo push client (docs/guides/rest-of-server.md).
-// Tracked in docs/structure.json; remove this header and the entry when it's built.
+using Plannr.Services.DTOs;
+using Refit;
+
+namespace Plannr.Services.APIs;
+
+/// <summary>
+/// Expo's push service (R6.2), which passes notifications to Google's
+/// Firebase, which delivers them to Android phones. The base address, any
+/// access token and the timeout are set in AddPlannrExpoPush; tests use a
+/// stand-in (D40), so no test ever reaches Expo.
+/// </summary>
+public interface IExpoPushApi
+{
+    /// <summary>Up to 100 messages; one ticket back for each, in the same order.</summary>
+    [Post("/--/api/v2/push/send")]
+    Task<ExpoPushResponse> SendPushNotificationsAsync(
+        [Body] IReadOnlyList<ExpoPushMessage> messages,
+        CancellationToken cancellationToken = default);
+}

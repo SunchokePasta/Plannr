@@ -4,17 +4,31 @@ using Plannr.Api.Accounts;
 using Plannr.Api.Contracts;
 using Plannr.Api.Models;
 using Plannr.Data.Entities;
+using Plannr.Data.Repositories;
 
 namespace Plannr.Api.Controllers;
 
-/// <summary>The logged-in user (S4.3). PUT /me/push-token joins in M7.</summary>
+/// <summary>The logged-in user (S4.3), and their phone's push address (R6.1).</summary>
 [ApiController]
 [Route("api/v1/me")]
-public sealed class MeController(UserManager<PlannrUser> users) : ControllerBase
+public sealed class MeController(UserManager<PlannrUser> users, IDeviceTokenRepository deviceTokens) : ControllerBase
 {
     private readonly UserManager<PlannrUser> _users = users;
+    private readonly IDeviceTokenRepository _deviceTokens = deviceTokens;
 
-    // TODO(R6.1): PUT /api/v1/me/push-token, and removing it on logout (docs/guides/rest-of-server.md).
+    /// <summary>
+    /// Registers this phone's Expo push address, after login. Safe to repeat;
+    /// a phone someone else used before moves to you. Logging out removes it.
+    /// </summary>
+    [HttpPut("push-token")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> RegisterPushTokenAsync(PushTokenRequest request, CancellationToken cancellationToken)
+    {
+        await _deviceTokens.SaveDeviceTokenAsync(User.GetUserId(), request.Token, cancellationToken);
+        return NoContent();
+    }
+
     [HttpGet]
     [ProducesResponseType<MeResponse>(StatusCodes.Status200OK)]
     public async Task<ActionResult<MeResponse>> GetMeAsync()

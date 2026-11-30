@@ -185,7 +185,7 @@ sequenceDiagram
 | ⑭ | 2e → 1b | The hub tells your app, if it's open, that the card is ready. |
 | ⑮ | 1b → 2b | The app asks the server for the finished card. |
 | ⑯ | 2b → 3b | The server reads the card and its flags and sends them back; the app shows the card with unsure fields highlighted. |
-| ⑰ | 2d → 5c | If your app is closed, the announcer asks Expo's push service to send a notification instead. |
+| ⑰ | 2d → 5c | The announcer also asks Expo's push service to send a notification, every time; the app hides it while it's open (D61, D68). |
 | ⑱ | 5c → 1c | The notification appears on your phone. |
 
 If anything fails (the page won't load, Groq is down), step ⑪ hands back

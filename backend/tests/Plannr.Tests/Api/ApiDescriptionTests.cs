@@ -70,7 +70,7 @@ public sealed class ApiDescriptionTests(ApiDescriptionServer server) : IClassFix
         var paths = Paths.AsObject().Select(p => p.Key).ToList();
 
         Assert.Equal(
-            new[] { "/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/refresh", "/api/v1/auth/register", "/api/v1/captures", "/api/v1/captures/{captureId}", "/api/v1/captures/image", "/api/v1/cards", "/api/v1/cards/{cardId}", "/api/v1/groups", "/api/v1/groups/{groupId}", "/api/v1/groups/{groupId}/invite-code", "/api/v1/groups/{groupId}/members/{userId}", "/api/v1/groups/{groupId}/plans", "/api/v1/groups/join", "/api/v1/me", "/api/v1/plans", "/api/v1/plans/{planId}", "/api/v1/plans/{planId}/cancel", "/api/v1/plans/{planId}/confirm", "/api/v1/plans/{planId}/response" },
+            new[] { "/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/refresh", "/api/v1/auth/register", "/api/v1/captures", "/api/v1/captures/{captureId}", "/api/v1/captures/image", "/api/v1/cards", "/api/v1/cards/{cardId}", "/api/v1/groups", "/api/v1/groups/{groupId}", "/api/v1/groups/{groupId}/invite-code", "/api/v1/groups/{groupId}/members/{userId}", "/api/v1/groups/{groupId}/plans", "/api/v1/groups/join", "/api/v1/me", "/api/v1/me/push-token", "/api/v1/plans", "/api/v1/plans/{planId}", "/api/v1/plans/{planId}/cancel", "/api/v1/plans/{planId}/confirm", "/api/v1/plans/{planId}/response" },
             paths.Order());
         Assert.DoesNotContain(paths, p => p.StartsWith("/internal", StringComparison.Ordinal));
     }

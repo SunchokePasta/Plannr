@@ -416,3 +416,14 @@ Unit tests should never reach the internet. One did once, by accident (D17: a te
 - **Why:** a member's going list can only change by a yes being added or taken back, so telling them exactly that shows nothing they couldn't see by opening the plan; a saved change reported as "something went wrong" would make people repeat it.
 - **Undo:** stop sending `PlanGoingChanged` (organiser-only answers); split the status message in two.
 
+## D68 · Push notifications: Expo, a queue in memory, only what concerns you · agreed (30 Nov)
+- **What:**
+  - **Expo's push service** (`IExpoPushApi`, Refit), which passes pushes to Google's Firebase for Android. Checked against Expo's docs (16 Nov 2026).
+  - **Pushed:** card ready or failed, a new plan, an answer (to the organiser), confirmed or cancelled, being removed from a group, becoming its owner. **Live only:** going changes, joins and leaves, which in a busy group would buzz every phone all day. Pushed ones go every time (D61); the app hides them while it's open.
+  - **A queue in memory,** emptied by a background sender, so Expo is never in a request's way. Lost if the server stops with pushes waiting.
+  - **Tickets, not receipts, for now:** `DeviceNotRegistered` in a ticket deletes the token; receipts (15 minutes later, kept 24 hours) wait for T2.
+  - **A phone's token moves to whoever registers it last;** at most 10 phones per account (a setting); logout removes the phone's token.
+  - **No access token for now** (Expo doesn't require one); it's an optional setting, to turn on with the AWS deploy. No `channelId` or priority until the app defines its channels (A10).
+- **Why:** a slow push service must never slow or fail someone's change; a token left on someone else's account would show your plans on their lock screen; receipts need storing ticket ids and a timed job for a small gain now.
+- **Undo:** push the live-only messages too (one line each in the notifier); an outbox table instead of the in-memory queue; a receipts job.
+

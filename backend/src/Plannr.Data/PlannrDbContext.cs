@@ -31,6 +31,9 @@ public sealed class PlannrDbContext(DbContextOptions<PlannrDbContext> options)
 
     public DbSet<PlanResponse> PlanResponses => Set<PlanResponse>();
 
+    /// <summary>Phones' push addresses (R6).</summary>
+    public DbSet<DeviceToken> DeviceTokens => Set<DeviceToken>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         // Identity's tables first, so Plannr's mappings can refer to them.

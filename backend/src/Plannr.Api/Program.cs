@@ -57,8 +57,8 @@ builder.Services.AddScoped<GroupService>();
 // server here.
 builder.Services.AddPlannrAccounts(builder.Configuration);
 
-// The live connection an open app keeps, and the notifier the announcer uses (C1).
-builder.Services.AddPlannrLiveUpdates();
+// The live connection an open app keeps, the notifier the announcer uses (C1), and push notifications through Expo (R6).
+builder.Services.AddPlannrLiveUpdates(builder.Configuration);
 
 // The API description (S6): what the phone app's client is generated from,
 // saved in docs/api/plannr-api.json. Its generator reads the minimal-API JSON

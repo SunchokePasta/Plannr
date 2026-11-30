@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Plannr.Api.HandOffs;
+using Plannr.Services.APIs;
 using Plannr.Tests.Data;
 using Plannr.Tests.HandOffs;
 
@@ -23,6 +24,9 @@ public sealed class PlannrApiFactory(string connectionString = TestDatabase.Unre
     /// <summary>The bytes 1 to 48: obviously not a secret, and only ever used by tests.</summary>
     public static readonly string TestSigningKey = Convert.ToBase64String(Enumerable.Range(1, 48).Select(i => (byte)i).ToArray());
 
+    /// <summary>Expo's stand-in: every push this server sends lands here, never at Expo (R6).</summary>
+    public FakeExpoPushApi Expo { get; } = new();
+
     /// <summary>Whether the server's own start-up registered the announcer (before a test took it out).</summary>
     public bool AnnouncerWasRegistered { get; private set; }
 
@@ -41,6 +45,8 @@ public sealed class PlannrApiFactory(string connectionString = TestDatabase.Unre
             {
                 services.Remove(announcer);
             }
+
+            services.AddSingleton<IExpoPushApi>(Expo);
         });
     }
 }

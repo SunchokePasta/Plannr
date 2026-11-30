@@ -22,7 +22,6 @@
   },
   "entries": [
     {"path": "backend/src/Plannr.Data/Entities", "kind": "folder", "milestone": "M3", "purpose": "Database entities (plain classes; their EF mapping lives in Plannr.Data/Configurations)."},
-    {"path": "backend/src/Plannr.Data/Entities/DeviceToken.cs", "kind": "stub", "milestone": "M7", "purpose": "One Expo push token per device, for notifications when the app is closed."},
     {"path": "backend/src/Plannr.Data/Entities/CardDateOption.cs", "kind": "stub", "milestone": "T2", "purpose": "Several possible dates for one card (Should: date-range responses)."},
     {"path": "backend/src/Plannr.Data/Entities/PlanDateResponse.cs", "kind": "stub", "milestone": "T2", "purpose": "Which of a card's dates a member can attend (Should).", "connects": ["backend/src/Plannr.Data/Entities/CardDateOption.cs"]},
     {"path": "backend/src/Plannr.Data/Entities/Reminder.cs", "kind": "stub", "milestone": "T2", "purpose": "A reminder for a solo activity (Should: reminders)."},
@@ -31,8 +30,6 @@
     {"path": "backend/src/Plannr.Scraping/Retrieval/YouTube/YouTubeRetriever.cs", "kind": "stub", "milestone": "T2", "purpose": "Should: IContentRetriever for YouTube, from the video description.", "connects": ["backend/src/Plannr.Scraping/Retrieval/YouTube/YouTubeDataApiClient.cs"]},
     {"path": "backend/src/Plannr.Scraping/Retrieval/YouTube/YouTubeDataApiClient.cs", "kind": "stub", "milestone": "T2", "purpose": "YouTube Data API v3 client (free tier key in user-secrets).", "connects": ["backend/src/Plannr.Scraping/Retrieval/YouTube/IYouTubeDataApi.cs"]},
     {"path": "backend/src/Plannr.Scraping/Retrieval/YouTube/IYouTubeDataApi.cs", "kind": "stub", "milestone": "T2", "purpose": "Refit interface for the YouTube Data API v3, faked in tests (D40)."},
-    {"path": "backend/src/Plannr.Services/Services/ExpoPushClient.cs", "kind": "stub", "milestone": "M7", "purpose": "Calls Expo's push API for devices whose app is closed.", "connects": ["backend/src/Plannr.Services/APIs/IExpoPushApi.cs"]},
-    {"path": "backend/src/Plannr.Services/APIs/IExpoPushApi.cs", "kind": "stub", "milestone": "M7", "purpose": "Refit interface for Expo's push API: the outside connection ExpoPushClient goes through, so tests fake it (D40)."},
     {"path": "backend/src/Plannr.Api/Controllers/RemindersController.cs", "kind": "stub", "milestone": "T2", "purpose": "Should: POST /cards/{id}/reminders."},
     {"path": "backend/src/Plannr.Worker/ReminderSender.cs", "kind": "stub", "milestone": "T2", "purpose": "Should: send due reminders. Asks the API which are due, the way the job loop asks for jobs: the worker never touches the database (D41).", "connects": ["backend/src/Plannr.Worker/HandOffs/JobLoop.cs", "backend/src/Plannr.Data/Entities/Reminder.cs"]},
     {"path": "backend/src/Plannr.Eval/SnapshotCommand.cs", "kind": "stub", "milestone": "M2", "purpose": "'snapshot <url>': save a page once into the data pool, because events expire.", "connects": ["backend/src/Plannr.Eval/DataPool/SnapshotStore.cs"]},

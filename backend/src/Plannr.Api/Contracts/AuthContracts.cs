@@ -21,9 +21,28 @@ public sealed record LoginRequest(
     [Required(ErrorMessage = "Enter your email address.")] string Email,
     [Required(ErrorMessage = "Enter your password.")] string Password);
 
-/// <summary>For refreshing, and for logging out (which deletes that device's refresh token).</summary>
+/// <summary>For refreshing: swaps a refresh token for a new pair.</summary>
 public sealed record RefreshRequest(
     [Required(ErrorMessage = "Please log in again.")] string RefreshToken);
+
+/// <summary>
+/// Logging out on this phone: its refresh token stops working, and its push
+/// address (if the app registered one) is removed, so it gets no more pushes (R6.1).
+/// </summary>
+public sealed record LogoutRequest(
+    [Required(ErrorMessage = "Please log in again.")] string RefreshToken,
+    [StringLength(DeviceToken.TokenMaxLength)] string? PushToken = null);
+
+/// <summary>
+/// The phone's Expo push address, registered after login (R6.1). Expo's docs
+/// show it as ExponentPushToken[...]; Expo's own server library also accepts
+/// ExpoPushToken[...] (from memory), so both are taken.
+/// </summary>
+public sealed record PushTokenRequest(
+    [Required(ErrorMessage = "That isn't a push address.")]
+    [StringLength(DeviceToken.TokenMaxLength, ErrorMessage = "That isn't a push address.")]
+    [RegularExpression(@"^Expo(nent)?PushToken\[[^\[\]\s]+\]$", ErrorMessage = "That isn't a push address.")]
+    string Token);
 
 /// <summary>
 /// What signing up, logging in and refreshing return. The app keeps both

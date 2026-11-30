@@ -29,9 +29,11 @@ public static class DataServiceCollectionExtensions
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IGroupRepository, GroupRepository>();
         services.AddScoped<IPlanRepository, PlanRepository>();
+        services.AddScoped<IDeviceTokenRepository, DeviceTokenRepository>();
 
         // A member cap outside its range stops the server starting.
         services.AddSingleton(configuration.GetValidated<GroupOptions>(GroupOptions.SectionName));
+        services.AddSingleton(configuration.GetValidated<PushOptions>(PushOptions.SectionName));
         return services;
     }
 }

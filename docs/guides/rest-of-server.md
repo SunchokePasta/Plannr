@@ -167,6 +167,19 @@ The invite link itself (`plannr://join/CODE`) is the app's (A8); the server only
 
 **On the map:** §3 steps ⑰ and ⑱; §13.
 
+**How it was built (14h):**
+- **Checked first:** Expo's "Sending notifications" page (updated 16 Nov 2026) and its FCM credentials page (2 Nov 2026); Expo's robots.txt allows Claude. `POST https://exp.host/--/api/v2/push/send`, an array of up to 100 messages, one ticket back per message in the same order; `DeviceNotRegistered` means stop using the token; back off and retry on network errors, 429 and 5xx, not on other 4xx; 4 KiB per notification; no login unless "enhanced security" is turned on; receipts are recommended 15 minutes later and kept 24 hours. From memory, not checked: Expo's own server library also accepts `ExpoPushToken[...]`, so registering takes both forms.
+- **R6.1:** `DeviceTokens` (the user, the token, unique, up to 200 characters, `UpdatedAt`), migration `AddDeviceTokens`. `PUT /api/v1/me/push-token {"token": ...}` (204; "That isn't a push address." for anything but `ExponentPushToken[...]`/`ExpoPushToken[...]`): registering again refreshes it, and a token someone else registered moves to you. At most 10 phones per account (`Push:MaxDevicesPerUser`); one more drops the one registered longest ago. Logout takes `LogoutRequest` (the refresh token and an optional `pushToken`) and removes that phone's address, but only if it belongs to the refresh token's owner.
+- **R6.2:** `IExpoPushApi` (Refit, in `APIs/`), `ExpoPushClient` (batches of 100; tickets matched by position; 429 waits as long as Expo's Retry-After says, otherwise 1 s, 2 s, 4 s, never over 30 s; 3 tries (`Expo:MaxAttempts`); other 4xx dropped at once; a notification over 4096 bytes isn't sent; returns the `DeviceNotRegistered` tokens), `AddPlannrExpoPush`, `ExpoOptions` (`Expo:BaseUrl`, an optional `Expo:AccessToken` sent as a Bearer header only when set, `Expo:TimeoutSeconds`). Every test server uses a stand-in (`FakeExpoPushApi`), so no test reaches Expo.
+- **R6.3:** the notifier (`SignalRNotificationService`) now sends the live message and puts a push on `PushQueue` (an in-memory channel of 10,000, oldest dropped if it ever fills), every time (D61); `PushSender`, a background service, takes everything waiting, looks up everyone's phones (`IDeviceTokenRepository`), sends through `ExpoPushClient` and deletes the dead tokens. `PushWording` writes each push and its `data` (`type` plus `cardId`, `captureId`, `planId` or `groupId`, for A10's taps), with dates like "Sat 20 Jul, 7pm" in UK time. Pushed: card ready or failed, a new plan, an answer (to the organiser), confirmed or cancelled, being removed, becoming the owner. Live only: going changes, joins and leaves (D68).
+- **Tests (46):** the client against the stand-in (batches of 100 in order; the words and data; a dead token found by its position; 429, 500 and 502 retried; a 429 waits for its Retry-After; a 400 not retried; a batch dropped after its last try while the next still goes; over 4 KiB not sent) and through the real Refit client with a stand-in network (Expo's address, an array, no login by default; the access token only when set); the wording (dates, each message, joins and leaves not pushed); the repository on MySQL (register, again, a token moving, the 4th of 3 phones drops the oldest, four registrations at once keep one row, several people's tokens, dead ones deleted, logout removes only your own); through the real server (a bad address 400, a login needed, logout removes the phone, someone else's refresh token can't remove yours, a new plan pushed to the members and not the organiser, a no pushed to the organiser while a going change isn't pushed, a card ready to its owner, a dead token forgotten after a send, a failing Expo doesn't affect the request). The saved API description was updated.
+
+**Known limits:**
+- **Not proven on a phone yet** (D60): that waits for A10, with your Firebase project and its key uploaded to Expo.
+- Pushes still queued when the server stops are lost (the live message was sent and the change is saved). An outbox table would keep them; worth looking at for the AWS deploy.
+- Receipts aren't checked (Expo recommends it): a token that only fails later, in a receipt, keeps getting one wasted send per push until its phone registers again.
+- No `channelId` or priority yet: the app defines its Android notification channels (A10).
+
 ## R7 · All of it, end to end
 
 - **R7.1 the end-to-end tests and the walkthrough**: like C5, both programs in memory: a TikTok link and a screenshot each become a card; two users, one makes a group, the other joins with its code, a plan is sent, both answer, the organiser confirms, and each hears exactly the right live messages while the stand-in push gets the right ones. Then a Scalar walkthrough for groups and plans, with two accounts.
@@ -199,7 +212,7 @@ The invite link itself (`plannr://join/CODE`) is the app's (A8); the server only
 - [x] **R4.2** the plan endpoints
 - [x] **R4.3** a card in an open plan can't be deleted
 - [x] **R5.1** the plan messages
-- [ ] **R6.1** device tokens
-- [ ] **R6.2** the Expo push client
-- [ ] **R6.3** what gets pushed
+- [x] **R6.1** device tokens
+- [x] **R6.2** the Expo push client
+- [x] **R6.3** what gets pushed
 - [ ] **R7.1** the end-to-end tests and the walkthrough

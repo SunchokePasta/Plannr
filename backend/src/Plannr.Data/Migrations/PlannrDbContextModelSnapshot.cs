@@ -372,6 +372,36 @@ namespace Plannr.Data.Migrations
                     b.ToTable("CardFieldFlags", (string)null);
                 });
 
+            modelBuilder.Entity("Plannr.Data.Entities.DeviceToken", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("DeviceTokens", (string)null);
+                });
+
             modelBuilder.Entity("Plannr.Data.Entities.Group", b =>
                 {
                     b.Property<long>("Id")
@@ -694,6 +724,15 @@ namespace Plannr.Data.Migrations
                     b.HasOne("Plannr.Data.Entities.ActivityCard", null)
                         .WithMany("Flags")
                         .HasForeignKey("CardId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Plannr.Data.Entities.DeviceToken", b =>
+                {
+                    b.HasOne("Plannr.Data.Entities.PlannrUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

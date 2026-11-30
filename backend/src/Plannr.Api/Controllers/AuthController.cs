@@ -5,6 +5,7 @@ using Plannr.Api.Contracts;
 using Plannr.Api.Models;
 using Plannr.Api.Services;
 using Plannr.Data.Entities;
+using Plannr.Data.Repositories;
 
 namespace Plannr.Api.Controllers;
 
@@ -12,11 +13,12 @@ namespace Plannr.Api.Controllers;
 [ApiController]
 [Route("api/v1/auth")]
 [AllowAnonymous]
-public sealed class AuthController(UserManager<PlannrUser> users, SignInManager<PlannrUser> signIn, JwtTokenService tokens) : ControllerBase
+public sealed class AuthController(UserManager<PlannrUser> users, SignInManager<PlannrUser> signIn, JwtTokenService tokens, IDeviceTokenRepository deviceTokens) : ControllerBase
 {
     private readonly UserManager<PlannrUser> _users = users;
     private readonly SignInManager<PlannrUser> _signIn = signIn;
     private readonly JwtTokenService _tokens = tokens;
+    private readonly IDeviceTokenRepository _deviceTokens = deviceTokens;
 
     /// <summary>Makes the account and logs you straight in.</summary>
     [HttpPost("register")]
@@ -70,13 +72,22 @@ public sealed class AuthController(UserManager<PlannrUser> users, SignInManager<
             ? fresh
             : ApiErrors.Result(StatusCodes.Status401Unauthorized, "Please log in again.");
 
-    /// <summary>Logs this device out: its refresh token stops working. Works with an expired access token too.</summary>
+    /// <summary>
+    /// Logs this device out: its refresh token stops working, and its push
+    /// address, if sent, is removed (R6.1). Works with an expired access token too.
+    /// </summary>
     [HttpPost("logout")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> LogoutAsync(RefreshRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> LogoutAsync(LogoutRequest request, CancellationToken cancellationToken)
     {
-        await _tokens.RevokeRefreshTokenAsync(request.RefreshToken, cancellationToken);
+        // Whose phone it was comes from the refresh token, since the access token may have run out.
+        var userId = await _tokens.RevokeRefreshTokenAsync(request.RefreshToken, cancellationToken);
+        if (userId is not null && request.PushToken is { Length: > 0 } pushToken)
+        {
+            await _deviceTokens.DeleteUserDeviceTokenAsync(userId, pushToken, cancellationToken);
+        }
+
         return NoContent();
     }
 

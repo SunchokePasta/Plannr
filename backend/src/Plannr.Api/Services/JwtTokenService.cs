@@ -54,13 +54,17 @@ public sealed class JwtTokenService(JwtOptions options, IRefreshTokenRepository 
     }
 
     /// <summary>Logging out on one device: its refresh token stops working.</summary>
-    public async Task RevokeRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
+    /// <returns>Whose token it was, or null if it was unknown (already logged out, or made up).</returns>
+    public async Task<string?> RevokeRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
     {
         var stored = await _refreshTokens.GetRefreshTokenAsync(HashRefreshToken(refreshToken), cancellationToken);
-        if (stored is not null)
+        if (stored is null)
         {
-            await _refreshTokens.DeleteRefreshTokenAsync(stored.Id, cancellationToken);
+            return null;
         }
+
+        await _refreshTokens.DeleteRefreshTokenAsync(stored.Id, cancellationToken);
+        return stored.UserId;
     }
 
     internal static (string Token, DateTimeOffset ExpiresAt) CreateAccessToken(JwtOptions options, string userId, DateTimeOffset now)
